@@ -1796,6 +1796,49 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[0].area - (2.0 * std.math.pi / 3.0 - @sqrt(3.0) / 2.0)) < 1e-8);
         cad.cad_sketch_regions_free(lens_regions);
     }
+
+    var roundsq_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 2, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&roundsq_pts);
+    var roundsq_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 5, .end_point_id = 1, .is_construction = 0 },
+    };
+    var roundsq_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 6,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var roundsq_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var roundsq_count: u32 = 0;
+    const roundsq_st = cad.cad_sketch_extract_regions(
+        &roundsq_lines,
+        4,
+        &roundsq_arcs,
+        1,
+        &roundsq_regions,
+        &roundsq_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, roundsq_st);
+    try testing.expectEqual(@as(u32, 1), roundsq_count);
+    try testing.expect(roundsq_regions != null);
+    if (roundsq_regions) |r| {
+        try testing.expect(@abs(r[0].area - (3.0 + std.math.pi / 4.0)) < 1e-8);
+        cad.cad_sketch_regions_free(roundsq_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
