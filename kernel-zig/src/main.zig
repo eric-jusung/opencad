@@ -1464,13 +1464,18 @@ pub export fn cad_sketch_trim_curve(
     click_x: f64,
     click_y: f64,
 ) CadStatus {
-    _ = lines;
-    _ = line_count;
-    _ = arcs;
-    _ = arc_count;
-    _ = curve_id;
-    _ = click_x;
-    _ = click_y;
+    if (!std.math.isFinite(click_x) or !std.math.isFinite(click_y)) return .InvalidArguments;
+    const lc = line_count orelse return .InvalidArguments;
+    const ac = arc_count orelse return .InvalidArguments;
+    if (lc.* > 0 and lines == null) return .InvalidArguments;
+    if (ac.* > 0 and arcs == null) return .InvalidArguments;
+    var no_lines: [0]c_abi.CadSketchLine2D = .{};
+    var no_arcs: [0]c_abi.CadSketchArc2D = .{};
+    const line_slice = if (lc.* == 0) no_lines[0..] else lines.?[0..lc.*];
+    const arc_slice = if (ac.* == 0) no_arcs[0..] else arcs.?[0..ac.*];
+    const trimmed = sketch2d.trimCurve(line_slice, arc_slice, curve_id) catch return .InvalidArguments;
+    lc.* = @intCast(trimmed.line_count);
+    ac.* = @intCast(trimmed.arc_count);
     return .Ok;
 }
 

@@ -18,9 +18,10 @@
 - [x] `cad_op_split_body` cuts a solid on a plane. A midplane split of the 1000 mm³ box yields two 500 mm³ halves.
 - [x] `cad_sketch_pattern_2d` repeats a wire on a grid and around a center. The stub returned no wires.
 - [x] `cad_sketch_offset_wire` shifts a wire to the left of its direction. A closed loop's corners stay joined.
+- [x] `cad_sketch_trim_curve` removes the line or arc with the given id. A finite click is required.
 
 ## Next
-- [ ] `cad_sketch_trim_curve` trims the curve nearest the click. It currently ignores the click.
+- [ ] `cad_sketch_boolean_2d` combines two wires. It currently returns without writing the output.
 
 ## Not in scope
 
