@@ -135,3 +135,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG shell
 
 `cad_dag_evaluate` hollows the parent by `thickness`. Inward keeps the outer skin and removes a smaller copy. Outward grows a new skin and leaves the original as the cavity. An inward wall of 0.3 mm on the 40 mm³ bar leaves about 22 mm³, keeps the outer corner, and adds an inner corner. A thicker wall leaves more material. A zero thickness, or a thickness that consumes the solid, returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG draft
+
+`cad_dag_evaluate` tilts side faces about the neutral plane along the pull direction. A vertex moves outward by `height * tan(angle)` for each side face that meets it. A 0.1 rad draft of the 40 mm³ bar, neutral at z = 0 and pull +Z, leaves the bottom at x = 2 and moves the top to about x = 3. The enclosed volume is about 94 mm³. A zero angle, a zero pull, or an angle past 1.2 rad returns `InvalidArguments`. The C ABI header is unchanged.

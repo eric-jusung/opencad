@@ -5060,6 +5060,114 @@ pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool) FilletSolidE
     return handle;
 }
 
+/// Tilt every side face about the neutral plane by `angle` along `pull`. A vertex moves
+/// outward in the pull-perpendicular plane by `height * tan(angle)` for each side face that meets it.
+pub fn solid_draft_convex(
+    src_h: u64,
+    angle: f64,
+    pull: Vec3d,
+    neutral: Vec3d,
+    neutral_normal: Vec3d,
+) FilletSolidError!u64 {
+    if (angle == 0 or !std.math.isFinite(angle) or @abs(angle) > 1.2) return error.RadiusTooLarge;
+    const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
+    const pull_n = pull.normalize();
+    if (pull_n.length() < 0.5) return error.RadiusTooLarge;
+    var plane_n = neutral_normal.normalize();
+    if (plane_n.length() < 0.5) plane_n = pull_n;
+    if (src.indices.items.len < 12 or src.vertices.items.len < 4) return error.RadiusTooLarge;
+
+    const alloc = memory.persistent_allocator;
+    var signed: f64 = 0;
+    const tri_count = src.indices.items.len / 3;
+    var t: usize = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = src.indices.items[t * 3];
+        const ib = src.indices.items[t * 3 + 1];
+        const ic = src.indices.items[t * 3 + 2];
+        if (ia >= src.vertices.items.len or ib >= src.vertices.items.len or ic >= src.vertices.items.len) continue;
+        signed += src.vertices.items[ia].dot(src.vertices.items[ib].cross(src.vertices.items[ic]));
+    }
+    const flip: f64 = if (signed < 0) -1 else 1;
+    const slope = @tan(angle);
+
+    const nverts = src.vertices.items.len;
+    const max_normals: usize = 6;
+    var seen = alloc.alloc([max_normals]Vec3d, nverts) catch return error.OutOfMemory;
+    defer alloc.free(seen);
+    var nseen = alloc.alloc(u8, nverts) catch return error.OutOfMemory;
+    defer alloc.free(nseen);
+    @memset(nseen, 0);
+
+    t = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = src.indices.items[t * 3];
+        const ib = src.indices.items[t * 3 + 1];
+        const ic = src.indices.items[t * 3 + 2];
+        if (ia >= nverts or ib >= nverts or ic >= nverts) continue;
+        const raw = src.vertices.items[ib].sub(src.vertices.items[ia]).cross(src.vertices.items[ic].sub(src.vertices.items[ia]));
+        if (raw.length() < 1e-12) continue;
+        const n = raw.normalize().scale(flip);
+        const ids = [_]usize{ ia, ib, ic };
+        for (ids) |vid| {
+            var known = false;
+            for (seen[vid][0..nseen[vid]]) |prev| {
+                if (prev.dot(n) > 1.0 - 1e-6) {
+                    known = true;
+                    break;
+                }
+            }
+            if (known or nseen[vid] >= max_normals) continue;
+            seen[vid][nseen[vid]] = n;
+            nseen[vid] += 1;
+        }
+    }
+
+    var moved: std.ArrayList(Vec3d) = .empty;
+    defer moved.deinit(alloc);
+    for (src.vertices.items, 0..) |p, vid| {
+        const height = p.sub(neutral).dot(plane_n);
+        var offset = Vec3d.zero();
+        for (seen[vid][0..nseen[vid]]) |n| {
+            const horiz = n.sub(pull_n.scale(n.dot(pull_n)));
+            if (horiz.length() < 1e-6) continue;
+            offset = offset.add(horiz.normalize().scale(height * slope));
+        }
+        moved.append(alloc, p.add(offset)) catch return error.OutOfMemory;
+    }
+
+    const solid_id = allocBrepId();
+    var mesh = BRepSolid.init(alloc, solid_id);
+    errdefer mesh.deinit();
+    for (moved.items) |p| mesh.vertices.append(alloc, p) catch return error.OutOfMemory;
+    mesh.indices.appendSlice(alloc, src.indices.items) catch return error.OutOfMemory;
+
+    var normal_sum = alloc.alloc(Vec3d, nverts) catch return error.OutOfMemory;
+    defer alloc.free(normal_sum);
+    @memset(normal_sum, Vec3d.zero());
+    t = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = mesh.indices.items[t * 3];
+        const ib = mesh.indices.items[t * 3 + 1];
+        const ic = mesh.indices.items[t * 3 + 2];
+        if (ia >= nverts or ib >= nverts or ic >= nverts) continue;
+        const raw = mesh.vertices.items[ib].sub(mesh.vertices.items[ia]).cross(mesh.vertices.items[ic].sub(mesh.vertices.items[ia]));
+        if (raw.length() < 1e-12) continue;
+        const n = raw.normalize();
+        normal_sum[ia] = normal_sum[ia].add(n);
+        normal_sum[ib] = normal_sum[ib].add(n);
+        normal_sum[ic] = normal_sum[ic].add(n);
+    }
+    for (normal_sum) |n| {
+        const nn = if (n.length() < 1e-8) Vec3d.init(0, 0, 1) else n.normalize();
+        mesh.normals.append(alloc, nn) catch return error.OutOfMemory;
+    }
+
+    const handle: u64 = solid_id;
+    solid_brep_store.put(handle, mesh) catch return error.OutOfMemory;
+    return handle;
+}
+
 /// Extrude a closed 2D profile along `direction` by `depth`. Profile x/y lie in the plane
 /// perpendicular to the direction, so a 10 mm square stays 10 mm wide.
 pub fn solid_extrude_profile(solid_id: u32, pts: []const [2]f64, direction: Vec3d, depth: f64) u64 {
