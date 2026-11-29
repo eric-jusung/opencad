@@ -1662,6 +1662,47 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[0].area - (std.math.pi / 4.0 - 0.5)) < 1e-8);
         cad.cad_sketch_regions_free(long_regions);
     }
+
+    var span_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 2, .y = -1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0.5, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = -1, .y = 2, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&span_pts);
+    var span_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 5, .end_point_id = 6, .is_construction = 0 },
+    };
+    var span_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var span_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var span_count: u32 = 0;
+    const span_st = cad.cad_sketch_extract_regions(
+        &span_lines,
+        2,
+        &span_arcs,
+        1,
+        &span_regions,
+        &span_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, span_st);
+    try testing.expectEqual(@as(u32, 1), span_count);
+    try testing.expect(span_regions != null);
+    if (span_regions) |r| {
+        try testing.expect(@abs(r[0].area - (std.math.pi / 4.0 - 0.5)) < 1e-8);
+        cad.cad_sketch_regions_free(span_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
