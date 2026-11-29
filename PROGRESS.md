@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-cross-chord`, stacked on `kernel/sketch-region-stacked-chords`.
+Branch `kernel/sketch-region-cross-chord`. PR: https://github.com/eric-jusung/opencad/pull/95 (base `kernel/sketch-region-stacked-chords`).
 
 `cad_sketch_extract_regions` keeps a chord that crosses a diameter. A diameter on `y = 0` and a chord on `x = 0.5` report two faces of area pi/6 - sqrt(3)/8 and two faces of area pi/3 + sqrt(3)/8.
 
