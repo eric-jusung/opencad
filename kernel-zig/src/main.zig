@@ -270,6 +270,12 @@ pub export fn cad_dag_evaluate(
     var last_solid_handle: c_abi.CadSolidHandle = 0;
     var feature_handles = std.AutoHashMap(u32, c_abi.CadSolidHandle).init(alloc);
     defer feature_handles.deinit();
+    const DatumRecord = struct {
+        origin: surface_brep.Vec3d,
+        normal: surface_brep.Vec3d,
+    };
+    var datum_planes = std.AutoHashMap(u32, DatumRecord).init(alloc);
+    defer datum_planes.deinit();
 
     for (node_slice[0..active_count]) |node| {
         if (node.is_suppressed != 0) continue;
@@ -319,6 +325,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.shell.is_inward));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
+            .DatumPlane => {
+                hasher.update(std.mem.asBytes(&node.params.datum_plane.origin));
+                hasher.update(std.mem.asBytes(&node.params.datum_plane.normal));
+                hasher.update(std.mem.asBytes(&node.params.datum_plane.offset_distance));
             },
             .Draft => {
                 hasher.update(std.mem.asBytes(&node.params.draft.draft_angle_rad));
@@ -473,7 +484,7 @@ pub export fn cad_dag_evaluate(
                     node.params.draft.pull_direction.z,
                 );
                 if (pull.length() < 1e-8) return .InvalidArguments;
-                const neutral = surface_brep.Vec3d.init(
+                var neutral = surface_brep.Vec3d.init(
                     node.params.draft.neutral_plane_point.x,
                     node.params.draft.neutral_plane_point.y,
                     node.params.draft.neutral_plane_point.z,
@@ -483,7 +494,12 @@ pub export fn cad_dag_evaluate(
                     node.params.draft.neutral_plane_normal.y,
                     node.params.draft.neutral_plane_normal.z,
                 );
-                if (plane_n.length() < 1e-8) plane_n = pull;
+                if (plane_n.length() < 1e-8) {
+                    if (node.parent_count < 2) return .InvalidArguments;
+                    const datum = datum_planes.get(node.parent_ids[1]) orelse return .InvalidArguments;
+                    neutral = datum.origin;
+                    plane_n = datum.normal;
+                }
                 if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
                 const drafted = surface_brep.solid_draft_convex(parent_h, angle, pull, neutral, plane_n) catch |err| switch (err) {
                     error.RadiusTooLarge => return .InvalidArguments,
@@ -534,7 +550,24 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .DatumPlane, .DatumAxis => {
+            .DatumPlane => {
+                const offset = node.params.datum_plane.offset_distance;
+                if (!std.math.isFinite(offset)) return .InvalidArguments;
+                var normal = surface_brep.Vec3d.init(
+                    node.params.datum_plane.normal.x,
+                    node.params.datum_plane.normal.y,
+                    node.params.datum_plane.normal.z,
+                );
+                if (normal.length() < 1e-8) return .InvalidArguments;
+                normal = normal.normalize();
+                const origin = surface_brep.Vec3d.init(
+                    node.params.datum_plane.origin.x,
+                    node.params.datum_plane.origin.y,
+                    node.params.datum_plane.origin.z,
+                ).add(normal.scale(offset));
+                datum_planes.put(node.feature_id, .{ .origin = origin, .normal = normal }) catch return .OutOfMemory;
+            },
+            .DatumAxis => {
                 // Wave 13 features
             },
             .CustomPlugin, _ => {
