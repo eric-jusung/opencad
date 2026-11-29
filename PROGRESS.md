@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-seven-chain`, stacked on `kernel/sketch-region-six-chain`.
+Branch `kernel/sketch-region-seven-chain`. PR: https://github.com/eric-jusung/opencad/pull/134 (base `kernel/sketch-region-six-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of seven lenses. The chain of six, plus the arcs centered at `(0, 6*sqrt(3))` and `(1, 6*sqrt(3))`, from `(0.5, 11*sqrt(3)/2)` to `(0.5, 13*sqrt(3)/2)`, reports seven faces of area 2*pi/3 - sqrt(3)/2.
 
