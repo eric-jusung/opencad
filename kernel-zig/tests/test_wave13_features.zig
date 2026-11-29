@@ -877,6 +877,48 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         }
         cad.cad_sketch_regions_free(quad_regions);
     }
+
+    var chord_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&chord_pts);
+    var chord_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+    };
+    var chord_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var chord_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var chord_count: u32 = 0;
+    const chord_st = cad.cad_sketch_extract_regions(
+        &chord_lines,
+        1,
+        &chord_arcs,
+        1,
+        &chord_regions,
+        &chord_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, chord_st);
+    try testing.expectEqual(@as(u32, 2), chord_count);
+    try testing.expect(chord_regions != null);
+    if (chord_regions) |r| {
+        const minor = std.math.pi * 0.25 - 0.5;
+        const major = std.math.pi * 0.75 + 0.5;
+        const lo = @min(r[0].area, r[1].area);
+        const hi = @max(r[0].area, r[1].area);
+        try testing.expectApproxEqAbs(minor, lo, 1e-9);
+        try testing.expectApproxEqAbs(major, hi, 1e-9);
+        cad.cad_sketch_regions_free(chord_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
