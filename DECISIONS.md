@@ -151,3 +151,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG empty result
 
 `cad_dag_evaluate` returns `InvalidArguments` when no feature produces a solid, and it leaves the output handle at 0. A datum-only graph and a sketch-only graph no longer become a 2×2×2 box. An extrude that does produce a solid is unchanged. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG extrude bool mode
+
+`cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions the new solid with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. An added bar along +X keeps the parent's height, so the result spans about 10 mm in both x and z and encloses about 80 mm³. A cut by the centered bar leaves about 26 mm³ of the upright bar. A missing parent returns `InvalidArguments`. The C ABI header is unchanged.

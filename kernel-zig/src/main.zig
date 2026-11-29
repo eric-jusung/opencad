@@ -347,6 +347,14 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Extrude => {
+                hasher.update(std.mem.asBytes(&node.params.extrude.distance));
+                hasher.update(std.mem.asBytes(&node.params.extrude.direction));
+                hasher.update(std.mem.asBytes(&node.params.extrude.symmetric));
+                hasher.update(std.mem.asBytes(&node.bool_mode));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -392,7 +400,23 @@ pub export fn cad_dag_evaluate(
                         for (mesh.vertices.items) |*p| p.* = p.add(shift);
                     }
                 }
-                last_solid_handle = extruded;
+                const body = switch (node.bool_mode) {
+                    .NewBody => extruded,
+                    .Add, .Cut, .Intersect => blk: {
+                        if (node.parent_count < 1) return .InvalidArguments;
+                        const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                        const op: u32 = switch (node.bool_mode) {
+                            .Add => 0,
+                            .Cut => 1,
+                            .Intersect => 2,
+                            .NewBody => unreachable,
+                        };
+                        const combined = surface_brep.solid_boolean(op, parent_h, extruded);
+                        if (combined == 0) return .OutOfMemory;
+                        break :blk combined;
+                    },
+                };
+                last_solid_handle = body;
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
