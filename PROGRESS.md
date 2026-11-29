@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-revolve-bool`, stacked on `kernel/dag-bool-mode`.
+Branch `kernel/dag-revolve-bool`. PR: https://github.com/eric-jusung/opencad/pull/37 (base `kernel/dag-bool-mode`).
 
 `cad_dag_evaluate` honors `bool_mode` on a revolve. `Add` unions the tube with the parent. The tube sits on z = -2..2, and the union with the upright bar reaches z = 10. The old path kept only the tube. `NewBody` still replaces the parent.
 
