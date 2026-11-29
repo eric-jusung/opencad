@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/op-extrude-wire`. PR: https://github.com/eric-jusung/opencad/pull/18 (base `kernel/sketch-boolean`).
+Branch `kernel/op-revolve-wire`, stacked on `kernel/op-extrude-wire`.
 
-`cad_op_extrude_wire` extrudes a closed line loop along `dir`. A 10 mm square extruded 4 mm along +Z has volume 400 mm³ and is 10 mm wide. The same square along +X is 4 mm thick in x and 10 mm in y and z. The old path was a 2×2×depth box and ignored the direction.
+`cad_op_revolve_wire` revolves a closed line loop around the axis. Profile x is the radius and profile y runs along the axis. A rectangle from radius 2 to 4 and height 6, spun a full turn about an axis through z = 10, has volume between 200 and 250 mm³ and stands from z = 10 to z = 16. The same profile about +X is 6 mm along x and 8 mm across. The old path was a radius-1.5, height-3 cylinder and ignored the axis.
 
-Test: `kernel-zig/tests/test_op_extrude_wire.zig` (2 passed).
+Test: `kernel-zig/tests/test_op_revolve_wire.zig` (2 passed).
 
 ## Next action
 
-`cad_op_revolve_wire` still ignores the axis and returns a cylinder of radius 1.5 and height 3. Revolve the wire around the supplied axis, with a test that the fixed cylinder fails. Keep it on its own branch stacked on `kernel/op-extrude-wire`. Do not merge `main`.
+`cad_op_sweep_wire` still returns a 1×1×5 box and ignores the profile and the path. Sweep the profile along the path, with a test that the fixed box fails. Keep it on its own branch stacked on `kernel/op-revolve-wire`. Do not merge `main`.

@@ -1144,18 +1144,28 @@ pub fn cad_op_revolve_wire(
 ) CadStatus {
     ensureInit() catch return .OutOfMemory;
     const out_h = out_solid orelse return .InvalidArguments;
-    if (wire == null or angle_rad <= 0.0) return .InvalidArguments;
-
+    const src = wire orelse return .InvalidArguments;
+    const origin_p = axis_origin orelse return .InvalidArguments;
+    const dir_p = axis_dir orelse return .InvalidArguments;
+    if (angle_rad <= 0.0 or !std.math.isFinite(angle_rad)) return .InvalidArguments;
+    if (src.segment_count < 3 or src.segments == null) return .InvalidArguments;
+    const axis = surface_brep.Vec3d.init(dir_p[0], dir_p[1], dir_p[2]);
+    if (axis.length() < 1e-12) return .InvalidArguments;
     const alloc = memory.getAllocator();
-    const handle = next_handle;
+    var pts = std.ArrayList([2]f64).empty;
+    defer pts.deinit(alloc);
+    const segs = src.segments.?[0..src.segment_count];
+    for (segs) |seg| {
+        if (seg.type != .Line) return .InvalidArguments;
+        pts.append(alloc, seg.start) catch return .OutOfMemory;
+    }
+    if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+    const handle: u32 = @intCast(next_handle);
     next_handle += 1;
-
-    const s = cylinder.createCylinder(alloc, handle, 1.5, 3.0) catch return .OutOfMemory;
-    solid_store.put(handle, s) catch return .OutOfMemory;
-
-    _ = axis_origin;
-    _ = axis_dir;
-    out_h.* = handle;
+    const origin = surface_brep.Vec3d.init(origin_p[0], origin_p[1], origin_p[2]);
+    const revolved = surface_brep.solid_revolve_profile(handle, pts.items, origin, axis, angle_rad);
+    if (revolved == 0) return .OutOfMemory;
+    out_h.* = revolved;
     return .Ok;
 }
 

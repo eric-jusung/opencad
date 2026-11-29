@@ -83,3 +83,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — wire extrude
 
 `cad_op_extrude_wire` extrudes a closed line loop along `dir` by `depth`. Profile x and y are placed in the plane perpendicular to that direction, so a 10 mm square stays 10 mm wide and the thickness follows the direction. A zero or missing direction returns `InvalidArguments`. A circle or arc still uses the cylinder path. The C ABI header is unchanged.
+
+## 2026-11-30 — wire revolve
+
+`cad_op_revolve_wire` revolves a closed line loop around the supplied axis. Profile x is the distance from the axis and profile y runs along it. A full turn uses 24 steps. A rectangle from radius 2 to 4 and height 6 becomes a tube of about 226 mm³, shifted by the axis origin. A zero axis, a missing wire, or a non-positive angle returns `InvalidArguments`. The C ABI header is unchanged.

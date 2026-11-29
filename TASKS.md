@@ -21,9 +21,10 @@
 - [x] `cad_sketch_trim_curve` removes the line or arc with the given id. A finite click is required.
 - [x] `cad_sketch_boolean_2d` intersects, unions, and subtracts two closed wires. The overlap of two 10 mm squares is 5 mm across.
 - [x] `cad_op_extrude_wire` extrudes a closed line loop along the direction. A 10 mm square is not a 2×2 box.
+- [x] `cad_op_revolve_wire` revolves a closed line loop around the axis. A radius-2-to-4 profile is not the fixed radius-1.5 cylinder.
 
 ## Next
-- [ ] `cad_op_revolve_wire` revolves the wire around the given axis. It currently ignores the axis and returns a fixed cylinder.
+- [ ] `cad_op_sweep_wire` sweeps the profile along the path. It currently returns a fixed 1×1×5 box.
 
 ## Not in scope
 

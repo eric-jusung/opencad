@@ -4490,6 +4490,68 @@ pub fn solid_extrude_profile(solid_id: u32, pts: []const [2]f64, direction: Vec3
     return putNewSolid(mesh);
 }
 
+/// Revolve a closed profile around an axis. Profile x is the radius and profile y
+/// runs along the axis. A full turn closes the surface.
+pub fn solid_revolve_profile(solid_id: u32, pts: []const [2]f64, origin: Vec3d, axis_dir: Vec3d, angle: f64) u64 {
+    if (pts.len < 3 or angle <= 0) return 0;
+    for (pts) |p| {
+        if (p[0] < -1e-9) return 0;
+    }
+    const axis = axis_dir.normalize();
+    if (axis.length() < 0.5) return 0;
+    const helper = if (@abs(axis.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const right = helper.cross(axis).normalize();
+    const up = axis.cross(right);
+    const full = angle >= std.math.tau - 1e-6;
+    const sweep = if (full) std.math.tau else angle;
+    const n_ang: usize = if (full) 24 else @max(2, @as(usize, @intFromFloat(@round(24.0 * sweep / std.math.tau))));
+    const rings: usize = if (full) n_ang else n_ang + 1;
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    const n = pts.len;
+
+    var k: usize = 0;
+    while (k < rings) : (k += 1) {
+        const theta = sweep * @as(f64, @floatFromInt(k)) / @as(f64, @floatFromInt(n_ang));
+        const c = @cos(theta);
+        const s = @sin(theta);
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const radial = right.scale(c * pts[i][0]).add(up.scale(s * pts[i][0]));
+            const p = origin.add(axis.scale(pts[i][1])).add(radial);
+            mesh.vertices.append(alloc, p) catch {
+                mesh.deinit();
+                return 0;
+            };
+            const nrm = if (pts[i][0] > 1e-9) radial.normalize() else axis;
+            mesh.normals.append(alloc, nrm) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    const ring_span: usize = if (full) n_ang else n_ang;
+    k = 0;
+    while (k < ring_span) : (k += 1) {
+        const kn = if (full) (k + 1) % n_ang else k + 1;
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const j = (i + 1) % n;
+            const a: u32 = @intCast(k * n + i);
+            const b: u32 = @intCast(k * n + j);
+            const d: u32 = @intCast(kn * n + i);
+            const c: u32 = @intCast(kn * n + j);
+            const tris = [_]u32{ a, d, b, d, c, b };
+            mesh.indices.appendSlice(alloc, &tris) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+    return putNewSolid(mesh);
+}
+
 /// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
 pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
     return solid_frustum(origin, axis, radius, radius, length);
