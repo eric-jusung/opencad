@@ -171,3 +171,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG extrude of a later sketch
 
 An extrude reads a sketch from any parent, not only the first. `Add` still combines with the first parent, which is the solid. A 6 mm sketch on the second parent, extruded 10 mm and unioned with the 2 mm bar, encloses more than 300 mm³ and spans more than 5 mm in x. The old path kept the 2 mm square, so the union stayed near 40 mm³. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG sketch origin
+
+A sketch square starts at `params.extrude.direction.x` and `direction.y`. The side is still the distance field. Along +Z, profile y becomes world x, so direction `(0, 4, 0)` and side 2 start at x = 4 and stay 2 mm wide. A non-finite origin returns `InvalidArguments`. A zero direction keeps the square at the origin. A revolve uses the same shifted square. The C ABI header is unchanged.
