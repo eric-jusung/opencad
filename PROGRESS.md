@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-draft-id`, stacked on `kernel/dag-fillet-id`.
+Branch `kernel/dag-draft-id`. PR: https://github.com/eric-jusung/opencad/pull/53 (base `kernel/dag-fillet-id`).
 
 `cad_dag_evaluate` tilts the face closest to -Y when the first `draft_face_ids` entry is non-zero. A 0.1 rad draft, neutral at z = 0 and pull +Z, moves that face's top past y = -2.5 and leaves the top's x at 2 and its max y at 0. A zero id still tilts the face closest to +Y.
 
