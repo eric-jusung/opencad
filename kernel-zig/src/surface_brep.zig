@@ -4210,6 +4210,217 @@ pub fn solid_transform_rigid(src_h: u64, axis: Vec3d, angle_rad: f64, translatio
     return handle;
 }
 
+fn putNewSolid(mesh: BRepSolid) u64 {
+    const handle: u64 = mesh.solid_id;
+    var stored = mesh;
+    solid_brep_store.put(handle, stored) catch {
+        stored.deinit();
+        return 0;
+    };
+    return handle;
+}
+
+fn emptySolid() u64 {
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+    return putNewSolid(BRepSolid.init(memory.persistent_allocator, solid_id));
+}
+
+/// Split `src_h` by a plane. The positive piece is the half-space `normal` points into.
+pub fn solid_split(src_h: u64, origin: Vec3d, normal: Vec3d, positive: bool) u64 {
+    const src = solid_brep_store.getPtr(src_h) orelse return 0;
+    const axis_n = normal.normalize();
+    if (axis_n.length() < 0.5) return 0;
+
+    var dmin: f64 = 1e300;
+    var dmax: f64 = -1e300;
+    for (src.vertices.items) |p| {
+        const d = p.sub(origin).dot(axis_n);
+        if (d < dmin) dmin = d;
+        if (d > dmax) dmax = d;
+    }
+    const eps: f64 = 1e-8;
+    if (positive and dmax <= eps) return emptySolid();
+    if (!positive and dmin >= -eps) return emptySolid();
+    if (positive and dmin >= -eps) return cloneSolid(src);
+    if (!positive and dmax <= eps) return cloneSolid(src);
+
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    var cuts: std.ArrayListUnmanaged([2]Vec3d) = .empty;
+    defer cuts.deinit(alloc);
+
+    const tri_count = src.indices.items.len / 3;
+    var t: usize = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = src.indices.items[t * 3 + 0];
+        const ib = src.indices.items[t * 3 + 1];
+        const ic = src.indices.items[t * 3 + 2];
+        if (ia >= src.vertices.items.len or ib >= src.vertices.items.len or ic >= src.vertices.items.len) continue;
+        const tri = [3]Vec3d{ src.vertices.items[ia], src.vertices.items[ib], src.vertices.items[ic] };
+        const dist = [3]f64{
+            tri[0].sub(origin).dot(axis_n),
+            tri[1].sub(origin).dot(axis_n),
+            tri[2].sub(origin).dot(axis_n),
+        };
+        var poly: [4]Vec3d = undefined;
+        var pd: [4]f64 = undefined;
+        const npoly = clipTriangle(tri, dist, positive, &poly, &pd);
+        if (npoly < 3) continue;
+        const nrm = poly[1].sub(poly[0]).cross(poly[2].sub(poly[0]));
+        emitFan(&mesh, alloc, poly[0..npoly], nrm) catch {
+            mesh.deinit();
+            return 0;
+        };
+        var on_plane: [4]Vec3d = undefined;
+        var n_on: usize = 0;
+        var k: usize = 0;
+        while (k < npoly and n_on < 4) : (k += 1) {
+            if (@abs(pd[k]) <= 1e-6) {
+                on_plane[n_on] = poly[k];
+                n_on += 1;
+            }
+        }
+        if (n_on >= 2) {
+            cuts.append(alloc, .{ on_plane[0], on_plane[n_on - 1] }) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    capPlaneCuts(&mesh, alloc, &cuts, origin, if (positive) axis_n.scale(-1) else axis_n) catch {
+        mesh.deinit();
+        return 0;
+    };
+    return putNewSolid(mesh);
+}
+
+fn cloneSolid(src: *const BRepSolid) u64 {
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+    const copy = src.clone(memory.persistent_allocator, solid_id) catch return 0;
+    return putNewSolid(copy);
+}
+
+fn keepSide(dist: f64, positive: bool) bool {
+    return if (positive) dist >= -1e-8 else dist <= 1e-8;
+}
+
+fn clipTriangle(tri: [3]Vec3d, dist: [3]f64, positive: bool, out: *[4]Vec3d, out_d: *[4]f64) usize {
+    var n: usize = 0;
+    var i: usize = 0;
+    while (i < 3) : (i += 1) {
+        const j = (i + 1) % 3;
+        const a_in = keepSide(dist[i], positive);
+        const b_in = keepSide(dist[j], positive);
+        if (a_in and b_in) {
+            if (n < 4) {
+                out[n] = tri[j];
+                out_d[n] = dist[j];
+                n += 1;
+            }
+        } else if (a_in or b_in) {
+            const denom = dist[i] - dist[j];
+            const t = if (@abs(denom) < 1e-15) 0 else dist[i] / denom;
+            const hit = tri[i].add(tri[j].sub(tri[i]).scale(t));
+            if (n < 4) {
+                out[n] = hit;
+                out_d[n] = 0;
+                n += 1;
+            }
+            if (!a_in and b_in and n < 4) {
+                out[n] = tri[j];
+                out_d[n] = dist[j];
+                n += 1;
+            }
+        }
+    }
+    return n;
+}
+
+fn emitFan(mesh: *BRepSolid, alloc: std.mem.Allocator, poly: []const Vec3d, normal: Vec3d) !void {
+    if (poly.len < 3) return;
+    const base: u32 = @intCast(mesh.vertices.items.len);
+    const nrm = if (normal.length() > 1e-15) normal.normalize() else Vec3d.init(0, 0, 1);
+    for (poly) |p| {
+        try mesh.vertices.append(alloc, p);
+        try mesh.normals.append(alloc, nrm);
+    }
+    var k: u32 = 1;
+    while (k + 1 < poly.len) : (k += 1) {
+        try mesh.indices.appendSlice(alloc, &[_]u32{ base, base + k, base + k + 1 });
+    }
+}
+
+fn polygonNormal(loop: []const Vec3d) Vec3d {
+    var n = Vec3d.zero();
+    for (loop, 0..) |p, i| {
+        const q = loop[(i + 1) % loop.len];
+        n.x += (p.y - q.y) * (p.z + q.z);
+        n.y += (p.z - q.z) * (p.x + q.x);
+        n.z += (p.x - q.x) * (p.y + q.y);
+    }
+    return n;
+}
+
+fn capPlaneCuts(
+    mesh: *BRepSolid,
+    alloc: std.mem.Allocator,
+    cuts: *std.ArrayListUnmanaged([2]Vec3d),
+    origin: Vec3d,
+    outward: Vec3d,
+) !void {
+    _ = origin;
+    var used = try alloc.alloc(bool, cuts.items.len);
+    defer alloc.free(used);
+    @memset(used, false);
+    var loop: std.ArrayListUnmanaged(Vec3d) = .empty;
+    defer loop.deinit(alloc);
+
+    var start: usize = 0;
+    while (start < cuts.items.len) : (start += 1) {
+        if (used[start]) continue;
+        used[start] = true;
+        loop.clearRetainingCapacity();
+        try loop.append(alloc, cuts.items[start][0]);
+        try loop.append(alloc, cuts.items[start][1]);
+        var cursor = cuts.items[start][1];
+        var guard: usize = 0;
+        while (guard < cuts.items.len) : (guard += 1) {
+            if (loop.items.len >= 3 and cursor.dist(loop.items[0]) <= 1e-6) break;
+            var found = false;
+            for (cuts.items, 0..) |seg, si| {
+                if (used[si]) continue;
+                if (seg[0].dist(cursor) <= 1e-6) {
+                    used[si] = true;
+                    try loop.append(alloc, seg[1]);
+                    cursor = seg[1];
+                    found = true;
+                    break;
+                } else if (seg[1].dist(cursor) <= 1e-6) {
+                    used[si] = true;
+                    try loop.append(alloc, seg[0]);
+                    cursor = seg[0];
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) break;
+        }
+        if (loop.items.len >= 4 and loop.items[loop.items.len - 1].dist(loop.items[0]) <= 1e-6) {
+            _ = loop.pop();
+        }
+        if (loop.items.len < 3) continue;
+        if (polygonNormal(loop.items).dot(outward) < 0) {
+            std.mem.reverse(Vec3d, loop.items);
+        }
+        try emitFan(mesh, alloc, loop.items, outward);
+    }
+}
+
 /// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
 pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
     return solid_frustum(origin, axis, radius, radius, length);
