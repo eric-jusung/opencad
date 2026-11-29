@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/cdml-svg`, stacked on `kernel/op-thread`.
+Branch `kernel/cdml-svg`. PR: https://github.com/eric-jusung/opencad/pull/6 (base `kernel/op-thread`).
 
 `<svg target plane-point plane-normal>` sections the named solid and writes an SVG drawing. The 10 mm box cut on z = 5 produces a visible curve through `-10.000`. The same box missed at z = 100 produces a sheet with no visible curves. A fixed 50×30 projection would not match both results.
 
