@@ -1221,17 +1221,45 @@ pub export fn cad_op_loft_wires(
 ) CadStatus {
     ensureInit() catch return .OutOfMemory;
     const out_h = out_solid orelse return .InvalidArguments;
-    if (section_wires == null or section_count < 2) return .InvalidArguments;
-
-    const alloc = memory.getAllocator();
-    const handle = next_handle;
-    next_handle += 1;
-
-    const s = box.createBox(alloc, handle, 2.0, 2.0, 3.0) catch return .OutOfMemory;
-    solid_store.put(handle, s) catch return .OutOfMemory;
-
+    const wires = section_wires orelse return .InvalidArguments;
+    if (section_count < 2) return .InvalidArguments;
     _ = continuity;
-    out_h.* = handle;
+    const alloc = memory.getAllocator();
+    var rings: std.ArrayList([][2]f64) = .empty;
+    defer {
+        for (rings.items) |ring| alloc.free(ring);
+        rings.deinit(alloc);
+    }
+    var s: u32 = 0;
+    while (s < section_count) : (s += 1) {
+        const wire = wires[s] orelse return .InvalidArguments;
+        if (wire.segment_count < 3 or wire.segments == null) return .InvalidArguments;
+        const segs = wire.segments.?[0..wire.segment_count];
+        var ring = alloc.alloc([2]f64, segs.len) catch return .OutOfMemory;
+        for (segs, 0..) |seg, i| {
+            if (seg.type != .Line) {
+                alloc.free(ring);
+                return .InvalidArguments;
+            }
+            ring[i] = seg.start;
+        }
+        var area: f64 = 0;
+        for (ring, 0..) |p, i| {
+            const q = ring[(i + 1) % ring.len];
+            area += p[0] * q[1] - q[0] * p[1];
+        }
+        if (area < 0) std.mem.reverse([2]f64, ring);
+        rings.append(alloc, ring) catch {
+            alloc.free(ring);
+            return .OutOfMemory;
+        };
+    }
+    if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+    const handle: u32 = @intCast(next_handle);
+    next_handle += 1;
+    const lofted = surface_brep.solid_loft_sections(handle, rings.items);
+    if (lofted == 0) return .OutOfMemory;
+    out_h.* = lofted;
     return .Ok;
 }
 

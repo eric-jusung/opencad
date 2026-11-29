@@ -52,6 +52,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_op_extrude_wire.zig",
         "tests/test_op_revolve_wire.zig",
         "tests/test_op_sweep_wire.zig",
+        "tests/test_op_loft.zig",
     };
 
     inline for (test_files) |test_path| {
