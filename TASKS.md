@@ -10,9 +10,10 @@
 - [x] `cad_op_thread` cuts a helical groove. The 1000 mm³ box loses material; the pass-through stub does not.
 - [x] CDML `<svg>` exports the section of the document solid. A missed plane writes no visible curves.
 - [x] CDML `<while>` repeats while the predicate is non-negative and stops at `max`. The index is restored.
+- [x] CDML `<dxf>` writes that same section. A missed plane has a header and no LINE entities.
 
 ## Next
-- [ ] CDML `<dxf>` writes the same section drawing as `<svg>`.
+- [ ] `cad_hlr_project_view` projects the solid instead of a fixed 50×30×20 box.
 
 ## Not in scope
 

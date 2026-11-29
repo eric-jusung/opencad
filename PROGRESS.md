@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/cdml-while`. PR: https://github.com/eric-jusung/opencad/pull/7 (base `kernel/cdml-svg`).
+Branch `kernel/cdml-dxf`, stacked on `kernel/cdml-while`.
 
-`<while var expr max>` binds the index, runs the body while the expression is non-negative, and stops at `max`. `expr="1.5 - ref(i)"` with `max="8"` builds the box at `i = 0` and `i = 1`, then stops, so the surviving solid sits at x = 40. A document variable `i = 7` is restored. `expr="-1"` does not enter the body. A missing `max` returns `0x0104`. `max="80"` returns `0x0202`.
+`<dxf target plane-point plane-normal>` sections the named solid and writes a DXF. The 10 mm box cut on z = 5 has a VISIBLE line through `-10.0000`. The same box missed at z = 100 has a header and no LINE entities. A fixed 50×30 projection would not match both files.
 
-Test: `kernel-zig/tests/test_cdml_while.zig` (3 passed).
+Test: `kernel-zig/tests/test_cdml_dxf.zig` (3 passed). The SVG tests still pass after the shared section path.
 
 ## Next action
 
-Add `<dxf>` beside `<svg>` so the same section plane writes a DXF. Keep it on its own branch stacked on `kernel/cdml-while`. Do not merge `main`.
+`cad_hlr_project_view` still ignores the solid and projects a fixed 50×30×20 box. Project that solid on the requested view plane, with a test the fixed box fails. Keep it on its own branch stacked on `kernel/cdml-dxf`. Do not merge `main`.
