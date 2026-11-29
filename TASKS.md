@@ -46,9 +46,10 @@
 - [x] An extrude reads a sketch from any parent. `Add` with a solid first and a 6 mm sketch second encloses more than 300 mm³.
 - [x] A sketch square starts at the direction field. Direction `(0, 4, 0)` extruded along +Z starts at x = 4.
 - [x] A datum plane of type Angle rotates its normal toward +X. π/2 from +Z becomes +X, and a pull-+X draft moves both ends of the y = -2 face.
+- [x] A datum plane of type Midplane passes through the parent bbox center. The bar's +Z midplane is z = 5, so a 0.1 rad draft pulls the bottom to about x = 1.5 and the top to about x = 2.5.
 
 ## Next
-- [ ] A datum plane of type Midplane ignores the parent solid and stays on the given origin. Put the plane through the parent's bbox center along the normal. The 40 mm³ bar runs z = 0..10, so a +Z midplane sits at z = 5. A 0.1 rad draft with pull +Z then pulls the bottom in to about x = 1.5 and the top out to about x = 2.5. An origin at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3.
+- [ ] A datum plane of type Tangent ignores the parent and stays on the given origin. Put the plane on the parent's far face along the normal. The bar runs z = 0..10, so a +Z tangent sits at z = 10. A 0.1 rad draft with pull +Z then leaves the top near x = 2 and pulls the bottom in to about x = 1. An origin at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3.
 
 ## Not in scope
 
