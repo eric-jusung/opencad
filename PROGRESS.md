@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-chain-meet`, stacked on `kernel/sketch-region-circle-meet`.
+Branch `kernel/sketch-region-chain-meet`. PR: https://github.com/eric-jusung/opencad/pull/79 (base `kernel/sketch-region-circle-meet`).
 
 `cad_sketch_extract_regions` closes a line chain when the free end occupies the start's place. A 4 by 6 rectangle whose last line ends at point id 5 at `(0, 0)`, while the first line starts at point id 1 at `(0, 0)`, reports area 24.
 
