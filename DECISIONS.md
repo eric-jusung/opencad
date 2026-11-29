@@ -339,3 +339,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region faces
 
 `cad_sketch_extract_regions` reports each bounded face. A shortcut from `(4, 0)` to `(0, 6)` splits a 4 by 6 rectangle into two faces, and both report area 12. The outer path of area 24 is the unbounded side of the same edges, so it is not a third region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region junction
+
+`cad_sketch_extract_regions` splits an edge where another line ends in its interior. A line from `(2, 0)` to `(2, 6)` meets the middle of a 4 by 6 rectangle, and the two faces each report area 12. The meeting point was not a vertex, so the rectangle stayed area 24. The C ABI header is unchanged.

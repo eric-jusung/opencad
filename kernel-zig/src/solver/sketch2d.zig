@@ -911,21 +911,39 @@ pub fn extractRegions(
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
         const b = sketchPointXY(points, line.end_point_id) orelse continue;
         if (pointDist(a, b) <= 1e-9) continue;
+        _ = try internVertex(allocator, &verts, a);
+        _ = try internVertex(allocator, &verts, b);
+    }
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        if (pointDist(a, b) <= 1e-9) continue;
         const ia = try internVertex(allocator, &verts, a);
         const ib = try internVertex(allocator, &verts, b);
-        const base = halves.items.len;
-        try halves.append(allocator, .{
-            .from = ia,
-            .to = ib,
-            .twin = base + 1,
-            .angle = std.math.atan2(b[1] - a[1], b[0] - a[0]),
-        });
-        try halves.append(allocator, .{
-            .from = ib,
-            .to = ia,
-            .twin = base,
-            .angle = std.math.atan2(a[1] - b[1], a[0] - b[0]),
-        });
+        var hits: std.ArrayList(EdgeHit) = .empty;
+        defer hits.deinit(allocator);
+        try hits.append(allocator, .{ .t = 0, .at = ia });
+        try hits.append(allocator, .{ .t = 1, .at = ib });
+        const abx = b[0] - a[0];
+        const aby = b[1] - a[1];
+        const ab2 = abx * abx + aby * aby;
+        for (verts.items, 0..) |v, k| {
+            if (k == ia or k == ib) continue;
+            if (!(ab2 > 1e-18)) continue;
+            const t = ((v[0] - a[0]) * abx + (v[1] - a[1]) * aby) / ab2;
+            if (t <= 1e-8 or t >= 1.0 - 1e-8) continue;
+            const q = [2]f64{ a[0] + abx * t, a[1] + aby * t };
+            if (pointDist(v, q) > 1e-9) continue;
+            try hits.append(allocator, .{ .t = t, .at = k });
+        }
+        std.mem.sort(EdgeHit, hits.items, {}, lessEdgeHit);
+        var prev = hits.items[0].at;
+        for (hits.items[1..]) |hit| {
+            if (hit.at == prev) continue;
+            try appendFaceHalf(allocator, &halves, verts.items, prev, hit.at);
+            prev = hit.at;
+        }
     }
     var outs = try allocator.alloc(std.ArrayList(FaceOut), verts.items.len);
     defer {
@@ -1079,6 +1097,40 @@ fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
         if (!pointStrictlyInPoly(p, outer)) return false;
     }
     return true;
+}
+
+const EdgeHit = struct {
+    t: f64,
+    at: usize,
+};
+
+fn lessEdgeHit(_: void, a: EdgeHit, b: EdgeHit) bool {
+    return a.t < b.t;
+}
+
+fn appendFaceHalf(
+    allocator: std.mem.Allocator,
+    halves: *std.ArrayList(FaceHalf),
+    verts: []const [2]f64,
+    from: usize,
+    to: usize,
+) !void {
+    const a = verts[from];
+    const b = verts[to];
+    if (pointDist(a, b) <= 1e-9) return;
+    const base = halves.items.len;
+    try halves.append(allocator, .{
+        .from = from,
+        .to = to,
+        .twin = base + 1,
+        .angle = std.math.atan2(b[1] - a[1], b[0] - a[0]),
+    });
+    try halves.append(allocator, .{
+        .from = to,
+        .to = from,
+        .twin = base,
+        .angle = std.math.atan2(a[1] - b[1], a[0] - b[0]),
+    });
 }
 
 const FaceHalf = struct {
