@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/cdml-repeat`.
+Branch `kernel/cdml-repeat`. PR: https://github.com/eric-jusung/opencad/pull/1
 
 `<repeat count ref>` used to store the source handle under the repeat id. It now builds one rigid copy per index (`p' = R p + t`), unions those copies, and leaves the source solid in place. Loop index `i` is visible only while transform expressions run.
 
