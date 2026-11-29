@@ -70,9 +70,10 @@
 - [x] `cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`.
 - [x] `cad_sketch_extract_regions` measures a bound point table. A 4 by 6 rectangle reports area 24. With no table bound, the area stays 100.
 - [x] `cad_sketch_extract_regions` chains lines by shared endpoints. A 4 by 6 rectangle listed out of array order still reports area 24.
+- [x] `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` only follows a line whose start matches the previous end. A 4 by 6 rectangle whose left edge is stored from `(0, 0)` to `(0, 6)` instead of from `(0, 6)` to `(0, 0)` reports area 12. Following that edge backward should still report area 24. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps only the first chain. A 4 by 6 rectangle followed by a separate 2 by 2 square reports one region of area 24. The square should be a second region of area 4. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

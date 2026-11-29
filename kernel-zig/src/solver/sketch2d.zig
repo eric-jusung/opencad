@@ -894,19 +894,22 @@ pub fn extractRegions(
         return regions.toOwnedSlice(allocator);
     }
 
-    // Walk each line to the one that starts where it ends, so array order
-    // does not decide the polygon.
+    // Walk each line to the unused line that shares the free end, forward or
+    // backward, so a reversed edge still closes the polygon.
     var used = try allocator.alloc(bool, lines.len);
     defer allocator.free(used);
     @memset(used, false);
-    var chain: std.ArrayList(usize) = .empty;
-    defer chain.deinit(allocator);
-    try chain.append(allocator, 0);
+    var coords: std.ArrayList([2]f64) = .empty;
+    defer coords.deinit(allocator);
+    if (sketchPointXY(points, lines[0].start_point_id)) |xy| {
+        try coords.append(allocator, xy);
+    }
     used[0] = true;
     var tip = lines[0].end_point_id;
     var step: usize = 1;
     while (step < lines.len) : (step += 1) {
         var found: ?usize = null;
+        var backward = false;
         for (lines, 0..) |l, i| {
             if (used[i]) continue;
             if (l.start_point_id == tip) {
@@ -914,22 +917,23 @@ pub fn extractRegions(
                 break;
             }
         }
-        const next = found orelse break;
-        used[next] = true;
-        try chain.append(allocator, next);
-        tip = lines[next].end_point_id;
-    }
-
-    var coords: std.ArrayList([2]f64) = .empty;
-    defer coords.deinit(allocator);
-    for (chain.items) |idx| {
-        const l = lines[idx];
-        for (points) |p| {
-            if (p.id == l.start_point_id) {
-                try coords.append(allocator, .{ p.x, p.y });
-                break;
+        if (found == null) {
+            for (lines, 0..) |l, i| {
+                if (used[i]) continue;
+                if (l.end_point_id == tip) {
+                    found = i;
+                    backward = true;
+                    break;
+                }
             }
         }
+        const next = found orelse break;
+        used[next] = true;
+        if (sketchPointXY(points, tip)) |xy| {
+            try coords.append(allocator, xy);
+        }
+        const far = lines[next];
+        tip = if (backward) far.start_point_id else far.end_point_id;
     }
 
     const area = @abs(computePolygonArea(coords.items));
@@ -944,6 +948,13 @@ pub fn extractRegions(
     });
 
     return regions.toOwnedSlice(allocator);
+}
+
+fn sketchPointXY(points: []const CadSketchPoint2D, id: u32) ?[2]f64 {
+    for (points) |p| {
+        if (p.id == id) return .{ p.x, p.y };
+    }
+    return null;
 }
 
 var region_points: ?[]const CadSketchPoint2D = null;
