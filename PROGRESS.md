@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-round-tri`, stacked on `kernel/sketch-region-split-chord`.
+Branch `kernel/sketch-region-round-tri`. PR: https://github.com/eric-jusung/opencad/pull/105 (base `kernel/sketch-region-split-chord`).
 
 `cad_sketch_extract_regions` keeps three arcs that meet only each other. Arcs of radius 1 on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, each centered at one point and ending at the other two, report one face of area 0.5 * (pi - sqrt(3)).
 
