@@ -1942,13 +1942,14 @@ pub export fn cad_sketch_chamfer_2d(
     if (points == null or point_count == null or lines == null or line_count == null) return .InvalidArguments;
     const pc = point_count.?;
     const lc = line_count.?;
-    sketch2d.chamfer2D(
-        points.?[0..pc.*],
+    const spawned = sketch2d.chamfer2D(
+        points.?[0 .. pc.* + 1],
         lines.?[0..lc.*],
         line1_id,
         line2_id,
         distance,
     ) catch return .InvalidArguments;
+    if (spawned) pc.* += 1;
     return .Ok;
 }
 

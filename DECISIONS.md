@@ -259,3 +259,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch fillet center
 
 `cad_sketch_fillet_2d` stores the fillet center as a point and names it from the arc. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(2, 2)`, and `center_point_id` is that point's id. The old center id `999002` matched nothing. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch chamfer tangents
+
+`cad_sketch_chamfer_2d` keeps both setbacks when the lines share a corner. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(0, 3)` and a point at `(3, 0)`. The second setback is written into a spare slot and the point count grows by one. Writing both into the shared corner left it at `(0, 0)`. The C ABI header is unchanged.
