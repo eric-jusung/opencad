@@ -267,3 +267,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch chamfer line
 
 `cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`. The new line is written into a spare slot. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region points
+
+`cad_sketch_extract_regions` measures the bound point table when one is set. A 4 by 6 rectangle reports area 24. With no table bound, a four-line loop still reports the hardcoded 10 by 10 square, area 100. The C function does not receive points, so they are bound beside the call. The C ABI header is unchanged.

@@ -68,9 +68,10 @@
 - [x] `cad_sketch_fillet_2d` stores the fillet center. A radius-2 fillet leaves a point at `(2, 2)` and the arc's center id names it.
 - [x] `cad_sketch_chamfer_2d` keeps both setbacks of a shared corner. A distance-3 chamfer leaves points at `(0, 3)` and `(3, 0)`.
 - [x] `cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`.
+- [x] `cad_sketch_extract_regions` measures a bound point table. A 4 by 6 rectangle reports area 24. With no table bound, the area stays 100.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` ignores the caller's geometry and measures a hardcoded 10 by 10 square, so every four-line loop reports area 100. A bound point table for a 4 by 6 rectangle should report area 24. With no table bound, the existing call still reports 100. The C function does not receive points, so bind them beside the call. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` walks vertices in line-array order, not along shared endpoints. A 4 by 6 rectangle listed as bottom `(0, 0)-(4, 0)`, top `(4, 6)-(0, 6)`, right `(4, 0)-(4, 6)`, left `(0, 6)-(0, 0)` reports area 0. Chaining each line to the one that starts where it ends should still report area 24. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

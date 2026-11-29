@@ -2094,7 +2094,8 @@ pub export fn cad_sketch_extract_regions(
     };
 
     const l_slice = if (lines != null) lines.?[0..line_count] else &[_]c_abi.CadSketchLine2D{};
-    const res = sketch2d.extractRegions(alloc, l_slice, &dummy_pts) catch return .OutOfMemory;
+    const pts = sketch2d.boundRegionPoints() orelse &dummy_pts;
+    const res = sketch2d.extractRegions(alloc, l_slice, pts) catch return .OutOfMemory;
     region_store.put(@intFromPtr(res.ptr), res.len) catch {};
 
     o_reg.* = res.ptr;

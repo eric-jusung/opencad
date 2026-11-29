@@ -145,6 +145,32 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectApproxEqAbs(@as(f64, 100.0), r[0].area, 1e-4);
         cad.cad_sketch_regions_free(out_regions);
     }
+
+    var rect_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&rect_pts);
+    defer cad.sketch2d.bindRegionPoints(null);
+    var rect_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var rect_count: u32 = 0;
+    const rect_st = cad.cad_sketch_extract_regions(
+        &box_lines,
+        4,
+        null,
+        0,
+        &rect_regions,
+        &rect_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, rect_st);
+    try testing.expectEqual(@as(u32, 1), rect_count);
+    try testing.expect(rect_regions != null);
+    if (rect_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        cad.cad_sketch_regions_free(rect_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

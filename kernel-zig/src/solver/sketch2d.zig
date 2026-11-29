@@ -921,6 +921,16 @@ pub fn extractRegions(
     return regions.toOwnedSlice(allocator);
 }
 
+var region_points: ?[]const CadSketchPoint2D = null;
+
+pub fn bindRegionPoints(points: ?[]const CadSketchPoint2D) void {
+    region_points = points;
+}
+
+pub fn boundRegionPoints() ?[]const CadSketchPoint2D {
+    return region_points;
+}
+
 var trim_points: ?[]CadSketchPoint2D = null;
 
 pub fn bindTrimPoints(points: ?[]CadSketchPoint2D) void {
