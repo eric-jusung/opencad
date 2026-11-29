@@ -132,6 +132,7 @@ pub const DocumentEvaluator = struct {
     active_solid_h: u64 = 0,
     last_tess_solid_h: u64 = 0,
     last_svg: ?[]u8 = null,
+    last_dxf: ?[]u8 = null,
 
     pub fn init(allocator: std.mem.Allocator) DocumentEvaluator {
         return .{
@@ -184,6 +185,7 @@ pub const DocumentEvaluator = struct {
         self.var_values.deinit(self.allocator);
         self.const_values.deinit();
         if (self.last_svg) |svg| self.allocator.free(svg);
+        if (self.last_dxf) |dxf| self.allocator.free(dxf);
     }
 
     pub fn syncVarValues(self: *DocumentEvaluator) !void {
@@ -628,7 +630,10 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                     }
                 }
             } else if (std.mem.eql(u8, exp.tag, "svg")) {
-                const status = exportSvgSection(ev, exp);
+                const status = exportSectionDrawing(ev, exp, .svg);
+                if (status != types.CDML_OK) return status;
+            } else if (std.mem.eql(u8, exp.tag, "dxf")) {
+                const status = exportSectionDrawing(ev, exp, .dxf);
                 if (status != types.CDML_OK) return status;
             }
         }
@@ -650,29 +655,31 @@ fn parseVec3Attr(text: []const u8) ?[3]f64 {
     return out;
 }
 
-fn exportSvgSection(ev: *DocumentEvaluator, exp: *const XmlNode) u32 {
+const DrawingKind = enum { svg, dxf };
+
+fn exportSectionDrawing(ev: *DocumentEvaluator, exp: *const XmlNode, kind: DrawingKind) u32 {
     const target_id = exp.getAttr("target") orelse "";
     const solid_h = if (target_id.len > 0) (ev.solids.get(target_id) orelse 0) else ev.active_solid_h;
     if (solid_h == 0) {
-        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg target solid is missing", exp.line);
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "drawing target solid is missing", exp.line);
         return types.ERR_UNDEFINED_REF;
     }
     const mesh = tess_export.getSolidMesh(solid_h) orelse {
-        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg target has no mesh", exp.line);
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "drawing target has no mesh", exp.line);
         return types.ERR_UNDEFINED_REF;
     };
     const plane_point = parseVec3Attr(exp.getAttr("plane-point") orelse "") orelse {
-        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg plane-point is missing", exp.line);
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "drawing plane-point is missing", exp.line);
         return types.ERR_UNDEFINED_REF;
     };
     const plane_normal = parseVec3Attr(exp.getAttr("plane-normal") orelse "") orelse {
-        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg plane-normal is missing", exp.line);
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "drawing plane-normal is missing", exp.line);
         return types.ERR_UNDEFINED_REF;
     };
 
     const alloc = ev.allocator;
     const pts = alloc.alloc([3]f64, mesh.vertices.items.len) catch {
-        setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg export ran out of memory", exp.line);
+        setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "drawing export ran out of memory", exp.line);
         return types.ERR_PROFILE_INVALID;
     };
     defer alloc.free(pts);
@@ -683,24 +690,43 @@ fn exportSvgSection(ev: *DocumentEvaluator, exp: *const XmlNode) u32 {
     var proj = cam_hlr.HlrProjector.init(alloc);
     var view = proj.sectionMesh(pts, mesh.indices.items, plane_point, plane_normal) catch |err| switch (err) {
         error.InvalidPlane => {
-            setDiagnostic(types.ERR_EXPR_NAN_INF, target_id, "svg plane normal is zero", exp.line);
+            setDiagnostic(types.ERR_EXPR_NAN_INF, target_id, "drawing plane normal is zero", exp.line);
             return types.ERR_EXPR_NAN_INF;
         },
         else => {
-            setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg section failed", exp.line);
+            setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "drawing section failed", exp.line);
             return types.ERR_PROFILE_INVALID;
         },
     };
     defer view.deinit();
 
-    var exporter = cam_hlr.SvgDrawingExporter.init(alloc);
-    const svg_const = exporter.exportSvg(&view, 420.0, 297.0) catch {
-        setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg export failed", exp.line);
-        return types.ERR_PROFILE_INVALID;
+    const bytes_const = switch (kind) {
+        .svg => blk: {
+            var exporter = cam_hlr.SvgDrawingExporter.init(alloc);
+            break :blk exporter.exportSvg(&view, 420.0, 297.0) catch {
+                setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg export failed", exp.line);
+                return types.ERR_PROFILE_INVALID;
+            };
+        },
+        .dxf => blk: {
+            var exporter = cam_hlr.DxfExporter.init(alloc);
+            break :blk exporter.exportDxf(&view) catch {
+                setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "dxf export failed", exp.line);
+                return types.ERR_PROFILE_INVALID;
+            };
+        },
     };
-    const svg: []u8 = @constCast(svg_const);
-    if (ev.last_svg) |prev| alloc.free(prev);
-    ev.last_svg = svg;
+    const bytes: []u8 = @constCast(bytes_const);
+    switch (kind) {
+        .svg => {
+            if (ev.last_svg) |prev| alloc.free(prev);
+            ev.last_svg = bytes;
+        },
+        .dxf => {
+            if (ev.last_dxf) |prev| alloc.free(prev);
+            ev.last_dxf = bytes;
+        },
+    }
     return types.CDML_OK;
 }
 

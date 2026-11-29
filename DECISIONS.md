@@ -38,7 +38,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 
 ## 2026-11-30 — CDML SVG section
 
-`<svg target="..." plane-point="x y z" plane-normal="x y z">` in `<exports>` slices the named solid with the same plane cutter as `cad_hlr_section_view` and writes a sheet SVG. The drawing text is stored on the document as `last_svg`. A missing target or plane returns `ERR_UNDEFINED_REF`. A zero normal returns `ERR_EXPR_NAN_INF`. A plane that misses the solid still writes the sheet, with no visible curves. The C ABI header is unchanged.
+`<svg>` and `<dxf>` in `<exports>` share one section of the named solid. `plane-point` and `plane-normal` are three numbers. The text is stored on the document as `last_svg` or `last_dxf`. A missing target or plane returns `ERR_UNDEFINED_REF`. A zero normal returns `ERR_EXPR_NAN_INF`. A plane that misses the solid still writes the file, with no visible curves and no DXF LINE entities. The C ABI header is unchanged.
 
 ## 2026-11-30 — `<while>` cap
 
