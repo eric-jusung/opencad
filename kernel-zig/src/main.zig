@@ -251,6 +251,29 @@ pub export fn cad_solid_release(solid_handle: CadSolidHandle) CadStatus {
 // Wave 3 Feature DAG Evaluation & Slice Tessellation Exports
 // ---------------------------------------------------------------------------
 
+fn combineWithParent(
+    node: c_abi.CadFeatureNode,
+    tool: c_abi.CadSolidHandle,
+    feature_handles: *const std.AutoHashMap(u32, c_abi.CadSolidHandle),
+) error{ InvalidArguments, OutOfMemory }!c_abi.CadSolidHandle {
+    switch (node.bool_mode) {
+        .NewBody => return tool,
+        .Add, .Cut, .Intersect => {
+            if (node.parent_count < 1) return error.InvalidArguments;
+            const parent_h = feature_handles.get(node.parent_ids[0]) orelse return error.InvalidArguments;
+            const op: u32 = switch (node.bool_mode) {
+                .Add => 0,
+                .Cut => 1,
+                .Intersect => 2,
+                .NewBody => unreachable,
+            };
+            const combined = surface_brep.solid_boolean(op, parent_h, tool);
+            if (combined == 0) return error.OutOfMemory;
+            return combined;
+        },
+    }
+}
+
 pub export fn cad_dag_evaluate(
     nodes: ?[*]const c_abi.CadFeatureNode,
     node_count: u32,
@@ -290,6 +313,7 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.revolve.angle_rad));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_origin));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_direction));
+                hasher.update(std.mem.asBytes(&node.bool_mode));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
@@ -400,21 +424,9 @@ pub export fn cad_dag_evaluate(
                         for (mesh.vertices.items) |*p| p.* = p.add(shift);
                     }
                 }
-                const body = switch (node.bool_mode) {
-                    .NewBody => extruded,
-                    .Add, .Cut, .Intersect => blk: {
-                        if (node.parent_count < 1) return .InvalidArguments;
-                        const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
-                        const op: u32 = switch (node.bool_mode) {
-                            .Add => 0,
-                            .Cut => 1,
-                            .Intersect => 2,
-                            .NewBody => unreachable,
-                        };
-                        const combined = surface_brep.solid_boolean(op, parent_h, extruded);
-                        if (combined == 0) return .OutOfMemory;
-                        break :blk combined;
-                    },
+                const body = combineWithParent(node, extruded, &feature_handles) catch |err| switch (err) {
+                    error.InvalidArguments => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
                 };
                 last_solid_handle = body;
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
@@ -448,7 +460,11 @@ pub export fn cad_dag_evaluate(
                 };
                 const revolved = surface_brep.solid_revolve_profile(handle, &profile, origin, axis, angle);
                 if (revolved == 0) return .OutOfMemory;
-                last_solid_handle = revolved;
+                const body = combineWithParent(node, revolved, &feature_handles) catch |err| switch (err) {
+                    error.InvalidArguments => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
+                };
+                last_solid_handle = body;
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },

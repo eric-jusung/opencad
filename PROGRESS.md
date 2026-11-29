@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-bool-mode`. PR: https://github.com/eric-jusung/opencad/pull/36 (base `kernel/dag-empty`).
+Branch `kernel/dag-revolve-bool`, stacked on `kernel/dag-bool-mode`.
 
-`cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions the new solid with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. An added bar along +X keeps the parent's 10 mm height. The old path kept only the new bar, which is 2 mm tall.
+`cad_dag_evaluate` honors `bool_mode` on a revolve. `Add` unions the tube with the parent. The tube sits on z = -2..2, and the union with the upright bar reaches z = 10. The old path kept only the tube. `NewBody` still replaces the parent.
 
-Test: `kernel-zig/tests/test_dag_bool_mode.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_revolve_bool.zig` (2 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores `bool_mode` on a revolve. A revolve with `Add` and a parent replaces the parent instead of unioning with it. Union that revolve, with a test the replacement fails. Keep it on its own branch stacked on `kernel/dag-bool-mode`. Do not merge `main`.
+`cad_dag_evaluate` still ignores a sketch node, so an extrude cannot use a sketch profile. Record the sketch square whose side is the distance field in the params union, and extrude that profile when the sketch is the parent. A 6 mm sketch extruded 10 mm encloses 360 mm³. The old path stays at 40 mm³. Keep it on its own branch stacked on `kernel/dag-revolve-bool`. Do not merge `main`. Do not change `abi/cad_kernel.h`.

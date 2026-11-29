@@ -39,9 +39,10 @@
 - [x] `cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis.
 - [x] `cad_dag_evaluate` returns invalid arguments when no feature produces a solid. A datum-only graph does not become a 2×2×2 box.
 - [x] `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions with the parent.
+- [x] `cad_dag_evaluate` honors `bool_mode` on a revolve. `Add` unions the tube with the parent.
 
 ## Next
-- [ ] `cad_dag_evaluate` still ignores `bool_mode` on a revolve. A revolve with `Add` and a parent should union with that parent.
+- [ ] `cad_dag_evaluate` ignores a sketch node. An extrude whose parent is a sketch should use that sketch's square. The side length is the distance field in the params union. A 6 mm sketch extruded 10 mm encloses 360 mm³, not the fixed 2 mm square's 40 mm³.
 
 ## Not in scope
 

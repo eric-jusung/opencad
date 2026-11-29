@@ -155,3 +155,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG extrude bool mode
 
 `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions the new solid with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. An added bar along +X keeps the parent's height, so the result spans about 10 mm in both x and z and encloses about 80 mm³. A cut by the centered bar leaves about 26 mm³ of the upright bar. A missing parent returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG revolve bool mode
+
+`cad_dag_evaluate` honors `bool_mode` on a revolve through the same parent combine as an extrude. `Add` unions the tube with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. The default tube sits on z = -2..2. Union with the upright 40 mm³ bar reaches z = 10 and encloses more than 400 mm³. The old path kept only the tube. A revolve that already names an axis does not treat that parent as a datum. A missing parent returns `InvalidArguments`. The C ABI header is unchanged.
