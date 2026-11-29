@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-three-arcs`, stacked on `kernel/sketch-region-two-arcs`.
+Branch `kernel/sketch-region-three-arcs`. PR: https://github.com/eric-jusung/opencad/pull/109 (base `kernel/sketch-region-two-arcs`).
 
 `cad_sketch_extract_regions` keeps three arcs on one line chain. A 4 by 4 square with quarter arcs of radius 1 from `(0, 1)` to `(1, 0)`, from `(3, 0)` to `(4, 1)`, and from `(4, 3)` to `(3, 4)` reports one face of area 13 + 3*pi/4.
 
