@@ -894,11 +894,36 @@ pub fn extractRegions(
         return regions.toOwnedSlice(allocator);
     }
 
-    // Collect coordinates into contiguous polygon for simple loops
+    // Walk each line to the one that starts where it ends, so array order
+    // does not decide the polygon.
+    var used = try allocator.alloc(bool, lines.len);
+    defer allocator.free(used);
+    @memset(used, false);
+    var chain: std.ArrayList(usize) = .empty;
+    defer chain.deinit(allocator);
+    try chain.append(allocator, 0);
+    used[0] = true;
+    var tip = lines[0].end_point_id;
+    var step: usize = 1;
+    while (step < lines.len) : (step += 1) {
+        var found: ?usize = null;
+        for (lines, 0..) |l, i| {
+            if (used[i]) continue;
+            if (l.start_point_id == tip) {
+                found = i;
+                break;
+            }
+        }
+        const next = found orelse break;
+        used[next] = true;
+        try chain.append(allocator, next);
+        tip = lines[next].end_point_id;
+    }
+
     var coords: std.ArrayList([2]f64) = .empty;
     defer coords.deinit(allocator);
-
-    for (lines) |l| {
+    for (chain.items) |idx| {
+        const l = lines[idx];
         for (points) |p| {
             if (p.id == l.start_point_id) {
                 try coords.append(allocator, .{ p.x, p.y });
