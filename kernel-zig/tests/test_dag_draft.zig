@@ -59,6 +59,16 @@ fn maxY(handle: u64, z_lo: f64, z_hi: f64) f64 {
     return best;
 }
 
+fn minY(handle: u64, z_lo: f64, z_hi: f64) f64 {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var best: f64 = 1e300;
+    for (mesh.vertices.items) |p| {
+        if (p.z < z_lo or p.z > z_hi) continue;
+        best = @min(best, p.y);
+    }
+    return best;
+}
+
 test "dag draft tilts the sides about the neutral plane" {
     _ = cad.cad_kernel_init();
     defer _ = cad.cad_kernel_deinit();
@@ -121,5 +131,26 @@ test "dag draft tilts only the face nearest +Y" {
     var handle: u64 = 0;
     try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
     try testing.expect(maxY(handle, 9, 11) > 0.5);
+    try testing.expect(maxX(handle, 9, 11) < 2.2);
+}
+
+test "dag draft follows the first face id" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // A non-zero id tilts the y = -2 face past y = -2.5 and leaves x and max y.
+    // A zero id tilts y = 0 past y = 0.5 and leaves y = -2.
+    var face = draftNode(2, 1, 0.1);
+    face.params.draft.draft_face_count = 1;
+    face.params.draft.draft_face_ids[0] = .{ .raw = 1 };
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        face,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(minY(handle, 9, 11) < -2.5);
+    try testing.expect(maxY(handle, 9, 11) < 0.2);
     try testing.expect(maxX(handle, 9, 11) < 2.2);
 }

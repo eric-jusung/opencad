@@ -215,3 +215,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — DAG fillet edge id
 
 `cad_dag_evaluate` fillets the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm fillet leaves `(0, -2, 0)` and moves `(2, 0, 0)`. A zero id still fillets the minimum corner, which moves `(0, -2, 0)` and leaves `(2, 0, 0)`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG draft face id
+
+`cad_dag_evaluate` tilts the face closest to -Y when the first `draft_face_ids` entry is non-zero. A 0.1 rad draft, neutral at z = 0 and pull +Z, moves that face's top past y = -2.5 and leaves the top's x at 2 and its max y at 0. A zero id still tilts the face closest to +Y, which moves the top past y = 0.5 and leaves y = -2. The C ABI header is unchanged.
