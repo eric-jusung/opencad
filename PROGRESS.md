@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-extrude-wire`, stacked on `kernel/sketch-boolean`.
+Branch `kernel/op-extrude-wire`. PR: https://github.com/eric-jusung/opencad/pull/18 (base `kernel/sketch-boolean`).
 
 `cad_op_extrude_wire` extrudes a closed line loop along `dir`. A 10 mm square extruded 4 mm along +Z has volume 400 mm³ and is 10 mm wide. The same square along +X is 4 mm thick in x and 10 mm in y and z. The old path was a 2×2×depth box and ignored the direction.
 
