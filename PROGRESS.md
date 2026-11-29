@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-chord`, stacked on `kernel/sketch-region-quadrants`.
+Branch `kernel/sketch-region-chord`. PR: https://github.com/eric-jusung/opencad/pull/88 (base `kernel/sketch-region-quadrants`).
 
 `cad_sketch_extract_regions` splits a circle along a chord that misses the center. A line from `(1, 0)` to `(0, 1)` on a radius-1 circle reports a face of area pi/4 - 1/2 and a face of area 3*pi/4 + 1/2.
 
