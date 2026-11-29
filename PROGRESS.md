@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-trim`, stacked on `kernel/sketch-offset`.
+Branch `kernel/sketch-trim`. PR: https://github.com/eric-jusung/opencad/pull/16 (base `kernel/sketch-offset`).
 
 `cad_sketch_trim_curve` removes the line or arc with `curve_id`. Two lines become one, and the surviving line keeps id 2. An unknown id or a non-finite click returns invalid arguments. The stub left both counts unchanged. The line type has point ids and no coordinates, so this entry cannot clip a segment to the click.
 
