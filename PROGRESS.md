@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-loft-continuity`, stacked on `kernel/sketch-boolean-union`.
+Branch `kernel/op-loft-continuity`. PR: https://github.com/eric-jusung/opencad/pull/57 (base `kernel/sketch-boolean-union`).
 
 `cad_op_loft_wires` inserts a ring at z = 0.5 when continuity is greater than zero. Two identical 2 mm squares then have a vertex there whose x exceeds 2.2. Continuity 0 stays ruled, so no vertex has z between 0.2 and 0.8.
 
