@@ -276,6 +276,8 @@ pub export fn cad_dag_evaluate(
         hasher.update(std.mem.asBytes(&node.feature_id));
         hasher.update(std.mem.asBytes(&node.type));
         hasher.update(std.mem.asBytes(&node.params.extrude.distance));
+        hasher.update(std.mem.asBytes(&node.params.extrude.direction));
+        hasher.update(std.mem.asBytes(&node.params.extrude.symmetric));
         hasher.update(std.mem.asBytes(&last_solid_handle));
         const node_key = hasher.final();
 
@@ -291,18 +293,32 @@ pub export fn cad_dag_evaluate(
                 // 2D sketch entity tracked in DAG
             },
             .Extrude => {
-                const dist: f32 = @floatCast(node.params.extrude.distance);
-                const depth: f32 = if (dist > 0) dist else 2.0;
-                const handle = next_handle;
+                const dist: f64 = node.params.extrude.distance;
+                const depth: f64 = if (dist > 0) dist else 2.0;
+                var axis = surface_brep.Vec3d.init(
+                    node.params.extrude.direction.x,
+                    node.params.extrude.direction.y,
+                    node.params.extrude.direction.z,
+                );
+                if (axis.length() < 1e-8) axis = surface_brep.Vec3d.init(0, 0, 1);
+                if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+                const handle: u32 = @intCast(next_handle);
                 next_handle += 1;
-                const s = box.createBox(alloc, handle, 2.0, 2.0, depth) catch |err| {
-                    return switch (err) {
-                        error.InvalidArguments => .InvalidArguments,
-                        error.OutOfMemory => .OutOfMemory,
-                    };
+                const profile = [_][2]f64{
+                    .{ 0, 0 },
+                    .{ 2, 0 },
+                    .{ 2, 2 },
+                    .{ 0, 2 },
                 };
-                solid_store.put(handle, s) catch return .OutOfMemory;
-                last_solid_handle = handle;
+                const extruded = surface_brep.solid_extrude_profile(handle, &profile, axis, depth);
+                if (extruded == 0) return .OutOfMemory;
+                if (node.params.extrude.symmetric != 0) {
+                    const shift = axis.normalize().scale(-depth * 0.5);
+                    if (surface_brep.solid_brep_store.getPtr(extruded)) |mesh| {
+                        for (mesh.vertices.items) |*p| p.* = p.add(shift);
+                    }
+                }
+                last_solid_handle = extruded;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .Revolve => {
