@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-diameter-chord`, stacked on `kernel/sketch-region-two-chords`.
+Branch `kernel/sketch-region-diameter-chord`. PR: https://github.com/eric-jusung/opencad/pull/92 (base `kernel/sketch-region-two-chords`).
 
 `cad_sketch_extract_regions` keeps a chord that sits beside a diameter. A line from `(-2, 0)` to `(2, 0)` and a line from `(-2, 0.5)` to `(2, 0.5)` report faces of area pi/2, pi/6 + sqrt(3)/4, and pi/3 - sqrt(3)/4.
 
