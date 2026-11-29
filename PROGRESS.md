@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-chamfer-tangents`, stacked on `kernel/sketch-fillet-center`.
+Branch `kernel/sketch-chamfer-tangents`. PR: https://github.com/eric-jusung/opencad/pull/64 (base `kernel/sketch-fillet-center`).
 
 `cad_sketch_chamfer_2d` keeps both setbacks of a shared corner. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(0, 3)` and a point at `(3, 0)`.
 
