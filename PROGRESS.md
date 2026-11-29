@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-sketch-origin`, stacked on `kernel/dag-extrude-sketch-add`.
+Branch `kernel/dag-sketch-origin`. PR: https://github.com/eric-jusung/opencad/pull/42 (base `kernel/dag-extrude-sketch-add`).
 
 `cad_dag_evaluate` starts a sketch square at the direction field. Direction `(0, 4, 0)` and side 2, extruded along +Z, start at x = 4 and stay 2 mm wide. The old path started at x = 0. A revolve uses the same shifted square.
 
