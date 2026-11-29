@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/cdml-dxf`. PR: https://github.com/eric-jusung/opencad/pull/8 (base `kernel/cdml-while`).
+Branch `kernel/hlr-project`, stacked on `kernel/cdml-dxf`.
 
-`<dxf target plane-point plane-normal>` sections the named solid and writes a DXF. The 10 mm box cut on z = 5 has a VISIBLE line through `-10.0000`. The same box missed at z = 100 has a header and no LINE entities. A fixed 50×30 projection would not match both files.
+`cad_hlr_project_view` projects the mesh silhouette onto the requested view. A 10×10×4 box sitting at x = 40 has a front view about 10 by 10 starting past x = 30, and a top view about 10 by 4. The old path drew a 50×30×20 box at the origin for every solid, so those extents cannot pass together. A missing solid returns invalid arguments.
 
-Test: `kernel-zig/tests/test_cdml_dxf.zig` (3 passed). The SVG tests still pass after the shared section path.
+Test: `kernel-zig/tests/test_hlr_project.zig` (2 passed). `projectBox` is unchanged.
 
 ## Next action
 
-`cad_hlr_project_view` still ignores the solid and projects a fixed 50×30×20 box. Project that solid on the requested view plane, with a test the fixed box fails. Keep it on its own branch stacked on `kernel/cdml-dxf`. Do not merge `main`.
+`cad_hlr_auxiliary_view` still ignores its direction and calls the plain projection. Use that direction, with a test an ignored direction fails. Keep it on its own branch stacked on `kernel/hlr-project`. Do not merge `main`.
