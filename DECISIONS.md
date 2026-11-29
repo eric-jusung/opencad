@@ -263,3 +263,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch chamfer tangents
 
 `cad_sketch_chamfer_2d` keeps both setbacks when the lines share a corner. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(0, 3)` and a point at `(3, 0)`. The second setback is written into a spare slot and the point count grows by one. Writing both into the shared corner left it at `(0, 0)`. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch chamfer line
+
+`cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`. The new line is written into a spare slot. The C ABI header is unchanged.
