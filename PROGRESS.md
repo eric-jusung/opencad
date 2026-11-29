@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-chamfer-id`, stacked on `kernel/dag-chamfer-edge`.
+Branch `kernel/dag-chamfer-id`. PR: https://github.com/eric-jusung/opencad/pull/51 (base `kernel/dag-chamfer-edge`).
 
 `cad_dag_evaluate` chamfers the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm chamfer leaves `(0, -2, 0)` and puts a vertex on `(1.8, -0.2, 5)`. A zero id still chamfers the minimum corner.
 
