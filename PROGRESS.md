@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-hole`, stacked on `kernel/hlr-detail`.
+Branch `kernel/op-hole`. PR: https://github.com/eric-jusung/opencad/pull/12 (base `kernel/hlr-detail`).
 
 `cad_op_hole_wizard` subtracts a cylinder of the given diameter and depth. A 10 mm box is 1000 mm³. A diameter-4, depth-5 hole drops that volume, and the pass-through stub left it at 1000. A counterbore and a 90° countersink each remove more than the plain hole.
 
