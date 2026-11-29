@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-revolve-sketch`, stacked on `kernel/dag-sketch`.
+Branch `kernel/dag-revolve-sketch`. PR: https://github.com/eric-jusung/opencad/pull/39 (base `kernel/dag-sketch`).
 
 `cad_dag_evaluate` revolves a parent sketch when the revolve already names an axis. Profile x is the radius and y is the height. A 6 mm square becomes a cylinder 6 mm tall inside radius 6. The old path kept the annulus, which is 4 mm tall and reaches radius 8.
 
