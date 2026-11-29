@@ -395,6 +395,8 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.normal));
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.offset_distance));
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.angle_rad));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
             },
             .Draft => {
                 hasher.update(std.mem.asBytes(&node.params.draft.draft_angle_rad));
@@ -677,11 +679,33 @@ pub export fn cad_dag_evaluate(
                     if (!std.math.isFinite(angle)) return .InvalidArguments;
                     normal = tiltNormalTowardX(normal, angle);
                 }
-                const origin = surface_brep.Vec3d.init(
+                var origin = surface_brep.Vec3d.init(
                     node.params.datum_plane.origin.x,
                     node.params.datum_plane.origin.y,
                     node.params.datum_plane.origin.z,
-                ).add(normal.scale(offset));
+                );
+                if (node.params.datum_plane.type == .Midplane) {
+                    if (node.parent_count < 1) return .InvalidArguments;
+                    const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                    const mesh = tess_export.getSolidMesh(parent_h) orelse return .InvalidArguments;
+                    if (mesh.vertices.items.len == 0) return .InvalidArguments;
+                    var lo_x: f64 = mesh.vertices.items[0].x;
+                    var lo_y: f64 = mesh.vertices.items[0].y;
+                    var lo_z: f64 = mesh.vertices.items[0].z;
+                    var hi_x = lo_x;
+                    var hi_y = lo_y;
+                    var hi_z = lo_z;
+                    for (mesh.vertices.items) |p| {
+                        lo_x = @min(lo_x, p.x);
+                        lo_y = @min(lo_y, p.y);
+                        lo_z = @min(lo_z, p.z);
+                        hi_x = @max(hi_x, p.x);
+                        hi_y = @max(hi_y, p.y);
+                        hi_z = @max(hi_z, p.z);
+                    }
+                    origin = surface_brep.Vec3d.init((lo_x + hi_x) * 0.5, (lo_y + hi_y) * 0.5, (lo_z + hi_z) * 0.5);
+                }
+                origin = origin.add(normal.scale(offset));
                 datum_planes.put(node.feature_id, .{ .origin = origin, .normal = normal }) catch return .OutOfMemory;
             },
             .DatumAxis => {

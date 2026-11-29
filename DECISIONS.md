@@ -179,3 +179,7 @@ A sketch square starts at `params.extrude.direction.x` and `direction.y`. The si
 ## 2026-11-30 — DAG angle datum
 
 A datum plane of type Angle rotates its normal by `angle_rad` toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft with pull +X then moves the y = -2 face out by about 0.2 mm at both the bottom and the top. The x faces stay put because they are parallel to the pull. An ignored angle keeps the +Z plane, so only the top moves, by about 1 mm. A non-finite angle returns `InvalidArguments`. Offset datums are unchanged. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG midplane datum
+
+A datum plane of type Midplane passes through the parent solid's bounding-box center. The 40 mm³ bar runs z = 0..10, so a +Z midplane sits at z = 5. A 0.1 rad draft with pull +Z pulls the bottom in to about x = 1.5 and the top out to about x = 2.5. An origin left at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3. A missing parent returns `InvalidArguments`. Offset and Angle datums are unchanged. The C ABI header is unchanged.
