@@ -292,8 +292,22 @@ pub const HlrProjector = struct {
         size: [3]f64,
         normal: [3]f64,
     ) !HlrDrawingView {
-        _ = normal;
-        return self.projectBox(origin, size, .Custom, false);
+        const frame = auxiliaryFrame(normal) orelse return error.InvalidPlane;
+        const x0 = origin[0];
+        const y0 = origin[1];
+        const z0 = origin[2];
+        const x1 = origin[0] + size[0];
+        const y1 = origin[1] + size[1];
+        const z1 = origin[2] + size[2];
+        const verts = [_][3]f64{
+            .{ x0, y0, z0 }, .{ x1, y0, z0 }, .{ x1, y1, z0 }, .{ x0, y1, z0 },
+            .{ x0, y0, z1 }, .{ x1, y0, z1 }, .{ x1, y1, z1 }, .{ x0, y1, z1 },
+        };
+        const tris = [_]u32{
+            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+            3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
+        };
+        return self.projectMesh(&verts, &tris, .Custom, false, frame.look, frame.up);
     }
 
     /// Wave 13: Project a circular detail view scaled up
@@ -440,6 +454,34 @@ fn facingOf(n: [3]f64, look: [3]f64) i8 {
     if (s < -1e-8) return 1;
     if (s > 1e-8) return -1;
     return 0;
+}
+
+pub const ViewFrame = struct {
+    look: [3]f64,
+    up: [3]f64,
+};
+
+/// Orthonormal view frame whose look direction is `normal`. A zero normal is rejected.
+pub fn auxiliaryFrame(normal: [3]f64) ?ViewFrame {
+    const len = length3(normal);
+    if (len < 1e-12) return null;
+    const look = [3]f64{ normal[0] / len, normal[1] / len, normal[2] / len };
+    const helper: [3]f64 = if (@abs(look[2]) < 0.9) .{ 0, 0, 1 } else .{ 1, 0, 0 };
+    const right = cross3(helper, look);
+    const right_n = scale3(right, 1.0 / length3(right));
+    return .{ .look = look, .up = cross3(look, right_n) };
+}
+
+fn cross3(a: [3]f64, b: [3]f64) [3]f64 {
+    return .{
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    };
+}
+
+fn scale3(v: [3]f64, s: f64) [3]f64 {
+    return .{ v[0] * s, v[1] * s, v[2] * s };
 }
 
 fn viewLook(view: HlrViewPlane, camera_dir: [3]f64) [3]f64 {

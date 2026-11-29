@@ -1790,8 +1790,14 @@ pub export fn cad_hlr_auxiliary_view(
     params: ?*const c_abi.CadDrawingViewParams,
     out_view: ?*c_abi.CadDrawingView,
 ) CadStatus {
-    _ = normal_vector;
-    return cad_hlr_project_view(solid, params, out_view);
+    const normal = normal_vector orelse return .InvalidArguments;
+    const p = params orelse return .InvalidArguments;
+    const frame = CamHlrMod.auxiliaryFrame(normal.*) orelse return .InvalidArguments;
+    var custom = p.*;
+    custom.proj_type = .Custom;
+    custom.camera_dir = frame.look;
+    custom.up_dir = frame.up;
+    return cad_hlr_project_view(solid, &custom, out_view);
 }
 
 pub export fn cad_hlr_detail_view(
