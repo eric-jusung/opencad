@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-fillet-tangents`, stacked on `kernel/sketch-trim-arc`.
+Branch `kernel/sketch-fillet-tangents`. PR: https://github.com/eric-jusung/opencad/pull/62 (base `kernel/sketch-trim-arc`).
 
 `cad_sketch_fillet_2d` keeps both tangent points of a shared corner. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(0, 2)` and a point at `(2, 0)`.
 
