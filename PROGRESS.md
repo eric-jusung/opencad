@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-empty`. PR: https://github.com/eric-jusung/opencad/pull/35 (base `kernel/dag-datum-axis`).
+Branch `kernel/dag-bool-mode`. PR: https://github.com/eric-jusung/opencad/pull/36 (base `kernel/dag-empty`).
 
-`cad_dag_evaluate` returns invalid arguments when no feature produces a solid, and it leaves the output handle at 0. A datum-only graph and a sketch-only graph no longer become a 2×2×2 box. The old path built that box and returned success.
+`cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions the new solid with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. An added bar along +X keeps the parent's 10 mm height. The old path kept only the new bar, which is 2 mm tall.
 
-Test: `kernel-zig/tests/test_dag_empty.zig` (1 passed).
+Test: `kernel-zig/tests/test_dag_bool_mode.zig` (2 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores `bool_mode`. An extrude with `Add` and a parent replaces the parent instead of unioning with it. Union that extrude, with a test the replacement fails. Keep it on its own branch stacked on `kernel/dag-empty`. Do not merge `main`.
+`cad_dag_evaluate` still ignores `bool_mode` on a revolve. A revolve with `Add` and a parent replaces the parent instead of unioning with it. Union that revolve, with a test the replacement fails. Keep it on its own branch stacked on `kernel/dag-bool-mode`. Do not merge `main`.

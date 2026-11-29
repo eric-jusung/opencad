@@ -38,9 +38,10 @@
 - [x] `cad_dag_evaluate` records a datum plane. A draft with no neutral normal uses that plane.
 - [x] `cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis.
 - [x] `cad_dag_evaluate` returns invalid arguments when no feature produces a solid. A datum-only graph does not become a 2×2×2 box.
+- [x] `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions with the parent.
 
 ## Next
-- [ ] `cad_dag_evaluate` ignores `bool_mode`. An extrude with `Add` and a parent should union with that parent instead of replacing it.
+- [ ] `cad_dag_evaluate` still ignores `bool_mode` on a revolve. A revolve with `Add` and a parent should union with that parent.
 
 ## Not in scope
 
