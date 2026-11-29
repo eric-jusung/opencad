@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-seven-arcs`, stacked on `kernel/sketch-region-six-arcs`.
+Branch `kernel/sketch-region-seven-arcs`. PR: https://github.com/eric-jusung/opencad/pull/113 (base `kernel/sketch-region-six-arcs`).
 
 `cad_sketch_extract_regions` keeps seven arcs on one line chain. The same outline plus a semicircle of radius 0.5 from `(0, 2.5)` to `(0, 1.5)` centered at `(0, 2)` reports one face of area 12 + pi + 3*pi/8. The half-turn passes through `(-0.5, 2)`.
 
