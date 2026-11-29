@@ -1816,9 +1816,23 @@ pub export fn cad_op_thread(
     op: ?*const c_abi.CadThreadOp,
     out_solid: ?*c_abi.CadSolidHandle,
 ) CadStatus {
-    _ = op;
     const o_s = out_solid orelse return .InvalidArguments;
-    o_s.* = solid;
+    const thread = op orelse return .InvalidArguments;
+    if (thread.is_modeled == 0) {
+        o_s.* = solid;
+        return .Ok;
+    }
+    if (!(thread.nominal_diameter > 0 and thread.pitch > 0 and thread.length > 0)) return .InvalidArguments;
+    const axis = surface_brep.Vec3d.init(thread.axis_direction.x, thread.axis_direction.y, thread.axis_direction.z);
+    if (axis.length() < 1e-12) return .InvalidArguments;
+    if (tess_export.getSolidMesh(solid) == null) return .InvalidArguments;
+
+    const origin = surface_brep.Vec3d.init(thread.axis_origin.x, thread.axis_origin.y, thread.axis_origin.z);
+    const groove = surface_brep.solid_helical_groove(origin, axis, thread.nominal_diameter * 0.5, thread.pitch, thread.length);
+    if (groove == 0) return .OutOfMemory;
+    const cut = surface_brep.solid_boolean(1, solid, groove);
+    if (cut == 0) return .OutOfMemory;
+    o_s.* = cut;
     return .Ok;
 }
 

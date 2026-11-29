@@ -12,7 +12,7 @@ Source of truth for product direction is the upstream README plus `docs/referenc
 
 1. 2D drawing export already has SVG/DXF modules under `kernel-zig/src/cam_hlr`. Wire one verified CDML path through them.
 2. Section views: `cad_hlr_section_view` slices the solid on the supplied plane.
-3. `cad_op_thread` is still a pass-through. Do not mark it done until a helical cut changes volume.
+3. `cad_op_thread` subtracts a helical groove when the thread is modeled. A cosmetic thread (`is_modeled = 0`) still returns the input solid.
 
 ## Later
 

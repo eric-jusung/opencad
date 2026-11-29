@@ -29,3 +29,9 @@ The named variable is restored to its previous value after the loop, including t
 Cut edges are the triangle/plane intersections. An edge shared by two faces that both lie in the plane is interior and is dropped. Every other edge is boundary. Loops are chained in a plane basis and the reported area is the sum of absolute shoelace areas. A miss is area 0 with no curves.
 
 `projectBox` is unchanged. `projectSectionView` now builds the box mesh and uses the same slicer, so the plane is no longer discarded. The C ABI header is unchanged. The drawing is published through the same cache as `cad_hlr_project_view`.
+
+## 2026-11-30 — helical thread
+
+`cad_op_thread` with `is_modeled = 0` still returns the input solid. With `is_modeled` set, it builds a closed helical prism of the given diameter, pitch, and length and subtracts that prism from the solid. A non-positive diameter, pitch, or length returns `InvalidArguments`.
+
+The prism is the cutter. Subtracting it from a box that contains the helix reduces the enclosed volume. The C ABI header is unchanged.

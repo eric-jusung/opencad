@@ -7,9 +7,10 @@
 - [x] CDML `<if expr="...">` evaluates children only when the expression is non-negative. `<else>` runs otherwise.
 - [x] CDML `<for var="i" from="0" to="n">` repeats child elements on an inclusive range and restores the index.
 - [x] `cad_hlr_section_view` slices the solid with the supplied plane. A missed plane has area 0.
+- [x] `cad_op_thread` cuts a helical groove. The 1000 mm³ box loses material; the pass-through stub does not.
 
 ## Next
-- [ ] `cad_op_thread` performs a helical cut. Leave it unimplemented until a volume test fails on the stub and passes on the cut.
+- [ ] Wire one CDML document through the existing SVG or DXF drawing export and check the file.
 
 ## Not in scope
 
