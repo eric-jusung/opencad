@@ -120,6 +120,8 @@ pub const DocumentEvaluator = struct {
     regions: std.StringHashMap(*const XmlNode),
     probes: std.StringHashMap(ProbeDef),
     solids: std.StringHashMap(u64),
+    // Transformed copies and intermediate unions owned by <repeat>, freed when unreferenced.
+    scratch_solids: std.ArrayList(u64) = .empty,
 
     // Variable index and constant mappings for autodiff evaluation
     var_indices: std.StringHashMap(u32),
@@ -143,6 +145,7 @@ pub const DocumentEvaluator = struct {
             .regions = std.StringHashMap(*const XmlNode).init(allocator),
             .probes = std.StringHashMap(ProbeDef).init(allocator),
             .solids = std.StringHashMap(u64).init(allocator),
+            .scratch_solids = .empty,
             .var_indices = std.StringHashMap(u32).init(allocator),
             .var_values = .empty,
             .const_values = std.StringHashMap(f64).init(allocator),
@@ -163,6 +166,8 @@ pub const DocumentEvaluator = struct {
         self.asserts.deinit(self.allocator);
         self.field_slots.deinit();
         self.probes.deinit();
+        freeUnreferencedScratch(self);
+        self.scratch_solids.deinit(self.allocator);
         var it_sol = self.solids.valueIterator();
         while (it_sol.next()) |sh| {
             const h = sh.*;
@@ -573,6 +578,7 @@ pub fn cdml_get_probe_value(id_ptr: [*]const u8, id_len: usize, out_f64_ptr: *f6
 pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
     const root = ev.root_node orelse return types.ERR_XML_SYNTAX;
     const alloc = ev.allocator;
+    freeUnreferencedScratch(ev);
     ev.syncVarValues() catch {};
 
     if (root.findChild("body")) |body_node| {
@@ -654,11 +660,8 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                 ev.solids.put(solid_id, h) catch {};
                 ev.active_solid_h = h;
             } else if (std.mem.eql(u8, child.tag, "repeat")) {
-                const rep_id = child.getAttr("id") orelse "repeat";
-                const ref_id = child.getAttr("ref") orelse "";
-                if (ev.solids.get(ref_id)) |ref_h| {
-                    ev.solids.put(rep_id, ref_h) catch {};
-                }
+                const status = evaluateRepeatNode(ev, child);
+                if (status != types.CDML_OK) return status;
             } else if (std.mem.eql(u8, child.tag, "compose")) {
                 const comp_id = child.getAttr("id") orelse "compose";
                 for (child.children.items) |layer| {
@@ -731,6 +734,165 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
         }
     }
 
+    return types.CDML_OK;
+}
+
+// ============================================================================
+// Repeat pattern macro (<repeat>, CDML §11.3)
+// ============================================================================
+
+const RepeatPose = struct {
+    axis: Vec3d = Vec3d.init(0.0, 0.0, 1.0),
+    angle: f64 = 0.0,
+    translation: Vec3d = Vec3d.zero(),
+};
+
+fn freeUnreferencedScratch(self: *DocumentEvaluator) void {
+    var index: usize = 0;
+    while (index < self.scratch_solids.items.len) {
+        const handle = self.scratch_solids.items[index];
+        var live = false;
+        var it = self.solids.valueIterator();
+        while (it.next()) |solid_h| {
+            if (solid_h.* == handle) {
+                live = true;
+                break;
+            }
+        }
+        if (!live) {
+            surface_brep.solid_free(handle);
+            _ = self.scratch_solids.orderedRemove(index);
+        } else {
+            index += 1;
+        }
+    }
+}
+
+fn dropScratchHandle(self: *DocumentEvaluator, handle: u64) void {
+    var index: usize = self.scratch_solids.items.len;
+    while (index > 0) {
+        index -= 1;
+        if (self.scratch_solids.items[index] == handle) {
+            _ = self.scratch_solids.orderedRemove(index);
+            return;
+        }
+    }
+}
+
+fn readRepeatPose(ev: *DocumentEvaluator, node: *const XmlNode) ?RepeatPose {
+    var pose = RepeatPose{};
+    const tr = node.findChild("transform") orelse return pose;
+    if (tr.findChild("rotate")) |rn| {
+        if (rn.getAttr("axis")) |ax| {
+            const parsed = parseVec3(ax);
+            if (parsed.length() > 1e-12) pose.axis = parsed.normalize();
+        }
+        if (rn.getAttr("angle-expr") orelse rn.getAttr("angle")) |ang| {
+            pose.angle = ev.evaluateExpression(ang, .residual) catch return null;
+        }
+    }
+    if (tr.findChild("translate")) |tn| {
+        const x = ev.evaluateExpression(tn.getAttr("x-expr") orelse tn.getAttr("x") orelse "0", .residual) catch return null;
+        const y = ev.evaluateExpression(tn.getAttr("y-expr") orelse tn.getAttr("y") orelse "0", .residual) catch return null;
+        const z = ev.evaluateExpression(tn.getAttr("z-expr") orelse tn.getAttr("z") orelse "0", .residual) catch return null;
+        pose.translation = Vec3d.init(x, y, z);
+    }
+    return pose;
+}
+
+fn evaluateRepeatNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
+    const rep_id = node.getAttr("id") orelse "repeat";
+    const ref_id = node.getAttr("ref") orelse "";
+    if (ref_id.len == 0) {
+        setDiagnostic(types.ERR_UNDEFINED_REF, rep_id, "repeat is missing ref", node.line);
+        return types.ERR_UNDEFINED_REF;
+    }
+    const ref_h = ev.solids.get(ref_id) orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, ref_id, "repeat ref solid is not defined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    if (tess_export.getSolidMesh(ref_h) == null) {
+        setDiagnostic(types.ERR_PROBE_NO_MATCH, ref_id, "repeat ref solid has no mesh", node.line);
+        return types.ERR_PROBE_NO_MATCH;
+    }
+
+    const count_str = node.getAttr("count") orelse "1";
+    const count_val = ev.evaluateExpression(count_str, .residual) catch {
+        setDiagnostic(types.ERR_UNDEFINED_REF, rep_id, "repeat count expression is undefined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    if (!std.math.isFinite(count_val) or count_val < 1.0 or count_val > 64.0) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, rep_id, "repeat count must be a finite number from 1 to 64", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+    const count: usize = @intFromFloat(@round(count_val));
+
+    const saved_i = ev.vars.get("i");
+    defer {
+        if (saved_i) |old| {
+            ev.vars.put("i", old) catch {};
+        } else {
+            _ = ev.vars.remove("i");
+        }
+        ev.syncVarValues() catch {};
+    }
+
+    var acc: u64 = 0;
+    for (0..count) |index| {
+        const slot: u32 = if (ev.vars.get("i")) |existing|
+            existing.slot
+        else
+            @intCast(ev.vars.count() + ev.exprs.count());
+        ev.vars.put("i", .{
+            .id = "i",
+            .value = @floatFromInt(index),
+            .slot = slot,
+        }) catch {
+            setDiagnostic(types.ERR_XML_SYNTAX, rep_id, "failed to bind repeat index", node.line);
+            return types.ERR_XML_SYNTAX;
+        };
+        ev.syncVarValues() catch {};
+
+        const pose = readRepeatPose(ev, node) orelse {
+            setDiagnostic(types.ERR_UNDEFINED_REF, rep_id, "repeat transform expression is undefined", node.line);
+            return types.ERR_UNDEFINED_REF;
+        };
+        const copy_h = surface_brep.solid_transform_rigid(ref_h, pose.axis, pose.angle, pose.translation);
+        if (copy_h == 0) {
+            setDiagnostic(types.ERR_SSI_CONVERGENCE, rep_id, "repeat failed to transform solid", node.line);
+            return types.ERR_SSI_CONVERGENCE;
+        }
+        ev.scratch_solids.append(ev.allocator, copy_h) catch {};
+
+        if (acc == 0) {
+            acc = copy_h;
+        } else {
+            const union_h = surface_brep.solid_boolean(0, acc, copy_h);
+            if (union_h == 0) {
+                setDiagnostic(types.ERR_SSI_CONVERGENCE, rep_id, "repeat boolean union failed", node.line);
+                return types.ERR_SSI_CONVERGENCE;
+            }
+            ev.scratch_solids.append(ev.allocator, union_h) catch {};
+            acc = union_h;
+        }
+    }
+
+    if (acc == 0) {
+        setDiagnostic(types.ERR_PROFILE_INVALID, rep_id, "repeat produced no solid", node.line);
+        return types.ERR_PROFILE_INVALID;
+    }
+
+    dropScratchHandle(ev, acc);
+    if (tess_export.getSolidMesh(acc) == null) {
+        setDiagnostic(types.ERR_SSI_CONVERGENCE, rep_id, "repeat union did not materialize", node.line);
+        return types.ERR_SSI_CONVERGENCE;
+    }
+
+    if (ev.solids.get(rep_id)) |old_h| {
+        if (old_h != acc and old_h != ref_h) surface_brep.solid_free(old_h);
+    }
+    ev.solids.put(rep_id, acc) catch {};
+    ev.active_solid_h = acc;
     return types.CDML_OK;
 }
 
