@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-chamfer`. PR: https://github.com/eric-jusung/opencad/pull/30 (base `kernel/dag-fillet`).
+Branch `kernel/dag-shell`, stacked on `kernel/dag-chamfer`.
 
-`cad_dag_evaluate` bevels every convex edge of the parent by the chamfer distance. A 0.4 mm chamfer of the 40 mm³ bar cuts the sharp corner and leaves the flat point (0.2, -1.8, 5). That point is not on the circular fillet of the same size. A 0.2 mm chamfer removes less. The old path left the sharp bar unchanged.
+`cad_dag_evaluate` hollows the parent by the shell thickness. An inward wall of 0.3 mm on the 40 mm³ bar leaves about 22 mm³, keeps the outer corner, and adds an inner corner at (0.3, -1.7, 0.3). A 0.5 mm wall leaves more material. An outward wall grows a new corner outside the original bar. The old path left the solid bar unchanged.
 
-Test: `kernel-zig/tests/test_dag_chamfer.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_shell.zig` (2 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores shell nodes, so the thickness never hollows the parent. Hollow that solid, with a test that the solid bar fails. Keep it on its own branch stacked on `kernel/dag-chamfer`. Do not merge `main`.
+`cad_dag_evaluate` still ignores draft nodes, so the angle never tilts a face of the parent. Tilt a face of that solid, with a test that the upright solid fails. Keep it on its own branch stacked on `kernel/dag-shell`. Do not merge `main`.
