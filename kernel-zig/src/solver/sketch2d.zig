@@ -2387,6 +2387,36 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
     var out: LensParts = .{ .faces = undefined, .n = 0 };
     var g: usize = 0;
     while (g < ng) : (g += 1) {
+        if (gcount[g] == 4) {
+            const ids = groups[g];
+            const split = [3][4]usize{
+                .{ 0, 1, 2, 3 },
+                .{ 0, 2, 1, 3 },
+                .{ 0, 3, 1, 2 },
+            };
+            var matched: [2]LensFace = undefined;
+            var hits: usize = 0;
+            for (split) |ord| {
+                const face0 = lensOrder(arcs, lines, points, .{ ids[ord[0]], ids[ord[1]] }) orelse continue;
+                const face1 = lensOrder(arcs, lines, points, .{ ids[ord[2]], ids[ord[3]] }) orelse continue;
+                if (hits == 1) {
+                    hits = 2;
+                    break;
+                }
+                matched[0] = face0;
+                matched[1] = face1;
+                hits = 1;
+            }
+            if (hits == 1) {
+                if (out.n == 4) return null;
+                out.faces[out.n] = matched[0];
+                out.n += 1;
+                if (out.n == 4) return null;
+                out.faces[out.n] = matched[1];
+                out.n += 1;
+            }
+            continue;
+        }
         if (gcount[g] != 2) continue;
         if (out.n == 4) return null;
         const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
