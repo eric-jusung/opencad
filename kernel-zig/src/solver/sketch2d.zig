@@ -1021,6 +1021,18 @@ pub fn extractRegions(
             return err;
         };
     }
+    if (lensFace(arcs, lines, points)) |face| {
+        const owned = try allocator.dupe([2]f64, &face.pts);
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = face.area,
+            .perimeter = face.perimeter,
+            .radius = 0,
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
         if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
@@ -2073,6 +2085,64 @@ fn reuleauxFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
     const area = 0.5 * (std.math.pi - @sqrt(3.0)) * side * side;
     if (!(area > 1e-8)) return null;
     return .{ .area = area, .pts = .{ p0, p1, p2 } };
+}
+
+const LensFace = struct {
+    area: f64,
+    perimeter: f64,
+    pts: [3][2]f64,
+};
+
+fn minorSlice(center: [2]f64, radius: f64, a: [2]f64, b: [2]f64) ?struct { area: f64, mid: [2]f64, sweep: f64 } {
+    if (@abs(pointDist(center, a) - radius) > 1e-6 or @abs(pointDist(center, b) - radius) > 1e-6) return null;
+    const a0 = std.math.atan2(a[1] - center[1], a[0] - center[0]);
+    var sweep = std.math.atan2(b[1] - center[1], b[0] - center[0]) - a0;
+    if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
+    if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
+    const minor = @abs(sweep);
+    if (!(minor > 1e-8 and minor < std.math.pi - 1e-8)) return null;
+    const area = 0.5 * radius * radius * (minor - @sin(minor));
+    if (!(area > 1e-8)) return null;
+    const mid_ang = a0 + sweep * 0.5;
+    return .{
+        .area = area,
+        .sweep = minor,
+        .mid = .{ center[0] + radius * @cos(mid_ang), center[1] + radius * @sin(mid_ang) },
+    };
+}
+
+fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensFace {
+    var partial: [2]usize = undefined;
+    var n: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (n == 2) return null;
+        partial[n] = i;
+        n += 1;
+    }
+    if (n != 2) return null;
+    const left = arcs[partial[0]];
+    const right = arcs[partial[1]];
+    if (samePlace(points, left.center_point_id, right.center_point_id)) return null;
+    if (!arcEndsAt(points, left.start_point_id, left.end_point_id, right.start_point_id, right.end_point_id)) return null;
+    if (chordJoins(lines, points, left.start_point_id, left.end_point_id)) return null;
+    const left_radii = chordJoins(lines, points, left.center_point_id, left.start_point_id) and chordJoins(lines, points, left.center_point_id, left.end_point_id);
+    const right_radii = chordJoins(lines, points, right.center_point_id, right.start_point_id) and chordJoins(lines, points, right.center_point_id, right.end_point_id);
+    if (left_radii or right_radii) return null;
+    const c0 = sketchPointXY(points, left.center_point_id) orelse return null;
+    const c1 = sketchPointXY(points, right.center_point_id) orelse return null;
+    const start = sketchPointXY(points, left.start_point_id) orelse return null;
+    const end = sketchPointXY(points, left.end_point_id) orelse return null;
+    const slice0 = minorSlice(c0, left.radius, start, end) orelse return null;
+    const slice1 = minorSlice(c1, right.radius, start, end) orelse return null;
+    if (!(lineSide(start, end, slice0.mid) * lineSide(start, end, slice1.mid) < 0)) return null;
+    return .{
+        .area = slice0.area + slice1.area,
+        .perimeter = left.radius * slice0.sweep + right.radius * slice1.sweep,
+        .pts = .{ start, end, slice0.mid },
+    };
 }
 
 fn chordJoins(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, start_id: u32, end_id: u32) bool {
