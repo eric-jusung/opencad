@@ -4928,6 +4928,52 @@ fn shellCopySource(
     }
 }
 
+fn shellSortLoop(points: []Vec3d, u: Vec3d, v: Vec3d) void {
+    var centroid = Vec3d.zero();
+    for (points) |p| centroid = centroid.add(p);
+    centroid = centroid.scale(1.0 / @as(f64, @floatFromInt(points.len)));
+    var i: usize = 1;
+    while (i < points.len) : (i += 1) {
+        const key = points[i];
+        const key_ang = std.math.atan2(key.sub(centroid).dot(v), key.sub(centroid).dot(u));
+        var j = i;
+        while (j > 0) : (j -= 1) {
+            const prev = points[j - 1];
+            const prev_ang = std.math.atan2(prev.sub(centroid).dot(v), prev.sub(centroid).dot(u));
+            if (prev_ang <= key_ang) break;
+            points[j] = prev;
+        }
+        points[j] = key;
+    }
+}
+
+fn shellStitchRim(
+    mesh: *BRepSolid,
+    alloc: std.mem.Allocator,
+    normal: Vec3d,
+    outer: []Vec3d,
+    inner: []Vec3d,
+) FilletSolidError!void {
+    if (outer.len < 3 or outer.len != inner.len) return;
+    const helper = if (@abs(normal.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const u = helper.cross(normal).normalize();
+    const v = normal.cross(u);
+    shellSortLoop(outer, u, v);
+    shellSortLoop(inner, u, v);
+    var i: usize = 0;
+    while (i < outer.len) : (i += 1) {
+        const next = (i + 1) % outer.len;
+        const o0 = outer[i];
+        const o1 = outer[next];
+        const in0 = inner[i];
+        const in1 = inner[next];
+        const raw = o1.sub(o0).cross(in0.sub(o0));
+        const nrm = if (raw.length() > 1e-12) raw.normalize() else normal;
+        try filletPushTri(mesh, alloc, o0, o1, in1, nrm, nrm, nrm);
+        try filletPushTri(mesh, alloc, o0, in1, in0, nrm, nrm, nrm);
+    }
+}
+
 /// Hollow a convex solid by `thickness`. Inward keeps the outer skin and removes a smaller
 /// copy inside. Outward grows a new skin and leaves the original as the cavity.
 pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bool) FilletSolidError!u64 {
@@ -5075,6 +5121,31 @@ pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bo
     }
 
     if (!inward) try shellCopySource(&mesh, src, alloc, signed >= 0, open_top, flip);
+
+    if (open_plane) |open_i| {
+        const plane = planes.items[open_i];
+        const original_d = plane.d + inset;
+        var outer_loop: std.ArrayList(Vec3d) = .empty;
+        defer outer_loop.deinit(alloc);
+        for (src.vertices.items) |p| {
+            if (@abs(plane.n.dot(p) - original_d) > 1e-4) continue;
+            var duplicate = false;
+            for (outer_loop.items) |q| {
+                if (q.dist(p) < 1e-5) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) outer_loop.append(alloc, p) catch return error.OutOfMemory;
+        }
+        var inner_loop: std.ArrayList(Vec3d) = .empty;
+        defer inner_loop.deinit(alloc);
+        for (corners.items) |corner| {
+            if (!filletPlaneOf(corner, @intCast(open_i))) continue;
+            inner_loop.append(alloc, corner.pos) catch return error.OutOfMemory;
+        }
+        try shellStitchRim(&mesh, alloc, plane.n, outer_loop.items, inner_loop.items);
+    }
 
     const handle: u64 = solid_id;
     solid_brep_store.put(handle, mesh) catch return error.OutOfMemory;
