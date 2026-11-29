@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-boolean-union`, stacked on `kernel/sketch-boolean-hole`.
+Branch `kernel/sketch-boolean-union`. PR: https://github.com/eric-jusung/opencad/pull/56 (base `kernel/sketch-boolean-hole`).
 
 `cad_sketch_boolean_2d` union keeps each loop when the squares do not meet. A 10 mm square at the origin union a 2 mm square at `(20, 20)` keeps the edge from `(0, 0)` to `(10, 0)` and the edge from `(20, 20)` to `(22, 20)`. Sorting both outlines around one centroid drops those edges.
 
