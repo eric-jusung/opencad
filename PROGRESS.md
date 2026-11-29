@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-empty`, stacked on `kernel/dag-datum-axis`.
+Branch `kernel/dag-empty`. PR: https://github.com/eric-jusung/opencad/pull/35 (base `kernel/dag-datum-axis`).
 
 `cad_dag_evaluate` returns invalid arguments when no feature produces a solid, and it leaves the output handle at 0. A datum-only graph and a sketch-only graph no longer become a 2×2×2 box. The old path built that box and returned success.
 
