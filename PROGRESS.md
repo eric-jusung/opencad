@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-circle-meet`, stacked on `kernel/sketch-region-closed`.
+Branch `kernel/sketch-region-circle-meet`. PR: https://github.com/eric-jusung/opencad/pull/78 (base `kernel/sketch-region-closed`).
 
 `cad_sketch_extract_regions` treats an arc as a full circle when its ends occupy the same place. An arc of radius 1 from point id 1 at `(0, 0)` to point id 2 at `(0, 0)` is one outer region of area pi.
 
