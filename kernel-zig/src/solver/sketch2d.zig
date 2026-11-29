@@ -55,7 +55,7 @@ pub fn fillet2D(
     line2_id: u32,
     radius: f64,
     out_arc: *CadSketchArc2D,
-) !bool {
+) !u32 {
     var l1: ?*CadSketchLine2D = null;
     var l2: ?*CadSketchLine2D = null;
     for (lines) |*l| {
@@ -71,7 +71,7 @@ pub fn fillet2D(
     var p2_start: ?*CadSketchPoint2D = null;
     var p2_end: ?*CadSketchPoint2D = null;
 
-    const live = if (points.len > 0) points[0 .. points.len - 1] else points;
+    const live = if (points.len > 1) points[0 .. points.len - 2] else points[0..0];
     for (live) |*p| {
         if (p.id == line1.start_point_id) p1_start = p;
         if (p.id == line1.end_point_id) p1_end = p;
@@ -106,16 +106,17 @@ pub fn fillet2D(
     const t2 = corner.add(dir2.scale(setback));
     const center = corner.add(cos_half.scale(radius / std.math.sin(half_angle)));
 
-    // A shared corner cannot hold both tangents. Keep the first there and
-    // write the second into the spare slot at the end of `points`.
+    // A shared corner cannot hold both tangents. The center is a new point too.
+    // `points` ends with two spare slots.
     const shared = p1_end.?.id == p2_start.?.id;
     p1_end.?.x = t1.x;
     p1_end.?.y = t1.y;
+    var next_id: u32 = 1;
+    for (live) |p| next_id = @max(next_id, p.id + 1);
     var end_id = p2_start.?.id;
+    var added: u32 = 0;
     if (shared) {
-        var next_id: u32 = 1;
-        for (live) |p| next_id = @max(next_id, p.id + 1);
-        points[points.len - 1] = .{
+        points[points.len - 2] = .{
             .id = next_id,
             .x = t2.x,
             .y = t2.y,
@@ -124,21 +125,31 @@ pub fn fillet2D(
         };
         line2.start_point_id = next_id;
         end_id = next_id;
+        next_id += 1;
+        added += 1;
     } else {
         p2_start.?.x = t2.x;
         p2_start.?.y = t2.y;
     }
+    const center_at = points.len - 2 + added;
+    points[center_at] = .{
+        .id = next_id,
+        .x = center.x,
+        .y = center.y,
+        .is_fixed = 0,
+        .is_construction = 0,
+    };
+    added += 1;
 
     out_arc.* = .{
         .id = 999001,
-        .center_point_id = 999002,
+        .center_point_id = next_id,
         .start_point_id = p1_end.?.id,
         .end_point_id = end_id,
         .radius = radius,
         .is_construction = 0,
     };
-    _ = center;
-    return shared;
+    return added;
 }
 
 /// Wave 13: 2D Corner Chamfer modifier
