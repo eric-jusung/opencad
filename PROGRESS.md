@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-both-chords`, stacked on `kernel/sketch-region-diameter-chord`.
+Branch `kernel/sketch-region-both-chords`. PR: https://github.com/eric-jusung/opencad/pull/93 (base `kernel/sketch-region-diameter-chord`).
 
 `cad_sketch_extract_regions` cuts each side of a diameter when that side holds one chord. A diameter on `y = 0` plus chords on `y = 0.5` and `y = -0.5` reports two faces of area pi/3 - sqrt(3)/4 and two faces of area pi/6 + sqrt(3)/4.
 
