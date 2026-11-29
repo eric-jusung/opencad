@@ -8,9 +8,10 @@
 - [x] CDML `<for var="i" from="0" to="n">` repeats child elements on an inclusive range and restores the index.
 - [x] `cad_hlr_section_view` slices the solid with the supplied plane. A missed plane has area 0.
 - [x] `cad_op_thread` cuts a helical groove. The 1000 mm³ box loses material; the pass-through stub does not.
+- [x] CDML `<svg>` exports the section of the document solid. A missed plane writes no visible curves.
 
 ## Next
-- [ ] Wire one CDML document through the existing SVG or DXF drawing export and check the file.
+- [ ] CDML `<while>` repeats while a predicate stays non-negative, with an explicit iteration cap.
 
 ## Not in scope
 

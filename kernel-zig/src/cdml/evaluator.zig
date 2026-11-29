@@ -7,6 +7,7 @@ const curve_wire = @import("../curve_wire.zig");
 const surface_brep = @import("../surface_brep.zig");
 const implicit_field = @import("../implicit_field.zig");
 const tess_export = @import("../tess_export.zig");
+const cam_hlr = @import("../cam_hlr/mod.zig");
 const topo_id = @import("../topo/topo_id.zig");
 const types = @import("types.zig");
 const xml = @import("xml.zig");
@@ -130,6 +131,7 @@ pub const DocumentEvaluator = struct {
 
     active_solid_h: u64 = 0,
     last_tess_solid_h: u64 = 0,
+    last_svg: ?[]u8 = null,
 
     pub fn init(allocator: std.mem.Allocator) DocumentEvaluator {
         return .{
@@ -181,6 +183,7 @@ pub const DocumentEvaluator = struct {
         self.var_indices.deinit();
         self.var_values.deinit(self.allocator);
         self.const_values.deinit();
+        if (self.last_svg) |svg| self.allocator.free(svg);
     }
 
     pub fn syncVarValues(self: *DocumentEvaluator) !void {
@@ -624,10 +627,80 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                         setDiagnostic(types.ERR_XML_SYNTAX, target_id, "STL export produced zero bytes", exp.line);
                     }
                 }
+            } else if (std.mem.eql(u8, exp.tag, "svg")) {
+                const status = exportSvgSection(ev, exp);
+                if (status != types.CDML_OK) return status;
             }
         }
     }
 
+    return types.CDML_OK;
+}
+
+fn parseVec3Attr(text: []const u8) ?[3]f64 {
+    var it = std.mem.tokenizeAny(u8, text, " \t,");
+    var out: [3]f64 = undefined;
+    var n: usize = 0;
+    while (it.next()) |tok| {
+        if (n >= 3) return null;
+        out[n] = std.fmt.parseFloat(f64, tok) catch return null;
+        n += 1;
+    }
+    if (n != 3) return null;
+    return out;
+}
+
+fn exportSvgSection(ev: *DocumentEvaluator, exp: *const XmlNode) u32 {
+    const target_id = exp.getAttr("target") orelse "";
+    const solid_h = if (target_id.len > 0) (ev.solids.get(target_id) orelse 0) else ev.active_solid_h;
+    if (solid_h == 0) {
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg target solid is missing", exp.line);
+        return types.ERR_UNDEFINED_REF;
+    }
+    const mesh = tess_export.getSolidMesh(solid_h) orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg target has no mesh", exp.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const plane_point = parseVec3Attr(exp.getAttr("plane-point") orelse "") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg plane-point is missing", exp.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const plane_normal = parseVec3Attr(exp.getAttr("plane-normal") orelse "") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, target_id, "svg plane-normal is missing", exp.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+
+    const alloc = ev.allocator;
+    const pts = alloc.alloc([3]f64, mesh.vertices.items.len) catch {
+        setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg export ran out of memory", exp.line);
+        return types.ERR_PROFILE_INVALID;
+    };
+    defer alloc.free(pts);
+    for (mesh.vertices.items, 0..) |v, i| {
+        pts[i] = .{ v.x, v.y, v.z };
+    }
+
+    var proj = cam_hlr.HlrProjector.init(alloc);
+    var view = proj.sectionMesh(pts, mesh.indices.items, plane_point, plane_normal) catch |err| switch (err) {
+        error.InvalidPlane => {
+            setDiagnostic(types.ERR_EXPR_NAN_INF, target_id, "svg plane normal is zero", exp.line);
+            return types.ERR_EXPR_NAN_INF;
+        },
+        else => {
+            setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg section failed", exp.line);
+            return types.ERR_PROFILE_INVALID;
+        },
+    };
+    defer view.deinit();
+
+    var exporter = cam_hlr.SvgDrawingExporter.init(alloc);
+    const svg_const = exporter.exportSvg(&view, 420.0, 297.0) catch {
+        setDiagnostic(types.ERR_PROFILE_INVALID, target_id, "svg export failed", exp.line);
+        return types.ERR_PROFILE_INVALID;
+    };
+    const svg: []u8 = @constCast(svg_const);
+    if (ev.last_svg) |prev| alloc.free(prev);
+    ev.last_svg = svg;
     return types.CDML_OK;
 }
 

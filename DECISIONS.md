@@ -35,3 +35,7 @@ Cut edges are the triangle/plane intersections. An edge shared by two faces that
 `cad_op_thread` with `is_modeled = 0` still returns the input solid. With `is_modeled` set, it builds a closed helical prism of the given diameter, pitch, and length and subtracts that prism from the solid. A non-positive diameter, pitch, or length returns `InvalidArguments`.
 
 The prism is the cutter. Subtracting it from a box that contains the helix reduces the enclosed volume. The C ABI header is unchanged.
+
+## 2026-11-30 — CDML SVG section
+
+`<svg target="..." plane-point="x y z" plane-normal="x y z">` in `<exports>` slices the named solid with the same plane cutter as `cad_hlr_section_view` and writes a sheet SVG. The drawing text is stored on the document as `last_svg`. A missing target or plane returns `ERR_UNDEFINED_REF`. A zero normal returns `ERR_EXPR_NAN_INF`. A plane that misses the solid still writes the sheet, with no visible curves. The C ABI header is unchanged.
