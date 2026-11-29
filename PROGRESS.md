@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch3d-dof`, stacked on `kernel/op-loft`.
+Branch `kernel/sketch3d-dof`. PR: https://github.com/eric-jusung/opencad/pull/22 (base `kernel/op-loft`).
 
 `cad_sketch3d_get_dof` counts equations from the constraint type. One point with `AlongX` has 1 degree of freedom, because y and z are removed. A `Distance` or `OnPlane` constraint leaves 2. The old count treated every constraint as one equation, so `AlongX` left 2.
 
