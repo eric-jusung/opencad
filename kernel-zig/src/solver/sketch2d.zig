@@ -894,58 +894,60 @@ pub fn extractRegions(
         return regions.toOwnedSlice(allocator);
     }
 
-    // Walk each line to the unused line that shares the free end, forward or
-    // backward, so a reversed edge still closes the polygon.
+    // Each disjoint chain is its own region. A reversed edge still closes.
     var used = try allocator.alloc(bool, lines.len);
     defer allocator.free(used);
     @memset(used, false);
-    var coords: std.ArrayList([2]f64) = .empty;
-    defer coords.deinit(allocator);
-    if (sketchPointXY(points, lines[0].start_point_id)) |xy| {
-        try coords.append(allocator, xy);
-    }
-    used[0] = true;
-    var tip = lines[0].end_point_id;
-    var step: usize = 1;
-    while (step < lines.len) : (step += 1) {
-        var found: ?usize = null;
-        var backward = false;
-        for (lines, 0..) |l, i| {
-            if (used[i]) continue;
-            if (l.start_point_id == tip) {
-                found = i;
-                break;
-            }
+    var next_id: u32 = 1;
+    var seed: usize = 0;
+    while (seed < lines.len) : (seed += 1) {
+        if (used[seed]) continue;
+        var coords: std.ArrayList([2]f64) = .empty;
+        defer coords.deinit(allocator);
+        if (sketchPointXY(points, lines[seed].start_point_id)) |xy| {
+            try coords.append(allocator, xy);
         }
-        if (found == null) {
+        used[seed] = true;
+        var tip = lines[seed].end_point_id;
+        var step: usize = 1;
+        while (step < lines.len) : (step += 1) {
+            var found: ?usize = null;
+            var backward = false;
             for (lines, 0..) |l, i| {
                 if (used[i]) continue;
-                if (l.end_point_id == tip) {
+                if (l.start_point_id == tip) {
                     found = i;
-                    backward = true;
                     break;
                 }
             }
+            if (found == null) {
+                for (lines, 0..) |l, i| {
+                    if (used[i]) continue;
+                    if (l.end_point_id == tip) {
+                        found = i;
+                        backward = true;
+                        break;
+                    }
+                }
+            }
+            const next = found orelse break;
+            used[next] = true;
+            if (sketchPointXY(points, tip)) |xy| {
+                try coords.append(allocator, xy);
+            }
+            const far = lines[next];
+            tip = if (backward) far.start_point_id else far.end_point_id;
         }
-        const next = found orelse break;
-        used[next] = true;
-        if (sketchPointXY(points, tip)) |xy| {
-            try coords.append(allocator, xy);
-        }
-        const far = lines[next];
-        tip = if (backward) far.start_point_id else far.end_point_id;
+        if (coords.items.len < 3) continue;
+        try regions.append(allocator, .{
+            .region_id = next_id,
+            .area = @abs(computePolygonArea(coords.items)),
+            .perimeter = computePolygonPerimeter(coords.items),
+            .loop_count = 1,
+            .is_outer = 1,
+        });
+        next_id += 1;
     }
-
-    const area = @abs(computePolygonArea(coords.items));
-    const perim = computePolygonPerimeter(coords.items);
-
-    try regions.append(allocator, .{
-        .region_id = 1,
-        .area = area,
-        .perimeter = perim,
-        .loop_count = 1,
-        .is_outer = 1,
-    });
 
     return regions.toOwnedSlice(allocator);
 }
