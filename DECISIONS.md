@@ -287,3 +287,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region hole
 
 `cad_sketch_extract_regions` marks a loop as a hole when every vertex lies inside another loop. A 2 by 2 square from `(1, 1)` to `(3, 3)` inside a 4 by 6 rectangle has `is_outer` 0, and the rectangle stays area 24. A separate square beside the rectangle stays outer. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region island
+
+`cad_sketch_extract_regions` uses nesting depth. An even depth is outer and an odd depth is a hole. A 1 by 1 square from `(1.5, 1.5)` to `(2.5, 2.5)` inside a 2 by 2 hole has `is_outer` 1 and area 1. The hole stays `is_outer` 0 and the rectangle stays area 24. Counting any container as a hole marked the island as a hole too. The C ABI header is unchanged.
