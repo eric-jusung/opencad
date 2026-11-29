@@ -119,9 +119,10 @@
 - [x] `cad_sketch_extract_regions` keeps eight arcs on one line chain. The same outline plus a semicircle through `(4.5, 2)` reports one face of area 12 + pi + pi/2.
 - [x] `cad_sketch_extract_regions` keeps two line chains that do not touch. Two 2 by 2 squares with quarter arcs, the second shifted by 10 in x, report two faces of area 3 + pi/4.
 - [x] `cad_sketch_extract_regions` keeps a rounded square and a separate lens. The square face has area 3 + pi/4 and the lens face has area 2*pi/3 - sqrt(3)/2.
+- [x] `cad_sketch_extract_regions` keeps a rounded square and a separate Reuleaux triangle. The square face has area 3 + pi/4 and the triangle face has area 0.5 * (pi - sqrt(3)).
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps a rounded square and drops a separate Reuleaux triangle that shares no point with it. The 2 by 2 square with a quarter arc from `(1, 0)` to `(2, 1)`, plus the three radius-1 arcs on `(10, 0)`, `(11, 0)`, and `(10.5, sqrt(3)/2)`, should report the square face of area 3 + pi/4 and the Reuleaux face of area 0.5 * (pi - sqrt(3)). Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps one Reuleaux triangle and drops a second triangle that shares no point with it. The arcs on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, plus the same arcs shifted by 10 in x, should report two faces of area 0.5 * (pi - sqrt(3)). Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
