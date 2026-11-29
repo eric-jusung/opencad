@@ -103,9 +103,10 @@
 - [x] `cad_sketch_extract_regions` keeps a chord that crosses a diameter when another chord sits beside it. A diameter on `y = 0`, a chord on `y = 0.5`, and a chord on `x = 0.5` report six faces.
 - [x] `cad_sketch_extract_regions` keeps a chord that crosses a diameter when a chord sits on each side. Chords on `y = ±0.5` and `x = 0.5` report eight faces.
 - [x] `cad_sketch_extract_regions` keeps a partial arc closed by its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)` reports one face of area pi/4 - 1/2.
+- [x] `cad_sketch_extract_regions` keeps a partial arc closed by two radii. The same arc plus the lines from the center reports one face of area pi/4.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` skips a partial arc closed by two radii. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus the lines from the center to each end reports no region. It should report one face of area pi/4. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps only the segment when a partial arc has both its chord and its two radii. An arc of radius 1 from `(1, 0)` to `(0, 1)` with the chord and both radii reports one face of area pi/4 - 1/2. It should report two faces: that segment and the triangle of area 1/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
