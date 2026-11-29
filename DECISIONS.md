@@ -131,3 +131,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG chamfer
 
 `cad_dag_evaluate` bevels every convex edge of the parent by `distance`, measured along each face. The new face is flat. A 0.4 mm chamfer of the 40 mm³ bar leaves the flat point (0.2, -1.8, 5) and does not pass through the circular-fillet point. A larger distance removes more. A zero distance, or a distance that consumes a face, returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG shell
+
+`cad_dag_evaluate` hollows the parent by `thickness`. Inward keeps the outer skin and removes a smaller copy. Outward grows a new skin and leaves the original as the cavity. An inward wall of 0.3 mm on the 40 mm³ bar leaves about 22 mm³, keeps the outer corner, and adds an inner corner. A thicker wall leaves more material. A zero thickness, or a thickness that consumes the solid, returns `InvalidArguments`. The C ABI header is unchanged.

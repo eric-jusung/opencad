@@ -314,6 +314,12 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Shell => {
+                hasher.update(std.mem.asBytes(&node.params.shell.thickness));
+                hasher.update(std.mem.asBytes(&node.params.shell.is_inward));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -434,7 +440,21 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .Shell, .Draft => {
+            .Shell => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const thickness = node.params.shell.thickness;
+                if (!(thickness > 0) or !std.math.isFinite(thickness)) return .InvalidArguments;
+                if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
+                const hollow = surface_brep.solid_shell_convex(parent_h, thickness, node.params.shell.is_inward != 0) catch |err| switch (err) {
+                    error.RadiusTooLarge => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
+                };
+                last_solid_handle = hollow;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .Draft => {
                 // Dress-up ops applied to target topological sub-shapes
             },
             .SplitBody => {

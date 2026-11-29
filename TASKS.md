@@ -33,9 +33,10 @@
 - [x] `cad_dag_evaluate` cuts a helical groove when the thread is modeled. A thread that misses the parent leaves the solid unchanged.
 - [x] `cad_dag_evaluate` rounds the parent's convex edges by the fillet radius. The sharp corner of the 40 mm³ bar is gone.
 - [x] `cad_dag_evaluate` bevels the parent's convex edges by the chamfer distance. The cut is flat, not a circular arc.
+- [x] `cad_dag_evaluate` hollows the parent by the shell thickness. An inward wall keeps the outer corner and adds an inner one.
 
 ## Next
-- [ ] `cad_dag_evaluate` shell nodes do nothing. A shell should hollow the parent by the given thickness.
+- [ ] `cad_dag_evaluate` draft nodes do nothing. A draft should tilt a face of the parent by the given angle.
 
 ## Not in scope
 
