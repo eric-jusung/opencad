@@ -72,9 +72,10 @@
 - [x] `cad_sketch_extract_regions` chains lines by shared endpoints. A 4 by 6 rectangle listed out of array order still reports area 24.
 - [x] `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24.
 - [x] `cad_sketch_extract_regions` emits one region per disjoint chain. A 4 by 6 rectangle and a separate 2 by 2 square report areas 24 and 4.
+- [x] `cad_sketch_extract_regions` marks a loop inside another loop as a hole. A 2 by 2 square from `(1, 1)` to `(3, 3)` has `is_outer` 0, and the rectangle stays area 24.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` marks every loop outer. A 2 by 2 square strictly inside a 4 by 6 rectangle, from `(1, 1)` to `(3, 3)`, is a second region with `is_outer` 1. That square should be a hole: `is_outer` 0, while the rectangle stays area 24. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` treats every contained loop as a hole. A 1 by 1 square from `(1.5, 1.5)` to `(2.5, 2.5)` inside that 2 by 2 hole is also `is_outer` 0. It sits in the hole, so it should be an island: `is_outer` 1, area 1, while the hole stays `is_outer` 0 and the rectangle stays area 24. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

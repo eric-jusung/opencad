@@ -257,7 +257,51 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     if (both_regions) |r| {
         try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
         try testing.expectApproxEqAbs(@as(f64, 4.0), r[1].area, 1e-4);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        try testing.expectEqual(@as(u8, 1), r[1].is_outer);
         cad.cad_sketch_regions_free(both_regions);
+    }
+
+    var hole_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 3, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 3, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 1, .y = 3, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&hole_pts);
+    var hole_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 1, .is_construction = 0 },
+        .{ .id = 5, .start_point_id = 5, .end_point_id = 6, .is_construction = 0 },
+        .{ .id = 6, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 7, .start_point_id = 7, .end_point_id = 8, .is_construction = 0 },
+        .{ .id = 8, .start_point_id = 8, .end_point_id = 5, .is_construction = 0 },
+    };
+    var hole_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var hole_count: u32 = 0;
+    const hole_st = cad.cad_sketch_extract_regions(
+        &hole_lines,
+        8,
+        null,
+        0,
+        &hole_regions,
+        &hole_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, hole_st);
+    try testing.expectEqual(@as(u32, 2), hole_count);
+    try testing.expect(hole_regions != null);
+    if (hole_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        try testing.expectApproxEqAbs(@as(f64, 4.0), r[1].area, 1e-4);
+        try testing.expectEqual(@as(u8, 0), r[1].is_outer);
+        cad.cad_sketch_regions_free(hole_regions);
     }
 }
 
