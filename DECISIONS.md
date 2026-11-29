@@ -99,3 +99,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — 3D sketch degrees of freedom
 
 `cad_sketch3d_get_dof` counts equations from the constraint type. A point has 3 coordinates. `AlongX`, `AlongY`, and `AlongZ` each remove the two coordinates perpendicular to that axis, so one point with `AlongX` has 1 degree of freedom. `OnPlane`, `Distance`, `Tangent`, and `Perpendicular` each remove one. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG extrude direction
+
+`cad_dag_evaluate` extrudes a 2 mm square along the feature direction by `distance`. A zero direction is treated as +Z. `symmetric` centers that length on the origin. An extrude of 10 mm along +X is 10 mm in x and 2 mm in z. The C ABI header is unchanged.

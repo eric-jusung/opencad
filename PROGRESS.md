@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/sketch3d-dof`. PR: https://github.com/eric-jusung/opencad/pull/22 (base `kernel/op-loft`).
+Branch `kernel/dag-extrude-dir`, stacked on `kernel/sketch3d-dof`.
 
-`cad_sketch3d_get_dof` counts equations from the constraint type. One point with `AlongX` has 1 degree of freedom, because y and z are removed. A `Distance` or `OnPlane` constraint leaves 2. The old count treated every constraint as one equation, so `AlongX` left 2.
+`cad_dag_evaluate` extrudes a 2 mm square along the feature direction. Distance 10 along +X is 10 mm in x and 2 mm in z. With `symmetric` set, that length is centered on the origin. A zero direction still extrudes along +Z. The old path was a 2×2×distance box along Z.
 
-Test: `kernel-zig/tests/test_sketch3d_dof.zig` (2 passed). `tests/test_wave13_features.zig` (4 passed).
+Test: `kernel-zig/tests/test_dag_extrude.zig` (1 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still builds a 2×2×distance box along Z for an extrude and ignores the direction. An extrude of distance 10 along +X should be 10 mm along X and 2 mm along Z. Keep it on its own branch stacked on `kernel/sketch3d-dof`. Do not merge `main`.
+`cad_dag_evaluate` still builds a cylinder of radius 1 and height 2 for a revolve and ignores the axis and the angle. Revolve the default profile around the supplied axis, with a test that the fixed cylinder fails. Keep it on its own branch stacked on `kernel/dag-extrude-dir`. Do not merge `main`.
