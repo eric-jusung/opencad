@@ -617,14 +617,7 @@ pub export fn cad_dag_evaluate(
         }
     }
 
-    if (last_solid_handle == 0) {
-        // Fallback: evaluate a default feature solid
-        const handle = next_handle;
-        next_handle += 1;
-        const s = box.createBox(alloc, handle, 2.0, 2.0, 2.0) catch return .OutOfMemory;
-        solid_store.put(handle, s) catch return .OutOfMemory;
-        last_solid_handle = handle;
-    }
+    if (last_solid_handle == 0) return .InvalidArguments;
 
     out_h.* = last_solid_handle;
     return .Ok;

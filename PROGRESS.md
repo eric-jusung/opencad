@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-datum-axis`. PR: https://github.com/eric-jusung/opencad/pull/34 (base `kernel/dag-datum`).
+Branch `kernel/dag-empty`, stacked on `kernel/dag-datum-axis`.
 
-`cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis. An axis through z = 10 revolves the default profile from z = 8 to z = 12. An axis along +X makes the solid 4 mm along x and 16 mm across. The old path rejected the zero axis and ignored the datum. A missing axis returns invalid arguments.
+`cad_dag_evaluate` returns invalid arguments when no feature produces a solid, and it leaves the output handle at 0. A datum-only graph and a sketch-only graph no longer become a 2×2×2 box. The old path built that box and returned success.
 
-Test: `kernel-zig/tests/test_dag_datum_axis.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_empty.zig` (1 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still builds a 2×2×2 box when no feature produces a solid. A datum-only graph should not invent that box. Return invalid arguments instead, with a test that the box fails. Keep it on its own branch stacked on `kernel/dag-datum-axis`. Do not merge `main`.
+`cad_dag_evaluate` still ignores `bool_mode`. An extrude with `Add` and a parent replaces the parent instead of unioning with it. Union that extrude, with a test the replacement fails. Keep it on its own branch stacked on `kernel/dag-empty`. Do not merge `main`.

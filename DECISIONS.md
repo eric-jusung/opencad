@@ -147,3 +147,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG datum axis
 
 `cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis when it is the parent. An axis through z = 10 revolves the default profile from z = 8 to z = 12. An axis along +X makes the solid 4 mm along x and 16 mm across. A revolve with no axis, or an axis with a zero direction, returns `InvalidArguments`. A revolve that already has an axis keeps that axis. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG empty result
+
+`cad_dag_evaluate` returns `InvalidArguments` when no feature produces a solid, and it leaves the output handle at 0. A datum-only graph and a sketch-only graph no longer become a 2×2×2 box. An extrude that does produce a solid is unchanged. The C ABI header is unchanged.
