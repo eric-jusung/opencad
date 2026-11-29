@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-offset`, stacked on `kernel/sketch-pattern`.
+Branch `kernel/sketch-offset`. PR: https://github.com/eric-jusung/opencad/pull/15 (base `kernel/sketch-pattern`).
 
 `cad_sketch_offset_wire` moves a wire to the left of its direction. The line from (0, 0) to (10, 0), offset by 2, lands on y = 2. A closed 10 mm square offset by 2 pulls the first corner inside the square. The stub left the output segment count at 0.
 
