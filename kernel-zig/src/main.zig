@@ -1650,7 +1650,6 @@ pub export fn cad_op_loft_wires(
     const out_h = out_solid orelse return .InvalidArguments;
     const wires = section_wires orelse return .InvalidArguments;
     if (section_count < 2) return .InvalidArguments;
-    _ = continuity;
     const alloc = memory.getAllocator();
     var rings: std.ArrayList([][2]f64) = .empty;
     defer {
@@ -1684,7 +1683,7 @@ pub export fn cad_op_loft_wires(
     if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
     const handle: u32 = @intCast(next_handle);
     next_handle += 1;
-    const lofted = surface_brep.solid_loft_sections(handle, rings.items);
+    const lofted = surface_brep.solid_loft_sections(handle, rings.items, continuity);
     if (lofted == 0) return .OutOfMemory;
     out_h.* = lofted;
     return .Ok;

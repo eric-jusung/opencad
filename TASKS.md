@@ -59,9 +59,10 @@
 - [x] `cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell keeps the top and drops the bottom.
 - [x] `cad_sketch_boolean_2d` subtract of a cutter inside the subject keeps the cutter edge. A 10 mm square minus a 2 mm square keeps `(0, 0)`–`(10, 0)` and `(4, 4)`–`(6, 4)`.
 - [x] `cad_sketch_boolean_2d` union of two disjoint squares keeps each loop. A 10 mm square union a 2 mm square at `(20, 20)` keeps `(0, 0)`–`(10, 0)` and `(20, 20)`–`(22, 20)`.
+- [x] `cad_op_loft_wires` inserts a ring at z = 0.5 when continuity is greater than zero. Two identical 2 mm squares then have a vertex there whose x exceeds 2.2.
 
 ## Next
-- [ ] `cad_op_loft_wires` ignores `continuity`. Two identical 2 mm squares are ruled, so every vertex sits at z = 0 or z = 1. When continuity is 1, insert a ring at z = 0.5 whose x exceeds 2.2. Continuity 0 still has no vertex with z between 0.2 and 0.8.
+- [ ] `cad_op_loft_wires` uses the same 1.5 scale for every continuity above zero. Continuity 2 of two identical 2 mm squares should scale the mid ring by 2, so its x exceeds 2.8. Continuity 1 stays under 2.6.
 
 ## Not in scope
 
