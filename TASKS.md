@@ -30,9 +30,10 @@
 - [x] `cad_dag_evaluate` unions and cuts the parent feature with the tool feature. A missing tool returns invalid arguments.
 - [x] `cad_dag_evaluate` splits the parent on the feature plane and keeps the positive half. A plane at z = 100 keeps an empty solid.
 - [x] `cad_dag_evaluate` cuts a hole at the feature position. A hole outside the parent leaves the solid unchanged.
+- [x] `cad_dag_evaluate` cuts a helical groove when the thread is modeled. A thread that misses the parent leaves the solid unchanged.
 
 ## Next
-- [ ] `cad_dag_evaluate` thread nodes do nothing. A modeled thread should cut the parent.
+- [ ] `cad_dag_evaluate` fillet nodes do nothing. A fillet should round an edge of the parent solid.
 
 ## Not in scope
 

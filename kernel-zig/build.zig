@@ -59,6 +59,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_dag_boolean.zig",
         "tests/test_dag_split.zig",
         "tests/test_dag_hole.zig",
+        "tests/test_dag_thread.zig",
     };
 
     inline for (test_files) |test_path| {

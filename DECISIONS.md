@@ -119,3 +119,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG hole
 
 `cad_dag_evaluate` cuts the parent with the hole wizard at the feature position. A 1 mm hole through the center of the 40 mm³ bar leaves between 28 mm³ and 36 mm³. A hole outside the bar leaves the bar. A zero diameter, a zero direction, or a missing parent returns `InvalidArguments`. DAG extrude and revolve meshes take their ids from the same counter as hole tools, so the tool does not overwrite the parent. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG thread
+
+`cad_dag_evaluate` cuts a helical groove when the thread is modeled. A diameter-1 thread about the center of the 40 mm³ bar leaves about 36 mm³. A thread whose axis misses the bar leaves the bar. A modeled thread with a non-positive pitch returns `InvalidArguments`. The C ABI header is unchanged.
