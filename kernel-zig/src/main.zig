@@ -1808,10 +1808,65 @@ pub export fn cad_hlr_detail_view(
     params: ?*const c_abi.CadDrawingViewParams,
     out_view: ?*c_abi.CadDrawingView,
 ) CadStatus {
-    _ = center_2d;
-    _ = radius;
-    _ = scale;
-    return cad_hlr_project_view(solid, params, out_view);
+    const center = center_2d orelse return .InvalidArguments;
+    if (!(radius > 0 and scale > 0)) return .InvalidArguments;
+    const p = params orelse return .InvalidArguments;
+    const out = out_view orelse return .InvalidArguments;
+    const mesh = tess_export.getSolidMesh(solid) orelse return .InvalidArguments;
+    if (mesh.vertices.items.len < 3 or mesh.indices.items.len < 3) return .InvalidArguments;
+    const alloc = memory.getAllocator();
+
+    const pts = alloc.alloc([3]f64, mesh.vertices.items.len) catch return .OutOfMemory;
+    defer alloc.free(pts);
+    for (mesh.vertices.items, 0..) |v, i| {
+        pts[i] = .{ v.x, v.y, v.z };
+    }
+
+    var proj = CamHlrMod.HlrProjector.init(alloc);
+    const view_mode: CamHlrMod.HlrViewPlane = @enumFromInt(@intFromEnum(p.proj_type));
+    var full = proj.projectMesh(
+        pts,
+        mesh.indices.items,
+        view_mode,
+        p.include_hidden_lines,
+        p.camera_dir,
+        p.up_dir,
+    ) catch return .OutOfMemory;
+    defer full.deinit();
+    const dv = proj.detailFromView(&full, center.*, radius, scale) catch return .OutOfMemory;
+
+    if (cached_drawing_view) |*v| {
+        v.deinit();
+        cached_drawing_view = null;
+    }
+    if (cached_c_drawing_curves) |curves| {
+        alloc.free(curves);
+        cached_c_drawing_curves = null;
+    }
+    cached_drawing_view = dv;
+
+    const v_ptr = &cached_drawing_view.?;
+    const n_curves = v_ptr.curves.items.len;
+    if (n_curves > 0) {
+        const c_curves = alloc.alloc(c_abi.CadDrawingCurve, n_curves) catch return .OutOfMemory;
+        for (v_ptr.curves.items, 0..) |c, i| {
+            c_curves[i] = .{
+                .visibility = @enumFromInt(@intFromEnum(c.visibility)),
+                .points_2d = if (c.points_2d.items.len > 0) c.points_2d.items.ptr else null,
+                .point_count = @intCast(c.points_2d.items.len / 2),
+                .source_topo_id = .{ .raw = c.source_topo_id },
+            };
+        }
+        cached_c_drawing_curves = c_curves;
+        out.curves = c_curves.ptr;
+        out.curve_count = @intCast(n_curves);
+    } else {
+        out.curves = null;
+        out.curve_count = 0;
+    }
+    out.view_bbox = v_ptr.bbox;
+    out.section_cut_area = v_ptr.section_cut_area;
+    return .Ok;
 }
 
 pub export fn cad_op_hole_wizard(

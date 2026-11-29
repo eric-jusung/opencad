@@ -11,7 +11,7 @@ Source of truth for product direction is the upstream README plus `docs/referenc
 ## Next
 
 1. CDML `<svg>` and `<dxf>` write a section drawing of the document solid through `kernel-zig/src/cam_hlr`.
-2. Section views slice the supplied plane. Plain views project the solid silhouette. Auxiliary views follow the supplied direction.
+2. Section views slice the supplied plane. Plain views project the solid silhouette. Auxiliary views follow the supplied direction. Detail views keep the circle and scale it.
 3. `cad_op_thread` subtracts a helical groove when the thread is modeled. A cosmetic thread (`is_modeled = 0`) still returns the input solid.
 
 ## Later

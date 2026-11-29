@@ -320,31 +320,34 @@ pub const HlrProjector = struct {
         scale: f64,
     ) !HlrDrawingView {
         var base_view = try self.projectBox(origin, size, .Front, false);
+        defer base_view.deinit();
+        return self.detailFromView(&base_view, center_2d, radius, scale);
+    }
+
+    /// Keep curves that meet the circle, then scale them about `center`.
+    pub fn detailFromView(
+        self: *HlrProjector,
+        base: *const HlrDrawingView,
+        center: [2]f64,
+        radius: f64,
+        scale: f64,
+    ) !HlrDrawingView {
         var scaled_view = HlrDrawingView{ .allocator = self.allocator };
-        const r_sq = radius * radius;
-
-        for (base_view.curves.items) |c| {
-            if (c.points_2d.items.len >= 4) {
-                const x0 = @as(f64, @floatCast(c.points_2d.items[0]));
-                const y0 = @as(f64, @floatCast(c.points_2d.items[1]));
-                const dx0 = x0 - center_2d[0];
-                const dy0 = y0 - center_2d[1];
-                if (dx0 * dx0 + dy0 * dy0 <= r_sq) {
-                    var scaled_pts = std.ArrayList(f32).init(self.allocator);
-                    defer scaled_pts.deinit();
-
-                    var i: usize = 0;
-                    while (i + 1 < c.points_2d.items.len) : (i += 2) {
-                        const px = (@as(f64, @floatCast(c.points_2d.items[i])) - center_2d[0]) * scale + center_2d[0];
-                        const py = (@as(f64, @floatCast(c.points_2d.items[i + 1])) - center_2d[1]) * scale + center_2d[1];
-                        try scaled_pts.append(@floatCast(px));
-                        try scaled_pts.append(@floatCast(py));
-                    }
-                    try scaled_view.addCurve(c.visibility, scaled_pts.items, c.source_topo_id);
-                }
+        errdefer scaled_view.deinit();
+        const r2 = radius * radius;
+        for (base.curves.items) |c| {
+            if (!polylineHitsCircle(c.points_2d.items, center, r2)) continue;
+            var scaled: std.ArrayListUnmanaged(f32) = .empty;
+            defer scaled.deinit(self.allocator);
+            var i: usize = 0;
+            while (i + 1 < c.points_2d.items.len) : (i += 2) {
+                const x: f64 = @floatCast(c.points_2d.items[i]);
+                const y: f64 = @floatCast(c.points_2d.items[i + 1]);
+                try scaled.append(self.allocator, @floatCast(center[0] + (x - center[0]) * scale));
+                try scaled.append(self.allocator, @floatCast(center[1] + (y - center[1]) * scale));
             }
+            try scaled_view.addCurve(c.visibility, scaled.items, c.source_topo_id);
         }
-        base_view.deinit();
         return scaled_view;
     }
 
@@ -482,6 +485,30 @@ fn cross3(a: [3]f64, b: [3]f64) [3]f64 {
 
 fn scale3(v: [3]f64, s: f64) [3]f64 {
     return .{ v[0] * s, v[1] * s, v[2] * s };
+}
+
+fn polylineHitsCircle(pts: []const f32, center: [2]f64, r2: f64) bool {
+    if (pts.len < 4) return false;
+    var i: usize = 0;
+    while (i + 3 < pts.len) : (i += 2) {
+        const x0: f64 = @floatCast(pts[i]);
+        const y0: f64 = @floatCast(pts[i + 1]);
+        const x1: f64 = @floatCast(pts[i + 2]);
+        const y1: f64 = @floatCast(pts[i + 3]);
+        const vx = x1 - x0;
+        const vy = y1 - y0;
+        const vv = vx * vx + vy * vy;
+        var t: f64 = 0;
+        if (vv > 1e-18) {
+            t = ((center[0] - x0) * vx + (center[1] - y0) * vy) / vv;
+            if (t < 0) t = 0;
+            if (t > 1) t = 1;
+        }
+        const dx = x0 + t * vx - center[0];
+        const dy = y0 + t * vy - center[1];
+        if (dx * dx + dy * dy <= r2) return true;
+    }
+    return false;
 }
 
 fn viewLook(view: HlrViewPlane, camera_dir: [3]f64) [3]f64 {
