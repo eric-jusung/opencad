@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-circle-hole`. PR: https://github.com/eric-jusung/opencad/pull/73 (base `kernel/sketch-region-circle`).
+Branch `kernel/sketch-region-circle-fit`, stacked on `kernel/sketch-region-circle-hole`.
 
-`cad_sketch_extract_regions` marks a smaller concentric circle as a hole. A radius-1 arc inside a radius-2 arc has `is_outer` 0 and area pi. The outer circle stays area `4 * pi` and `is_outer` 1.
+`cad_sketch_extract_regions` keeps a circle outer when the disk crosses a polygon. A radius-10 circle centered at `(2, 3)` on a 4 by 6 rectangle stays `is_outer` 1. The rectangle fits in that disk, so it is the hole and its area stays 24. A radius-0.5 circle at the same center stays a hole.
 
 Test: `kernel-zig/tests/test_wave13_features.zig` (4 passed).
 
 ## Next action
 
-`cad_sketch_extract_regions` marks a circle as a hole when its center lies inside a polygon, even if the circle crosses the boundary. A radius-10 circle centered at `(2, 3)` on a 4 by 6 rectangle is `is_outer` 0. It should stay `is_outer` 1. A radius-0.5 circle at the same center should stay a hole, and the rectangle stays area 24. Keep it on its own branch stacked on `kernel/sketch-region-circle-hole`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
+`cad_sketch_extract_regions` still turns a construction circle into a region. A full-circle arc of radius 1 with `is_construction` 1 reports area pi. It should report no region. A non-construction circle of radius 1 still reports one outer region of area pi. Keep it on its own branch stacked on `kernel/sketch-region-circle-fit`. Do not merge `main`. Do not change `abi/cad_kernel.h`.

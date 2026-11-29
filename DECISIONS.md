@@ -299,3 +299,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region circle hole
 
 `cad_sketch_extract_regions` treats a smaller circle as a hole of a larger one. A radius-1 arc and a radius-2 arc with the same center report areas pi and `4 * pi`. The inner circle has `is_outer` 0 and the outer circle has `is_outer` 1. Comparing centers alone left both outer. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region circle fit
+
+`cad_sketch_extract_regions` keeps a circle outer when the disk crosses a polygon. A radius-10 circle centered at `(2, 3)` on a 4 by 6 rectangle stays `is_outer` 1. The rectangle fits inside that disk, so the rectangle is the hole and its area stays 24. A radius-0.5 circle at the same center stays a hole. Testing only the center marked the overflowing circle as a hole. The C ABI header is unchanged.
