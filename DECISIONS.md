@@ -175,3 +175,7 @@ An extrude reads a sketch from any parent, not only the first. `Add` still combi
 ## 2026-11-30 — DAG sketch origin
 
 A sketch square starts at `params.extrude.direction.x` and `direction.y`. The side is still the distance field. Along +Z, profile y becomes world x, so direction `(0, 4, 0)` and side 2 start at x = 4 and stay 2 mm wide. A non-finite origin returns `InvalidArguments`. A zero direction keeps the square at the origin. A revolve uses the same shifted square. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG angle datum
+
+A datum plane of type Angle rotates its normal by `angle_rad` toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft with pull +X then moves the y = -2 face out by about 0.2 mm at both the bottom and the top. The x faces stay put because they are parallel to the pull. An ignored angle keeps the +Z plane, so only the top moves, by about 1 mm. A non-finite angle returns `InvalidArguments`. Offset datums are unchanged. The C ABI header is unchanged.

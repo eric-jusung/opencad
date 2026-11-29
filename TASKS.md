@@ -45,9 +45,10 @@
 - [x] A revolve whose axis is a datum uses a sketch on a later parent. A datum through z = 10 and a 6 mm sketch stand from z = 10 to 16.
 - [x] An extrude reads a sketch from any parent. `Add` with a solid first and a 6 mm sketch second encloses more than 300 mm³.
 - [x] A sketch square starts at the direction field. Direction `(0, 4, 0)` extruded along +Z starts at x = 4.
+- [x] A datum plane of type Angle rotates its normal toward +X. π/2 from +Z becomes +X, and a pull-+X draft moves both ends of the y = -2 face.
 
 ## Next
-- [ ] A datum plane of type Angle ignores `angle_rad`. Rotate the normal by that angle toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft that uses it, with pull +X, moves the x = 2 side of the bar past x = 2.05 at both the bottom and the top, and the top stays under x = 2.5. The old +Z datum leaves the bottom at x = 2 and pushes the top to about x = 3.
+- [ ] A datum plane of type Midplane ignores the parent solid and stays on the given origin. Put the plane through the parent's bbox center along the normal. The 40 mm³ bar runs z = 0..10, so a +Z midplane sits at z = 5. A 0.1 rad draft with pull +Z then pulls the bottom in to about x = 1.5 and the top out to about x = 2.5. An origin at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3.
 
 ## Not in scope
 

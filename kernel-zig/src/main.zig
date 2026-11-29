@@ -251,6 +251,17 @@ pub export fn cad_solid_release(solid_handle: CadSolidHandle) CadStatus {
 // Wave 3 Feature DAG Evaluation & Slice Tessellation Exports
 // ---------------------------------------------------------------------------
 
+fn tiltNormalTowardX(normal: surface_brep.Vec3d, angle: f64) surface_brep.Vec3d {
+    var toward = surface_brep.Vec3d.init(1, 0, 0);
+    var tangent = toward.sub(normal.scale(toward.dot(normal)));
+    if (tangent.length() < 1e-8) {
+        toward = surface_brep.Vec3d.init(0, 1, 0);
+        tangent = toward.sub(normal.scale(toward.dot(normal)));
+    }
+    tangent = tangent.normalize();
+    return normal.scale(@cos(angle)).add(tangent.scale(@sin(angle))).normalize();
+}
+
 fn sketchSquare(side: f64, origin_x: f64, origin_y: f64) [4][2]f64 {
     return .{
         .{ origin_x, origin_y },
@@ -379,9 +390,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
             .DatumPlane => {
+                hasher.update(std.mem.asBytes(&node.params.datum_plane.type));
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.origin));
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.normal));
                 hasher.update(std.mem.asBytes(&node.params.datum_plane.offset_distance));
+                hasher.update(std.mem.asBytes(&node.params.datum_plane.angle_rad));
             },
             .Draft => {
                 hasher.update(std.mem.asBytes(&node.params.draft.draft_angle_rad));
@@ -659,6 +672,11 @@ pub export fn cad_dag_evaluate(
                 );
                 if (normal.length() < 1e-8) return .InvalidArguments;
                 normal = normal.normalize();
+                if (node.params.datum_plane.type == .Angle) {
+                    const angle = node.params.datum_plane.angle_rad;
+                    if (!std.math.isFinite(angle)) return .InvalidArguments;
+                    normal = tiltNormalTowardX(normal, angle);
+                }
                 const origin = surface_brep.Vec3d.init(
                     node.params.datum_plane.origin.x,
                     node.params.datum_plane.origin.y,
