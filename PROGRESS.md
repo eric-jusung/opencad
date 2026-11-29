@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-offset-secant`, stacked on `kernel/sketch-region-secant`.
+Branch `kernel/sketch-region-offset-secant`. PR: https://github.com/eric-jusung/opencad/pull/90 (base `kernel/sketch-region-secant`).
 
 `cad_sketch_extract_regions` splits a circle on an off-center secant whose ends lie outside. A line from `(-2, 0.5)` to `(2, 0.5)` across a radius-1 circle reports a face of area pi/3 - sqrt(3)/4 and a face of area 2*pi/3 + sqrt(3)/4.
 
