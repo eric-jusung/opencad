@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-draft`, stacked on `kernel/dag-shell`.
+Branch `kernel/dag-draft`. PR: https://github.com/eric-jusung/opencad/pull/32 (base `kernel/dag-shell`).
 
 `cad_dag_evaluate` tilts side faces about the neutral plane along the pull direction. A 0.1 rad draft of the 40 mm³ bar, neutral at z = 0 and pull +Z, keeps the bottom at x = 2 and moves the top to about x = 3. The enclosed volume is about 94 mm³. A steeper angle moves the top farther. The old path left the upright bar unchanged.
 
