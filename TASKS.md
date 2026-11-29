@@ -41,9 +41,10 @@
 - [x] `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions with the parent.
 - [x] `cad_dag_evaluate` honors `bool_mode` on a revolve. `Add` unions the tube with the parent.
 - [x] `cad_dag_evaluate` records a sketch square. An extrude whose parent is that sketch uses it. A 6 mm sketch extruded 10 mm encloses 360 mm³.
+- [x] `cad_dag_evaluate` revolves a parent sketch when the revolve names an axis. A 6 mm square is 6 mm tall and stays inside radius 6.
 
 ## Next
-- [ ] `cad_dag_evaluate` still revolves the fixed annulus when the parent is a sketch. A revolve should use that square, with profile x as radius and y as height. A 6 mm sketch revolved a full turn spans 6 mm along the axis and stays inside radius 7. The fixed annulus spans 4 mm and reaches radius 8.
+- [ ] A revolve whose axis comes from a datum still ignores a sketch on the second parent. Use that sketch. A datum through z = 10 and a 6 mm sketch should stand from z = 10 to 16 and stay inside radius 7. The annulus on that datum stands from z = 8 to 12 and reaches radius 8.
 
 ## Not in scope
 
