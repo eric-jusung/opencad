@@ -123,3 +123,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG thread
 
 `cad_dag_evaluate` cuts a helical groove when the thread is modeled. A diameter-1 thread about the center of the 40 mm³ bar leaves about 36 mm³. A thread whose axis misses the bar leaves the bar. A modeled thread with a non-positive pitch returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG fillet
+
+`cad_dag_evaluate` rounds every convex edge of the parent by `radius`. Flat faces stay on their planes and pull back from each edge. A 0.4 mm fillet of the 40 mm³ bar leaves about 38 mm³ and replaces the sharp corner at (0, -2, 0) with a circular arc. A larger radius removes more. A zero radius, or a radius that consumes a face, returns `InvalidArguments`. The C ABI header is unchanged.

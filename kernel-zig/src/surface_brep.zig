@@ -4427,6 +4427,280 @@ fn capPlaneCuts(
     }
 }
 
+pub const FilletSolidError = error{
+    RadiusTooLarge,
+    OutOfMemory,
+};
+
+const FilletPlane = struct {
+    n: Vec3d,
+    d: f64,
+};
+
+const FilletCorner = struct {
+    pos: Vec3d,
+    planes: [3]u32,
+};
+
+fn filletSlerp(a: Vec3d, b: Vec3d, t: f64) Vec3d {
+    const c = std.math.clamp(a.dot(b), -1.0, 1.0);
+    const ang = std.math.acos(c);
+    if (ang < 1e-8) return a;
+    const s = @sin(ang);
+    return a.scale(@sin((1.0 - t) * ang) / s).add(b.scale(@sin(t * ang) / s)).normalize();
+}
+
+fn filletPushTri(
+    mesh: *BRepSolid,
+    alloc: std.mem.Allocator,
+    p0: Vec3d,
+    p1: Vec3d,
+    p2: Vec3d,
+    n0: Vec3d,
+    n1: Vec3d,
+    n2: Vec3d,
+) FilletSolidError!void {
+    const base: u32 = @intCast(mesh.vertices.items.len);
+    mesh.vertices.append(alloc, p0) catch return error.OutOfMemory;
+    mesh.vertices.append(alloc, p1) catch return error.OutOfMemory;
+    mesh.vertices.append(alloc, p2) catch return error.OutOfMemory;
+    mesh.normals.append(alloc, n0) catch return error.OutOfMemory;
+    mesh.normals.append(alloc, n1) catch return error.OutOfMemory;
+    mesh.normals.append(alloc, n2) catch return error.OutOfMemory;
+    mesh.indices.appendSlice(alloc, &[_]u32{ base, base + 1, base + 2 }) catch return error.OutOfMemory;
+}
+
+fn filletIntersect(a: FilletPlane, b: FilletPlane, c: FilletPlane) ?Vec3d {
+    const det = a.n.dot(b.n.cross(c.n));
+    if (@abs(det) < 1e-10) return null;
+    const x = b.n.cross(c.n).scale(a.d).add(c.n.cross(a.n).scale(b.d)).add(a.n.cross(b.n).scale(c.d));
+    return x.scale(1.0 / det);
+}
+
+fn filletPlaneOf(corner: FilletCorner, plane_i: u32) bool {
+    return corner.planes[0] == plane_i or corner.planes[1] == plane_i or corner.planes[2] == plane_i;
+}
+
+/// Round every convex edge of a convex solid by `radius`. The flat faces stay on their
+/// original planes and pull back from each edge. A radius that consumes a face fails.
+pub fn solid_fillet_convex(src_h: u64, radius: f64) FilletSolidError!u64 {
+    if (!(radius > 0) or !std.math.isFinite(radius)) return error.RadiusTooLarge;
+    const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
+    if (src.indices.items.len < 12 or src.vertices.items.len < 4) return error.RadiusTooLarge;
+
+    const alloc = memory.persistent_allocator;
+    var signed: f64 = 0;
+    const tri_count = src.indices.items.len / 3;
+    var t: usize = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = src.indices.items[t * 3];
+        const ib = src.indices.items[t * 3 + 1];
+        const ic = src.indices.items[t * 3 + 2];
+        if (ia >= src.vertices.items.len or ib >= src.vertices.items.len or ic >= src.vertices.items.len) continue;
+        const p0 = src.vertices.items[ia];
+        const p1 = src.vertices.items[ib];
+        const p2 = src.vertices.items[ic];
+        signed += p0.dot(p1.cross(p2));
+    }
+    const flip: f64 = if (signed < 0) -1 else 1;
+
+    var planes: std.ArrayList(FilletPlane) = .empty;
+    defer planes.deinit(alloc);
+    t = 0;
+    while (t < tri_count) : (t += 1) {
+        const ia = src.indices.items[t * 3];
+        const ib = src.indices.items[t * 3 + 1];
+        const ic = src.indices.items[t * 3 + 2];
+        if (ia >= src.vertices.items.len or ib >= src.vertices.items.len or ic >= src.vertices.items.len) continue;
+        const p0 = src.vertices.items[ia];
+        const raw = src.vertices.items[ib].sub(p0).cross(src.vertices.items[ic].sub(p0));
+        if (raw.length() < 1e-12) continue;
+        const n = raw.normalize().scale(flip);
+        const d = n.dot(p0);
+        var found = false;
+        for (planes.items) |plane| {
+            if (plane.n.dot(n) > 1.0 - 1e-8 and @abs(plane.d + radius - d) < 1e-5) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            if (planes.items.len >= 16) return error.RadiusTooLarge;
+            planes.append(alloc, .{ .n = n, .d = d - radius }) catch return error.OutOfMemory;
+        }
+    }
+    if (planes.items.len < 4) return error.RadiusTooLarge;
+
+    var corners: std.ArrayList(FilletCorner) = .empty;
+    defer corners.deinit(alloc);
+    var i: usize = 0;
+    while (i < planes.items.len) : (i += 1) {
+        var j: usize = i + 1;
+        while (j < planes.items.len) : (j += 1) {
+            var k: usize = j + 1;
+            while (k < planes.items.len) : (k += 1) {
+                const hit = filletIntersect(planes.items[i], planes.items[j], planes.items[k]) orelse continue;
+                var inside = true;
+                for (planes.items, 0..) |plane, p| {
+                    if (p == i or p == j or p == k) continue;
+                    if (plane.n.dot(hit) > plane.d + 1e-4) {
+                        inside = false;
+                        break;
+                    }
+                }
+                if (!inside) continue;
+                var duplicate = false;
+                for (corners.items) |corner| {
+                    if (corner.pos.dist(hit) < 1e-5) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (duplicate) continue;
+                corners.append(alloc, .{
+                    .pos = hit,
+                    .planes = .{ @intCast(i), @intCast(j), @intCast(k) },
+                }) catch return error.OutOfMemory;
+            }
+        }
+    }
+    if (corners.items.len < 4) return error.RadiusTooLarge;
+
+    const solid_id = allocBrepId();
+    var mesh = BRepSolid.init(alloc, solid_id);
+    errdefer mesh.deinit();
+
+    const n_ang: usize = 4;
+    const n_len: usize = 2;
+
+    for (planes.items, 0..) |plane, plane_i| {
+        var face: std.ArrayList(Vec3d) = .empty;
+        defer face.deinit(alloc);
+        for (corners.items) |corner| {
+            if (!filletPlaneOf(corner, @intCast(plane_i))) continue;
+            face.append(alloc, corner.pos.add(plane.n.scale(radius))) catch return error.OutOfMemory;
+        }
+        if (face.items.len < 3) return error.RadiusTooLarge;
+        const helper = if (@abs(plane.n.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+        const u = helper.cross(plane.n).normalize();
+        const v = plane.n.cross(u);
+        var order: [24]usize = undefined;
+        if (face.items.len > order.len) return error.RadiusTooLarge;
+        for (0..face.items.len) |fi| order[fi] = fi;
+        var centroid = Vec3d.zero();
+        for (face.items) |p| centroid = centroid.add(p);
+        centroid = centroid.scale(1.0 / @as(f64, @floatFromInt(face.items.len)));
+        var a_i: usize = 1;
+        while (a_i < face.items.len) : (a_i += 1) {
+            const key = order[a_i];
+            const key_ang = std.math.atan2(face.items[key].sub(centroid).dot(v), face.items[key].sub(centroid).dot(u));
+            var b_i = a_i;
+            while (b_i > 0) : (b_i -= 1) {
+                const prev = order[b_i - 1];
+                const prev_ang = std.math.atan2(face.items[prev].sub(centroid).dot(v), face.items[prev].sub(centroid).dot(u));
+                if (prev_ang <= key_ang) break;
+                order[b_i] = prev;
+            }
+            order[b_i] = key;
+        }
+        var f: usize = 1;
+        while (f + 1 < face.items.len) : (f += 1) {
+            const p0 = face.items[order[0]];
+            const p1 = face.items[order[f]];
+            const p2 = face.items[order[f + 1]];
+            try filletPushTri(&mesh, alloc, p0, p1, p2, plane.n, plane.n, plane.n);
+        }
+    }
+
+    var e0: usize = 0;
+    while (e0 < corners.items.len) : (e0 += 1) {
+        var e1: usize = e0 + 1;
+        while (e1 < corners.items.len) : (e1 += 1) {
+            var shared: [2]u32 = .{ 0, 0 };
+            var n_shared: usize = 0;
+            for (corners.items[e0].planes) |pa| {
+                if (filletPlaneOf(corners.items[e1], pa)) {
+                    if (n_shared < 2) shared[n_shared] = pa;
+                    n_shared += 1;
+                }
+            }
+            if (n_shared != 2) continue;
+            const n0 = planes.items[shared[0]].n;
+            const n1 = planes.items[shared[1]].n;
+            if (n0.dot(n1) > 0.999) continue;
+            var len_i: usize = 0;
+            while (len_i < n_len) : (len_i += 1) {
+                const t0 = @as(f64, @floatFromInt(len_i)) / @as(f64, @floatFromInt(n_len));
+                const t1 = @as(f64, @floatFromInt(len_i + 1)) / @as(f64, @floatFromInt(n_len));
+                const c0 = corners.items[e0].pos.scale(1.0 - t0).add(corners.items[e1].pos.scale(t0));
+                const c1 = corners.items[e0].pos.scale(1.0 - t1).add(corners.items[e1].pos.scale(t1));
+                var ang_i: usize = 0;
+                while (ang_i < n_ang) : (ang_i += 1) {
+                    const s0 = @as(f64, @floatFromInt(ang_i)) / @as(f64, @floatFromInt(n_ang));
+                    const s1 = @as(f64, @floatFromInt(ang_i + 1)) / @as(f64, @floatFromInt(n_ang));
+                    const d0 = filletSlerp(n0, n1, s0);
+                    const d1 = filletSlerp(n0, n1, s1);
+                    const p00 = c0.add(d0.scale(radius));
+                    const p01 = c0.add(d1.scale(radius));
+                    const p10 = c1.add(d0.scale(radius));
+                    const p11 = c1.add(d1.scale(radius));
+                    const outward = d0.add(d1);
+                    const wind = p10.sub(p00).cross(p01.sub(p00));
+                    if (wind.dot(outward) >= 0) {
+                        try filletPushTri(&mesh, alloc, p00, p10, p01, d0, d0, d1);
+                        try filletPushTri(&mesh, alloc, p01, p10, p11, d1, d0, d1);
+                    } else {
+                        try filletPushTri(&mesh, alloc, p00, p01, p10, d0, d1, d0);
+                        try filletPushTri(&mesh, alloc, p01, p11, p10, d1, d1, d0);
+                    }
+                }
+            }
+        }
+    }
+
+    for (corners.items) |corner| {
+        var ids = corner.planes;
+        const na = planes.items[ids[0]].n;
+        const nb = planes.items[ids[1]].n;
+        const nc = planes.items[ids[2]].n;
+        if (na.dot(nb.cross(nc)) < 0) std.mem.swap(u32, &ids[1], &ids[2]);
+        const n_a = planes.items[ids[0]].n;
+        const n_b = planes.items[ids[1]].n;
+        const n_c = planes.items[ids[2]].n;
+        const apex_dir = n_a.add(n_b).add(n_c).normalize();
+        if (apex_dir.length() < 0.5) return error.RadiusTooLarge;
+        const pairs = [_][2]Vec3d{ .{ n_a, n_b }, .{ n_b, n_c }, .{ n_c, n_a } };
+        var boundary: [12]Vec3d = undefined;
+        var n_bound: usize = 0;
+        for (pairs) |pair| {
+            var s: usize = 0;
+            while (s < n_ang) : (s += 1) {
+                const st = @as(f64, @floatFromInt(s)) / @as(f64, @floatFromInt(n_ang));
+                boundary[n_bound] = filletSlerp(pair[0], pair[1], st);
+                n_bound += 1;
+            }
+        }
+        const apex = corner.pos.add(apex_dir.scale(radius));
+        var b: usize = 0;
+        while (b < n_bound) : (b += 1) {
+            const d0 = boundary[b];
+            const d1 = boundary[(b + 1) % n_bound];
+            const p0 = corner.pos.add(d0.scale(radius));
+            const p1 = corner.pos.add(d1.scale(radius));
+            const wind = p0.sub(apex).cross(p1.sub(apex));
+            if (wind.dot(apex_dir) >= 0) {
+                try filletPushTri(&mesh, alloc, apex, p0, p1, apex_dir, d0, d1);
+            } else {
+                try filletPushTri(&mesh, alloc, apex, p1, p0, apex_dir, d1, d0);
+            }
+        }
+    }
+
+    const handle: u64 = solid_id;
+    solid_brep_store.put(handle, mesh) catch return error.OutOfMemory;
+    return handle;
+}
+
 /// Extrude a closed 2D profile along `direction` by `depth`. Profile x/y lie in the plane
 /// perpendicular to the direction, so a 10 mm square stays 10 mm wide.
 pub fn solid_extrude_profile(solid_id: u32, pts: []const [2]f64, direction: Vec3d, depth: f64) u64 {

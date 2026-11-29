@@ -31,9 +31,10 @@
 - [x] `cad_dag_evaluate` splits the parent on the feature plane and keeps the positive half. A plane at z = 100 keeps an empty solid.
 - [x] `cad_dag_evaluate` cuts a hole at the feature position. A hole outside the parent leaves the solid unchanged.
 - [x] `cad_dag_evaluate` cuts a helical groove when the thread is modeled. A thread that misses the parent leaves the solid unchanged.
+- [x] `cad_dag_evaluate` rounds the parent's convex edges by the fillet radius. The sharp corner of the 40 mm³ bar is gone.
 
 ## Next
-- [ ] `cad_dag_evaluate` fillet nodes do nothing. A fillet should round an edge of the parent solid.
+- [ ] `cad_dag_evaluate` chamfer nodes do nothing. A chamfer should bevel an edge of the parent solid.
 
 ## Not in scope
 
