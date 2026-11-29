@@ -386,6 +386,7 @@ pub export fn cad_dag_evaluate(
             .Shell => {
                 hasher.update(std.mem.asBytes(&node.params.shell.thickness));
                 hasher.update(std.mem.asBytes(&node.params.shell.is_inward));
+                hasher.update(std.mem.asBytes(&node.params.shell.open_face_count));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
@@ -579,7 +580,12 @@ pub export fn cad_dag_evaluate(
                 const thickness = node.params.shell.thickness;
                 if (!(thickness > 0) or !std.math.isFinite(thickness)) return .InvalidArguments;
                 if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
-                const hollow = surface_brep.solid_shell_convex(parent_h, thickness, node.params.shell.is_inward != 0) catch |err| switch (err) {
+                const hollow = surface_brep.solid_shell_convex(
+                    parent_h,
+                    thickness,
+                    node.params.shell.is_inward != 0,
+                    node.params.shell.open_face_count > 0,
+                ) catch |err| switch (err) {
                     error.RadiusTooLarge => return .InvalidArguments,
                     error.OutOfMemory => return .OutOfMemory,
                 };
