@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-circle-fit`, stacked on `kernel/sketch-region-circle-hole`.
+Branch `kernel/sketch-region-circle-fit`. PR: https://github.com/eric-jusung/opencad/pull/74 (base `kernel/sketch-region-circle-hole`).
 
 `cad_sketch_extract_regions` keeps a circle outer when the disk crosses a polygon. A radius-10 circle centered at `(2, 3)` on a 4 by 6 rectangle stays `is_outer` 1. The rectangle fits in that disk, so it is the hole and its area stays 24. A radius-0.5 circle at the same center stays a hole.
 
