@@ -1575,6 +1575,54 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[0].area - (std.math.pi / 4.0)) < 1e-8);
         cad.cad_sketch_regions_free(sector_regions);
     }
+
+    var pie_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&pie_pts);
+    var pie_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 1, .end_point_id = 3, .is_construction = 0 },
+    };
+    var pie_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var pie_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var pie_count: u32 = 0;
+    const pie_st = cad.cad_sketch_extract_regions(
+        &pie_lines,
+        3,
+        &pie_arcs,
+        1,
+        &pie_regions,
+        &pie_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, pie_st);
+    try testing.expectEqual(@as(u32, 2), pie_count);
+    try testing.expect(pie_regions != null);
+    if (pie_regions) |r| {
+        const segment = std.math.pi / 4.0 - 0.5;
+        var segments: usize = 0;
+        var triangles: usize = 0;
+        var face: usize = 0;
+        while (face < 2) : (face += 1) {
+            if (@abs(r[face].area - segment) < 1e-8) segments += 1;
+            if (@abs(r[face].area - 0.5) < 1e-8) triangles += 1;
+        }
+        try testing.expectEqual(@as(usize, 1), segments);
+        try testing.expectEqual(@as(usize, 1), triangles);
+        cad.cad_sketch_regions_free(pie_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
