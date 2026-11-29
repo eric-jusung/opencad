@@ -2722,7 +2722,7 @@ fn arcLoopQuad(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
 const ArcLoopSplit = struct { faces: [8]ArcLoopFace, n: usize };
 
 fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopSplit {
-    var found: [10]usize = undefined;
+    var found: [11]usize = undefined;
     var nopen: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
@@ -2731,7 +2731,7 @@ fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
         if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
         const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
         if (radii) continue;
-        if (nopen == 10) return null;
+        if (nopen == 11) return null;
         found[nopen] = i;
         nopen += 1;
     }
