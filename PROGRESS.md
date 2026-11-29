@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-shell-bottom`, stacked on `kernel/dag-draft-id`.
+Branch `kernel/dag-shell-bottom`. PR: https://github.com/eric-jusung/opencad/pull/54 (base `kernel/dag-draft-id`).
 
 `cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell has no triangle with all three vertices below z = 0.1, and still has a triangle on z = 10. A zero id still opens the top.
 
