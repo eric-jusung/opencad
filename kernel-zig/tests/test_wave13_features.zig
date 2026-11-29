@@ -1320,6 +1320,60 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(usize, 2), bands);
         cad.cad_sketch_regions_free(twin_regions);
     }
+
+    var xpair_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 0.5, .y = -2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0.5, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&xpair_pts);
+    var xpair_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+    };
+    var xpair_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var xpair_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var xpair_count: u32 = 0;
+    const xpair_st = cad.cad_sketch_extract_regions(
+        &xpair_lines,
+        2,
+        &xpair_arcs,
+        1,
+        &xpair_regions,
+        &xpair_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, xpair_st);
+    try testing.expectEqual(@as(u32, 4), xpair_count);
+    try testing.expect(xpair_regions != null);
+    if (xpair_regions) |r| {
+        const corner = std.math.pi / 12.0 + 0.25 - @sqrt(3.0) / 4.0;
+        const side = std.math.pi / 4.0 - 0.25;
+        const rest = 5.0 * std.math.pi / 12.0 + 0.25 + @sqrt(3.0) / 4.0;
+        var corners: usize = 0;
+        var sides: usize = 0;
+        var rests: usize = 0;
+        var face: usize = 0;
+        while (face < 4) : (face += 1) {
+            if (@abs(r[face].area - corner) < 1e-8) corners += 1;
+            if (@abs(r[face].area - side) < 1e-8) sides += 1;
+            if (@abs(r[face].area - rest) < 1e-8) rests += 1;
+        }
+        try testing.expectEqual(@as(usize, 1), corners);
+        try testing.expectEqual(@as(usize, 2), sides);
+        try testing.expectEqual(@as(usize, 1), rests);
+        cad.cad_sketch_regions_free(xpair_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
