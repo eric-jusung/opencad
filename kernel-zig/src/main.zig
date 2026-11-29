@@ -1176,16 +1176,40 @@ pub export fn cad_op_sweep_wire(
 ) CadStatus {
     ensureInit() catch return .OutOfMemory;
     const out_h = out_solid orelse return .InvalidArguments;
-    if (profile_wire == null or path_wire == null) return .InvalidArguments;
-
+    const profile = profile_wire orelse return .InvalidArguments;
+    const path = path_wire orelse return .InvalidArguments;
+    if (profile.segment_count < 3 or profile.segments == null) return .InvalidArguments;
+    if (path.point_count < 2 or path.points_xyz == null) return .InvalidArguments;
     const alloc = memory.getAllocator();
-    const handle = next_handle;
+    var pts = std.ArrayList([2]f64).empty;
+    defer pts.deinit(alloc);
+    const segs = profile.segments.?[0..profile.segment_count];
+    for (segs) |seg| {
+        if (seg.type != .Line) return .InvalidArguments;
+        pts.append(alloc, seg.start) catch return .OutOfMemory;
+    }
+    var area: f64 = 0;
+    for (pts.items, 0..) |p, i| {
+        const q = pts.items[(i + 1) % pts.items.len];
+        area += p[0] * q[1] - q[0] * p[1];
+    }
+    if (area < 0) std.mem.reverse([2]f64, pts.items);
+
+    var poly = std.ArrayList(surface_brep.Vec3d).empty;
+    defer poly.deinit(alloc);
+    const raw = path.points_xyz.?[0 .. path.point_count * 3];
+    var pi: usize = 0;
+    while (pi < path.point_count) : (pi += 1) {
+        const p = surface_brep.Vec3d.init(raw[pi * 3], raw[pi * 3 + 1], raw[pi * 3 + 2]);
+        if (pi > 0 and p.sub(poly.items[pi - 1]).length() < 1e-12) return .InvalidArguments;
+        poly.append(alloc, p) catch return .OutOfMemory;
+    }
+    if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+    const handle: u32 = @intCast(next_handle);
     next_handle += 1;
-
-    const s = box.createBox(alloc, handle, 1.0, 1.0, 5.0) catch return .OutOfMemory;
-    solid_store.put(handle, s) catch return .OutOfMemory;
-
-    out_h.* = handle;
+    const swept = surface_brep.solid_sweep_profile(handle, pts.items, poly.items, path.is_closed);
+    if (swept == 0) return .OutOfMemory;
+    out_h.* = swept;
     return .Ok;
 }
 

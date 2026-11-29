@@ -22,9 +22,10 @@
 - [x] `cad_sketch_boolean_2d` intersects, unions, and subtracts two closed wires. The overlap of two 10 mm squares is 5 mm across.
 - [x] `cad_op_extrude_wire` extrudes a closed line loop along the direction. A 10 mm square is not a 2×2 box.
 - [x] `cad_op_revolve_wire` revolves a closed line loop around the axis. A radius-2-to-4 profile is not the fixed radius-1.5 cylinder.
+- [x] `cad_op_sweep_wire` sweeps a closed profile along a 3D path. A 10 mm square along a 20 mm path is not the fixed 1×1×5 box.
 
 ## Next
-- [ ] `cad_op_sweep_wire` sweeps the profile along the path. It currently returns a fixed 1×1×5 box.
+- [ ] `cad_op_loft_wires` lofts between section wires. It currently returns a fixed 2×2×3 box.
 
 ## Not in scope
 
