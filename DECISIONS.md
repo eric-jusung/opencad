@@ -251,3 +251,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch trim arc
 
 `cad_sketch_trim_curve` shortens an arc to the click when the bound points place that click on the minor arc. An arc of radius 1 about `(0, 0)`, from `(1, 0)` to `(0, 1)`, clicked at `(0.5, sqrt(3)/2)` stays one arc and its end moves to that point. A click off the circle still removes the arc. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch fillet tangents
+
+`cad_sketch_fillet_2d` keeps both tangent points when the lines share a corner. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(0, 2)` and a point at `(2, 0)`. The second tangent is written into a spare slot and the point count grows by one. Writing both into the shared corner left only `(2, 0)`. The C ABI header is unchanged.

@@ -64,9 +64,10 @@
 - [x] `solid_revolve_profile` caps a partial turn. A half turn about +Z has a triangle on x = 0, and a full turn does not.
 - [x] `cad_sketch_trim_curve` shortens a bound line to the click. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` stays one line ending at `(6, 0)`.
 - [x] `cad_sketch_trim_curve` shortens a bound arc to the click. A unit quarter-circle clicked at `(0.5, sqrt(3)/2)` stays one arc and its end moves there.
+- [x] `cad_sketch_fillet_2d` keeps both tangents of a shared corner. A radius-2 fillet leaves points at `(0, 2)` and `(2, 0)`.
 
 ## Next
-- [ ] `cad_sketch_fillet_2d` writes both tangent points into the shared corner, so only the second tangent survives. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` should leave a point at `(0, 2)` and a point at `(2, 0)`. The current corner ends at `(2, 0)` and nothing stays at `(0, 2)`. The existing fillet test allocates exactly three points, so give that array one spare slot before writing a new point.
+- [ ] `cad_sketch_fillet_2d` still discards the fillet center. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` should also leave a point at `(2, 2)`, and the arc's center id should name that point. The center id is `999002` and no point is there. The point table now has exactly four entries, so give it one more spare slot before writing the center.
 
 ## Not in scope
 
