@@ -471,3 +471,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region square and lens
 
 `cad_sketch_extract_regions` keeps a rounded square and a lens that share no point. The 2 by 2 square with a quarter arc from `(1, 0)` to `(2, 1)`, plus two radius-1 arcs centered at `(10, 0)` and `(11, 0)`, reports the square face of area 3 + pi/4 and the lens face of area 2*pi/3 - sqrt(3)/2. The lens was counted with the chain, so neither face was reported. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region square and Reuleaux
+
+`cad_sketch_extract_regions` keeps a rounded square and a Reuleaux triangle that share no point. The 2 by 2 square with a quarter arc from `(1, 0)` to `(2, 1)`, plus the three radius-1 arcs on `(10, 0)`, `(11, 0)`, and `(10.5, sqrt(3)/2)`, reports the square face of area 3 + pi/4 and the Reuleaux face of area 0.5 * (pi - sqrt(3)). The triangle was counted with the chain, so the triangle was dropped. The C ABI header is unchanged.

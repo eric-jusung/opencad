@@ -2573,6 +2573,84 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(first_square != second_square);
         cad.cad_sketch_regions_free(sqlen_regions);
     }
+
+    var sqrnd_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 2, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 11, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 10.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&sqrnd_pts);
+    var sqrnd_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 5, .end_point_id = 1, .is_construction = 0 },
+    };
+    var sqrnd_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 6,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 7,
+            .start_point_id = 8,
+            .end_point_id = 9,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 8,
+            .start_point_id = 7,
+            .end_point_id = 9,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 9,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var sqrnd_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var sqrnd_count: u32 = 0;
+    const sqrnd_st = cad.cad_sketch_extract_regions(
+        &sqrnd_lines,
+        4,
+        &sqrnd_arcs,
+        4,
+        &sqrnd_regions,
+        &sqrnd_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, sqrnd_st);
+    try testing.expectEqual(@as(u32, 2), sqrnd_count);
+    try testing.expect(sqrnd_regions != null);
+    if (sqrnd_regions) |r| {
+        const square_area = 3.0 + std.math.pi / 4.0;
+        const round_area = 0.5 * (std.math.pi - @sqrt(3.0));
+        const first_square = @abs(r[0].area - square_area) < 1e-8;
+        const first_round = @abs(r[0].area - round_area) < 1e-8;
+        const second_square = @abs(r[1].area - square_area) < 1e-8;
+        const second_round = @abs(r[1].area - round_area) < 1e-8;
+        try testing.expect(first_square or first_round);
+        try testing.expect(second_square or second_round);
+        try testing.expect(first_square != second_square);
+        cad.cad_sketch_regions_free(sqrnd_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

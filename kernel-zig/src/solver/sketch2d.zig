@@ -2127,6 +2127,7 @@ fn reuleauxFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (arcTiedToLines(arc, lines, points)) continue;
         if (n == 3) return null;
         partial[n] = i;
         n += 1;
