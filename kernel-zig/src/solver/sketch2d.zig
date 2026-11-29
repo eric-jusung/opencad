@@ -885,14 +885,11 @@ pub fn booleanWires(allocator: std.mem.Allocator, a: c_abi.CadWire2D, b: c_abi.C
 pub fn extractRegions(
     allocator: std.mem.Allocator,
     lines: []const CadSketchLine2D,
+    arcs: []const CadSketchArc2D,
     points: []const CadSketchPoint2D,
 ) ![]CadSketchRegion {
     var regions: std.ArrayList(CadSketchRegion) = .empty;
     errdefer regions.deinit(allocator);
-
-    if (lines.len < 3) {
-        return regions.toOwnedSlice(allocator);
-    }
 
     // Each disjoint chain is its own region. A reversed edge still closes.
     var used = try allocator.alloc(bool, lines.len);
@@ -953,6 +950,22 @@ pub fn extractRegions(
             .coords = owned,
             .area = @abs(computePolygonArea(owned)),
             .perimeter = computePolygonPerimeter(owned),
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
+    for (arcs) |arc| {
+        if (arc.start_point_id != arc.end_point_id) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        const center = sketchPointXY(points, arc.center_point_id) orelse continue;
+        const ring = [_][2]f64{center};
+        const owned = try allocator.dupe([2]f64, &ring);
+        const radius = arc.radius;
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = std.math.pi * radius * radius,
+            .perimeter = 2.0 * std.math.pi * radius,
         }) catch |err| {
             allocator.free(owned);
             return err;
