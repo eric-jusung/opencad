@@ -2535,7 +2535,7 @@ fn arcLoopQuad(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
 }
 
 fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
-    var found: [7]usize = undefined;
+    var found: [8]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
@@ -2544,11 +2544,11 @@ fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
         const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
         if (radii) continue;
-        if (n == 7) return null;
+        if (n == 8) return null;
         found[n] = i;
         n += 1;
     }
-    if (n < 5 or n > 7) return null;
+    if (n < 5 or n > 8) return null;
     var verts: [32][2]f64 = undefined;
     var nv: usize = 0;
     var adj: [32][8]usize = undefined;
@@ -2583,9 +2583,9 @@ fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
             return null;
         }
     }.at;
-    var ends: [7][2]usize = undefined;
-    var slices: [7]MinorSlice = undefined;
-    var rad: [7]f64 = undefined;
+    var ends: [8][2]usize = undefined;
+    var slices: [8]MinorSlice = undefined;
+    var rad: [8]f64 = undefined;
     var k: usize = 0;
     while (k < n) : (k += 1) {
         const arc = arcs[found[k]];
@@ -2606,7 +2606,7 @@ fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
             if (ends[slot / 2][slot % 2] == ends[other / 2][other % 2]) return null;
         }
     }
-    var link: [14]usize = undefined;
+    var link: [16]usize = undefined;
     slot = 0;
     while (slot < slots) : (slot += 1) {
         var hits: usize = 0;
@@ -2636,7 +2636,7 @@ fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
     var perim: f64 = 0;
     k = 0;
     while (k < n) : (k += 1) perim += slices[k].sweep * rad[k];
-    var used: [7]bool = @splat(false);
+    var used: [8]bool = @splat(false);
     slot = 0;
     var step: usize = 0;
     while (step < n) : (step += 1) {
