@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-datum-tangent`. PR: https://github.com/eric-jusung/opencad/pull/45 (base `kernel/dag-datum-midplane`).
+Branch `kernel/dag-shell-open`. PR: https://github.com/eric-jusung/opencad/pull/46 (base `kernel/dag-datum-tangent`).
 
-`cad_dag_evaluate` puts a Tangent datum on the parent bounding box's far corner along the normal. The 40 mm³ bar runs z = 0..10, so a +Z tangent sits at z = 10. A 0.1 rad draft with pull +Z leaves the top near x = 2 and pulls the bottom in to about x = 1. The old path left the origin at z = 0, so the bottom stayed at x = 2 and the top went to about x = 3.
+`cad_dag_evaluate` leaves a face open when `open_face_count` is greater than zero. The omitted face is the one closest to +Z. An inward 0.3 mm shell of the bar has no triangle on z = 10. The side walls still meet at `(0, -2, 10)`. A closed shell keeps the top cap.
 
-Test: `kernel-zig/tests/test_dag_datum_tangent.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_shell.zig` (3 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still builds a closed shell and ignores `open_face_count`. When that count is greater than zero, leave the face whose outward normal is closest to +Z open. An inward 0.3 mm shell of the bar then has no vertex at the outer top corner `(0, -2, 10)`. The closed shell keeps that corner. Keep it on its own branch stacked on `kernel/dag-datum-tangent`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
+An open shell still has no rim between the outer loop and the inner loop. Connect them. An inward 0.3 mm opening should include a triangle with one vertex at z = 10 and another at z = 9.7. The current opening has the two caps removed and no such triangle. Keep it on its own branch stacked on `kernel/dag-shell-open`. Do not merge `main`. Do not change `abi/cad_kernel.h`.

@@ -48,9 +48,10 @@
 - [x] A datum plane of type Angle rotates its normal toward +X. π/2 from +Z becomes +X, and a pull-+X draft moves both ends of the y = -2 face.
 - [x] A datum plane of type Midplane passes through the parent bbox center. The bar's +Z midplane is z = 5, so a 0.1 rad draft pulls the bottom to about x = 1.5 and the top to about x = 2.5.
 - [x] A datum plane of type Tangent sits on the parent's far face along the normal. The bar's +Z tangent is z = 10, so a 0.1 rad draft leaves the top near x = 2 and pulls the bottom to about x = 1.
+- [x] `cad_dag_evaluate` opens the shell face closest to +Z when `open_face_count` is greater than zero. The top cap at z = 10 is gone. The side walls still meet at `(0, -2, 10)`.
 
 ## Next
-- [ ] `cad_dag_evaluate` still builds a closed shell and ignores `open_face_count`. When that count is greater than zero, leave the face whose outward normal is closest to +Z open. An inward 0.3 mm shell of the bar then has no vertex at the outer top corner `(0, -2, 10)`. The closed shell keeps that corner.
+- [ ] An open shell still has no rim between the outer loop and the inner loop. Connect them. An inward 0.3 mm opening should include a triangle with one vertex at z = 10 and another at z = 9.7. The current opening has the two caps removed and no such triangle.
 
 ## Not in scope
 

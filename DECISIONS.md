@@ -187,3 +187,7 @@ A datum plane of type Midplane passes through the parent solid's bounding-box ce
 ## 2026-11-30 — DAG tangent datum
 
 A datum plane of type Tangent sits on the parent bounding box's far corner along the normal. The 40 mm³ bar runs z = 0..10, so a +Z tangent sits at z = 10. A 0.1 rad draft with pull +Z leaves the top near x = 2 and pulls the bottom in to about x = 1. An origin left at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3. A missing parent returns `InvalidArguments`. Midplane, Offset, and Angle datums are unchanged. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG open shell
+
+`cad_dag_evaluate` leaves a face open when `open_face_count` is greater than zero. The omitted face is the one whose outward normal is closest to +Z, on both the copied skin and the offset skin. An inward 0.3 mm shell of the bar then has no triangle on z = 10. The side walls still meet at `(0, -2, 10)`. A closed shell, with the count at zero, keeps that top cap. The C ABI header is unchanged.

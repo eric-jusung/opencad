@@ -103,3 +103,35 @@ test "dag shell rejects a thickness that consumes the solid" {
     nodes[1].params.shell.thickness = 2;
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
 }
+
+fn topCapCount(handle: u64) usize {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var count: usize = 0;
+    var t: usize = 0;
+    while (t + 2 < mesh.indices.items.len) : (t += 3) {
+        const a = mesh.vertices.items[mesh.indices.items[t]];
+        const b = mesh.vertices.items[mesh.indices.items[t + 1]];
+        const c = mesh.vertices.items[mesh.indices.items[t + 2]];
+        if (a.z > 9.9 and b.z > 9.9 and c.z > 9.9) count += 1;
+    }
+    return count;
+}
+
+test "dag shell opens the face nearest +Z" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // open_face_count drops the cap whose normal is closest to +Z. The side walls
+    // still meet at (0, -2, 10). A closed shell keeps a triangle on z = 10.
+    var open = shellNode(2, 1, 0.3, 1);
+    open.params.shell.open_face_count = 1;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        open,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expectEqual(@as(usize, 0), topCapCount(handle));
+    try testing.expect(nearest(handle, 0, -2, 10) < 0.02);
+}
