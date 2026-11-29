@@ -6,9 +6,9 @@
 - [x] CDML `<repeat>` expands to rigid copies and a boolean union. Source solid is not aliased.
 - [x] CDML `<if expr="...">` evaluates children only when the expression is non-negative. `<else>` runs otherwise.
 - [x] CDML `<for var="i" from="0" to="n">` repeats child elements on an inclusive range and restores the index.
+- [x] `cad_hlr_section_view` slices the solid with the supplied plane. A missed plane has area 0.
 
 ## Next
-- [ ] `cad_hlr_section_view` uses the supplied plane instead of ignoring it.
 - [ ] `cad_op_thread` performs a helical cut. Leave it unimplemented until a volume test fails on the stub and passes on the cut.
 
 ## Not in scope

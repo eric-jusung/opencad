@@ -11,7 +11,7 @@ Source of truth for product direction is the upstream README plus `docs/referenc
 ## Next
 
 1. 2D drawing export already has SVG/DXF modules under `kernel-zig/src/cam_hlr`. Wire one verified CDML path through them.
-2. Section views: `cad_hlr_section_view` currently ignores the plane and calls the plain projection.
+2. Section views: `cad_hlr_section_view` slices the solid on the supplied plane.
 3. `cad_op_thread` is still a pass-through. Do not mark it done until a helical cut changes volume.
 
 ## Later

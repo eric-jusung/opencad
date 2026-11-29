@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/cdml-for`. PR: https://github.com/eric-jusung/opencad/pull/3 (base `kernel/cdml-if`).
+Branch `kernel/hlr-section`, stacked on `kernel/cdml-for`.
 
-`<for var from to>` repeats its children on an inclusive integer range and restores the index variable afterwards. `from="0" to="1"` builds the box at `i = 0` and then replaces it at `i = 1`, so the surviving solid is translated by 40 mm. A document variable `i = 7` is visible again after the loop.
+`cad_hlr_section_view` intersects the solid mesh with the supplied plane. A 10 mm cube cut on z = 5 has section area 100. The same cube missed by z = 100 has area 0 and no curves. The plane x + y = 10 has area 100√2. The old stub returned the same projection for every plane, so those three results cannot pass together.
 
-Test: `kernel-zig/tests/test_cdml_for.zig` (2 passed). A range of more than 64 steps returns `0x0202`.
+Test: `kernel-zig/tests/test_hlr_section.zig` (2 passed) and the slicer test in `kernel-zig/src/cam_hlr/section.zig`.
 
 ## Next action
 
-`cad_hlr_section_view` still ignores the cutting plane. Give it the supplied plane and a test that the ignored-plane stub fails. Keep that work on its own branch stacked on `kernel/cdml-for`.
+`cad_op_thread` still returns the input solid. A volume test has to fail on that stub and pass only after a helical cut removes material. Keep it on its own branch stacked on `kernel/hlr-section`. Do not merge `main`.

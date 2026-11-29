@@ -21,3 +21,11 @@ CDML §11.3 says `<repeat>` expands to a union of transformed copies. The evalua
 `<for var="..." from="..." to="...">` walks an inclusive integer range. `from="0" to="1"` runs the body twice, with the index at 0 and then 1. The bounds are rounded and evaluated once, before the loop. A descending range runs zero times. More than 64 steps returns `ERR_EXPR_NAN_INF`.
 
 The named variable is restored to its previous value after the loop, including the case where the document did not declare it. The same body walker used by `<if>` evaluates each child, so `<for>` can contain `<if>`, `<repeat>`, and solids.
+
+## 2026-11-30 — section plane
+
+`cad_hlr_section_view` slices the B-rep triangle mesh. The normal points toward the removed half-space and is normalized; a zero normal returns `InvalidArguments`. A missing solid or plane does too.
+
+Cut edges are the triangle/plane intersections. An edge shared by two faces that both lie in the plane is interior and is dropped. Every other edge is boundary. Loops are chained in a plane basis and the reported area is the sum of absolute shoelace areas. A miss is area 0 with no curves.
+
+`projectBox` is unchanged. `projectSectionView` now builds the box mesh and uses the same slicer, so the plane is no longer discarded. The C ABI header is unchanged. The drawing is published through the same cache as `cad_hlr_project_view`.
