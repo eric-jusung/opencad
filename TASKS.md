@@ -93,9 +93,10 @@
 - [x] `cad_sketch_extract_regions` splits a circle along a chord that misses the center. A line from `(1, 0)` to `(0, 1)` reports areas pi/4 - 1/2 and 3*pi/4 + 1/2.
 - [x] `cad_sketch_extract_regions` splits a circle on a secant through the center. A line from `(-2, 0)` to `(2, 0)` reports two faces of area pi/2.
 - [x] `cad_sketch_extract_regions` splits a circle on an off-center secant. A line from `(-2, 0.5)` to `(2, 0.5)` reports areas pi/3 - sqrt(3)/4 and 2*pi/3 + sqrt(3)/4.
+- [x] `cad_sketch_extract_regions` splits a circle on two non-crossing secants. Chords at `y = 0.5` and `y = -0.5` report two caps of area pi/3 - sqrt(3)/4 and a band of area pi/3 + sqrt(3)/2.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps only the first off-center secant. A second line from `(-2, -0.5)` to `(2, -0.5)` still leaves two faces. Both chords should report three faces: two of area pi/3 - sqrt(3)/4 and one of area pi/3 + sqrt(3)/2. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` ignores a chord once a diameter is present. A line from `(-2, 0)` to `(2, 0)` plus a line from `(-2, 0.5)` to `(2, 0.5)` reports two faces of area pi/2. The chord should leave three faces: area pi/2, area pi/6 + sqrt(3)/4, and area pi/3 - sqrt(3)/4. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

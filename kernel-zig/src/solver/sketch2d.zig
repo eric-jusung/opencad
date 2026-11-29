@@ -1040,9 +1040,51 @@ pub fn extractRegions(
             }
             continue;
         }
-        if (chordEnds(lines, points, center, radius)) |ends| {
-            const a0 = std.math.atan2(ends[0][1] - center[1], ends[0][0] - center[0]);
-            const a1 = std.math.atan2(ends[1][1] - center[1], ends[1][0] - center[0]);
+        const chords = try circleChords(allocator, lines, points, center, radius);
+        defer allocator.free(chords);
+        if (chords.len == 2 and segmentCross(chords[0].a, chords[0].b, chords[1].a, chords[1].b) == null) {
+            const cap0 = segmentOpposite(center, radius, chords[0].a, chords[0].b, chordMid(chords[1]));
+            const cap1 = segmentOpposite(center, radius, chords[1].a, chords[1].b, chordMid(chords[0]));
+            const disk = std.math.pi * radius * radius;
+            const band = disk - cap0.area - cap1.area;
+            if (cap0.area > 1e-8 and cap1.area > 1e-8 and band > 1e-8) {
+                const cuts = [2]ChordCut{ cap0, cap1 };
+                for (cuts, 0..) |cut, n| {
+                    const ends = chords[n];
+                    const tri = [_][2]f64{
+                        ends.a,
+                        ends.b,
+                        .{ center[0] + radius * @cos(cut.mid), center[1] + radius * @sin(cut.mid) },
+                    };
+                    const owned = try allocator.dupe([2]f64, &tri);
+                    loops.append(allocator, .{
+                        .coords = owned,
+                        .area = cut.area,
+                        .perimeter = radius * cut.sweep + pointDist(ends.a, ends.b),
+                        .radius = 0,
+                    }) catch |err| {
+                        allocator.free(owned);
+                        return err;
+                    };
+                }
+                const quad = [_][2]f64{ chords[0].a, chords[0].b, chords[1].b, chords[1].a };
+                const owned = try allocator.dupe([2]f64, &quad);
+                loops.append(allocator, .{
+                    .coords = owned,
+                    .area = band,
+                    .perimeter = pointDist(chords[0].a, chords[0].b) + pointDist(chords[1].a, chords[1].b) + radius * (2.0 * std.math.pi - cap0.sweep - cap1.sweep),
+                    .radius = 0,
+                }) catch |err| {
+                    allocator.free(owned);
+                    return err;
+                };
+                continue;
+            }
+        }
+        if (chords.len >= 1) {
+            const ends = chords[0];
+            const a0 = std.math.atan2(ends.a[1] - center[1], ends.a[0] - center[0]);
+            const a1 = std.math.atan2(ends.b[1] - center[1], ends.b[0] - center[0]);
             var sweep = a1 - a0;
             if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
             if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
@@ -1050,24 +1092,24 @@ pub fn extractRegions(
             if (minor_sweep > 1e-8) {
                 const minor = 0.5 * radius * radius * (minor_sweep - @sin(minor_sweep));
                 const major = std.math.pi * radius * radius - minor;
-                const chord_len = pointDist(ends[0], ends[1]);
+                const chord_len = pointDist(ends.a, ends.b);
                 const mids = [2]f64{ a0 + sweep * 0.5, a0 + sweep * 0.5 + std.math.pi };
                 const areas = [2]f64{ minor, major };
                 const perims = [2]f64{
                     radius * minor_sweep + chord_len,
                     radius * (2.0 * std.math.pi - minor_sweep) + chord_len,
                 };
-                for (mids, 0..) |ang, i| {
+                for (mids, 0..) |ang, n| {
                     const tri = [_][2]f64{
-                        ends[0],
-                        ends[1],
+                        ends.a,
+                        ends.b,
                         .{ center[0] + radius * @cos(ang), center[1] + radius * @sin(ang) },
                     };
                     const owned = try allocator.dupe([2]f64, &tri);
                     loops.append(allocator, .{
                         .coords = owned,
-                        .area = areas[i],
-                        .perimeter = perims[i],
+                        .area = areas[n],
+                        .perimeter = perims[n],
                         .radius = 0,
                     }) catch |err| {
                         allocator.free(owned);
@@ -1240,21 +1282,73 @@ fn circleSegmentHits(a: [2]f64, b: [2]f64, center: [2]f64, radius: f64) ?[2][2]f
     };
 }
 
-fn chordEnds(
+const CircleChord = struct {
+    a: [2]f64,
+    b: [2]f64,
+};
+
+const ChordCut = struct {
+    area: f64,
+    mid: f64,
+    sweep: f64,
+};
+
+fn chordMid(chord: CircleChord) [2]f64 {
+    return .{ (chord.a[0] + chord.b[0]) * 0.5, (chord.a[1] + chord.b[1]) * 0.5 };
+}
+
+fn sideOf(a: [2]f64, b: [2]f64, p: [2]f64) f64 {
+    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+}
+
+fn segmentOpposite(
+    center: [2]f64,
+    radius: f64,
+    a: [2]f64,
+    b: [2]f64,
+    witness: [2]f64,
+) ChordCut {
+    const a0 = std.math.atan2(a[1] - center[1], a[0] - center[0]);
+    const a1 = std.math.atan2(b[1] - center[1], b[0] - center[0]);
+    var sweep = a1 - a0;
+    if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
+    if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
+    const other = if (sweep > 0) sweep - 2.0 * std.math.pi else sweep + 2.0 * std.math.pi;
+    const mid_s = a0 + sweep * 0.5;
+    const mid_o = a0 + other * 0.5;
+    const on_short = [2]f64{
+        center[0] + radius * @cos(mid_s),
+        center[1] + radius * @sin(mid_s),
+    };
+    const use_short = sideOf(a, b, on_short) * sideOf(a, b, witness) < 0;
+    const chosen = if (use_short) sweep else other;
+    const mid = if (use_short) mid_s else mid_o;
+    const theta = @abs(chosen);
+    return .{
+        .area = 0.5 * radius * radius * (theta - @sin(theta)),
+        .mid = mid,
+        .sweep = theta,
+    };
+}
+
+fn circleChords(
+    allocator: std.mem.Allocator,
     lines: []const CadSketchLine2D,
     points: []const CadSketchPoint2D,
     center: [2]f64,
     radius: f64,
-) ?[2][2]f64 {
+) ![]CircleChord {
+    var chords: std.ArrayList(CircleChord) = .empty;
+    errdefer chords.deinit(allocator);
     for (lines) |line| {
         if (line.is_construction != 0) continue;
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
         const b = sketchPointXY(points, line.end_point_id) orelse continue;
         const hits = circleSegmentHits(a, b, center, radius) orelse continue;
         if (distPointSeg(center, hits[0], hits[1]) <= 1e-8) continue;
-        return .{ hits[0], hits[1] };
+        try chords.append(allocator, .{ .a = hits[0], .b = hits[1] });
     }
-    return null;
+    return chords.toOwnedSlice(allocator);
 }
 
 fn lessF64(_: void, a: f64, b: f64) bool {
