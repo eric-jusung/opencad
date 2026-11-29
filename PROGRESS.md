@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-loft`, stacked on `kernel/op-sweep-wire`.
+Branch `kernel/op-loft`. PR: https://github.com/eric-jusung/opencad/pull/21 (base `kernel/op-sweep-wire`).
 
 `cad_op_loft_wires` joins closed line sections with a ruled surface. Section i lies at z = i. Two 10 mm squares have volume 100 mm³ and are 1 mm tall. A 10 mm square lofted to a 2 mm square has volume about 41 mm³. The old path was a 2×2×3 box.
 
