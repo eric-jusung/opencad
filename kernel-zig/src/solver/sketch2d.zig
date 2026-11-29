@@ -959,20 +959,17 @@ pub fn extractRegions(
         };
     }
     for (loops.items, 0..) |lp, idx| {
-        var hole: u8 = 0;
+        var depth: u32 = 0;
         for (loops.items, 0..) |other, j| {
             if (j == idx) continue;
-            if (loopInside(lp.coords, other.coords)) {
-                hole = 1;
-                break;
-            }
+            if (loopInside(lp.coords, other.coords)) depth += 1;
         }
         try regions.append(allocator, .{
             .region_id = @intCast(idx + 1),
             .area = lp.area,
             .perimeter = lp.perimeter,
             .loop_count = 1,
-            .is_outer = 1 - hole,
+            .is_outer = if (depth % 2 == 0) 1 else 0,
         });
     }
 

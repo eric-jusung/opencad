@@ -303,6 +303,58 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u8, 0), r[1].is_outer);
         cad.cad_sketch_regions_free(hole_regions);
     }
+
+    var isle_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 3, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 3, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 1, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 1.5, .y = 1.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 10, .x = 2.5, .y = 1.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 2.5, .y = 2.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 12, .x = 1.5, .y = 2.5, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&isle_pts);
+    var isle_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 1, .is_construction = 0 },
+        .{ .id = 5, .start_point_id = 5, .end_point_id = 6, .is_construction = 0 },
+        .{ .id = 6, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 7, .start_point_id = 7, .end_point_id = 8, .is_construction = 0 },
+        .{ .id = 8, .start_point_id = 8, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 9, .start_point_id = 9, .end_point_id = 10, .is_construction = 0 },
+        .{ .id = 10, .start_point_id = 10, .end_point_id = 11, .is_construction = 0 },
+        .{ .id = 11, .start_point_id = 11, .end_point_id = 12, .is_construction = 0 },
+        .{ .id = 12, .start_point_id = 12, .end_point_id = 9, .is_construction = 0 },
+    };
+    var isle_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var isle_count: u32 = 0;
+    const isle_st = cad.cad_sketch_extract_regions(
+        &isle_lines,
+        12,
+        null,
+        0,
+        &isle_regions,
+        &isle_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, isle_st);
+    try testing.expectEqual(@as(u32, 3), isle_count);
+    try testing.expect(isle_regions != null);
+    if (isle_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        try testing.expectApproxEqAbs(@as(f64, 4.0), r[1].area, 1e-4);
+        try testing.expectEqual(@as(u8, 0), r[1].is_outer);
+        try testing.expectApproxEqAbs(@as(f64, 1.0), r[2].area, 1e-4);
+        try testing.expectEqual(@as(u8, 1), r[2].is_outer);
+        cad.cad_sketch_regions_free(isle_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

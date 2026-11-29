@@ -73,9 +73,10 @@
 - [x] `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24.
 - [x] `cad_sketch_extract_regions` emits one region per disjoint chain. A 4 by 6 rectangle and a separate 2 by 2 square report areas 24 and 4.
 - [x] `cad_sketch_extract_regions` marks a loop inside another loop as a hole. A 2 by 2 square from `(1, 1)` to `(3, 3)` has `is_outer` 0, and the rectangle stays area 24.
+- [x] `cad_sketch_extract_regions` keeps an even nesting depth outer. A 1 by 1 square inside the 2 by 2 hole has `is_outer` 1 and area 1.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` treats every contained loop as a hole. A 1 by 1 square from `(1.5, 1.5)` to `(2.5, 2.5)` inside that 2 by 2 hole is also `is_outer` 0. It sits in the hole, so it should be an island: `is_outer` 1, area 1, while the hole stays `is_outer` 0 and the rectangle stays area 24. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` ignores arcs. A full-circle arc of radius 1 whose start and end are the same point, and no lines, reports no region. It should report one outer region of area pi. The center is the bound point named by `center_point_id`. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
