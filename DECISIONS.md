@@ -163,3 +163,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG sketch profile
 
 `cad_dag_evaluate` records a sketch as a square. The side length is `params.extrude.distance`, which shares the feature-params union, so the C ABI header stays unchanged. An extrude whose first parent is that sketch uses the square instead of the fixed 2 mm profile. A 6 mm sketch extruded 10 mm encloses 360 mm³ and spans 6 mm in x and y. A non-positive side returns `InvalidArguments`. An extrude with no sketch parent keeps the 2 mm square.
+
+## 2026-11-30 — DAG revolve of a sketch
+
+`cad_dag_evaluate` revolves a parent sketch when the revolve already names an axis. Profile x is the radius and y is the height, so a 6 mm square becomes a cylinder 6 mm tall inside radius 6. The fixed annulus is 4 mm tall and reaches radius 8. A zero axis still uses the first parent as a datum, not as a sketch. The C ABI header is unchanged.

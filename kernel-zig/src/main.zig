@@ -456,14 +456,24 @@ pub export fn cad_dag_evaluate(
                     node.params.revolve.axis_direction.y,
                     node.params.revolve.axis_direction.z,
                 );
-                if (axis.length() < 1e-8) {
+                const explicit_axis = axis.length() >= 1e-8;
+                if (!explicit_axis) {
                     if (node.parent_count < 1) return .InvalidArguments;
                     const datum = datum_axes.get(node.parent_ids[0]) orelse return .InvalidArguments;
                     origin = datum.origin;
                     axis = datum.normal;
                 }
+                const sketch_side = if (explicit_axis and node.parent_count > 0)
+                    sketch_sides.get(node.parent_ids[0])
+                else
+                    null;
                 const handle = surface_brep.allocBrepId();
-                const profile = [_][2]f64{
+                const profile = if (sketch_side) |side| [_][2]f64{
+                    .{ 0, 0 },
+                    .{ side, 0 },
+                    .{ side, side },
+                    .{ 0, side },
+                } else [_][2]f64{
                     .{ 5, -2 },
                     .{ 8, -2 },
                     .{ 8, 2 },
