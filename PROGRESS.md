@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-largest`, stacked on `kernel/sketch-region-spur`.
+Branch `kernel/sketch-region-largest`. PR: https://github.com/eric-jusung/opencad/pull/82 (base `kernel/sketch-region-spur`).
 
 `cad_sketch_extract_regions` keeps the closed path with the larger area. A shortcut from `(4, 0)` to `(0, 6)` and then back to `(0, 0)`, listed before the right side, closes a triangle of area 12. The 4 by 6 rectangle is the region, area 24.
 
