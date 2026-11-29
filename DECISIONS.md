@@ -271,3 +271,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region points
 
 `cad_sketch_extract_regions` measures the bound point table when one is set. A 4 by 6 rectangle reports area 24. With no table bound, a four-line loop still reports the hardcoded 10 by 10 square, area 100. The C function does not receive points, so they are bound beside the call. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region chain
+
+`cad_sketch_extract_regions` walks each line to the one that starts where it ends. A 4 by 6 rectangle listed as bottom `(0, 0)-(4, 0)`, top `(4, 6)-(0, 6)`, right `(4, 0)-(4, 6)`, left `(0, 6)-(0, 0)` reports area 24. Taking vertices in array order reported area 0. The C ABI header is unchanged.
