@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-datum-axis`, stacked on `kernel/dag-datum`.
+Branch `kernel/dag-datum-axis`. PR: https://github.com/eric-jusung/opencad/pull/34 (base `kernel/dag-datum`).
 
 `cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis. An axis through z = 10 revolves the default profile from z = 8 to z = 12. An axis along +X makes the solid 4 mm along x and 16 mm across. The old path rejected the zero axis and ignored the datum. A missing axis returns invalid arguments.
 
