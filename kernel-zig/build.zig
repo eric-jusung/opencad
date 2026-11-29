@@ -33,6 +33,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_constraint_solver.zig",
         "tests/test_wave16_math_pipeline.zig",
         "tests/test_cdml_repeat.zig",
+        "tests/test_cdml_if.zig",
     };
 
     inline for (test_files) |test_path| {
