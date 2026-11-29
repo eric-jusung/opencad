@@ -311,3 +311,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region guide lines
 
 `cad_sketch_extract_regions` ignores construction lines. A 4 by 6 rectangle whose four lines have `is_construction` 1 reports no region. A rectangle with `is_construction` 0 still reports area 24. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region closed
+
+`cad_sketch_extract_regions` keeps a line chain only when it returns to its start. A 4 by 6 rectangle whose closing line `(0, 6)-(0, 0)` is construction reports no region. The other three lines were measured as a triangle of area 12. A fully closed rectangle still reports area 24. The C ABI header is unchanged.

@@ -912,6 +912,7 @@ pub fn extractRegions(
     var seed: usize = 0;
     while (seed < lines.len) : (seed += 1) {
         if (used[seed]) continue;
+        const origin = lines[seed].start_point_id;
         var coords: std.ArrayList([2]f64) = .empty;
         defer coords.deinit(allocator);
         if (sketchPointXY(points, lines[seed].start_point_id)) |xy| {
@@ -948,7 +949,7 @@ pub fn extractRegions(
             const far = lines[next];
             tip = if (backward) far.start_point_id else far.end_point_id;
         }
-        if (coords.items.len < 3) continue;
+        if (coords.items.len < 3 or tip != origin) continue;
         const owned = try allocator.dupe([2]f64, coords.items);
         loops.append(allocator, .{
             .coords = owned,

@@ -537,6 +537,26 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     try testing.expectEqual(cad.CadStatus.Ok, guide_line_st);
     try testing.expectEqual(@as(u32, 0), guide_line_count);
     cad.cad_sketch_regions_free(guide_line_regions);
+
+    var open_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 1, .is_construction = 1 },
+    };
+    var open_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var open_count: u32 = 0;
+    const open_st = cad.cad_sketch_extract_regions(
+        &open_lines,
+        4,
+        null,
+        0,
+        &open_regions,
+        &open_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, open_st);
+    try testing.expectEqual(@as(u32, 0), open_count);
+    cad.cad_sketch_regions_free(open_regions);
 }
 
 test "Wave 13: 3D Sketch Solver" {
