@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-extrude-sketch-add`, stacked on `kernel/dag-revolve-datum-sketch`.
+Branch `kernel/dag-extrude-sketch-add`. PR: https://github.com/eric-jusung/opencad/pull/41 (base `kernel/dag-revolve-datum-sketch`).
 
 `cad_dag_evaluate` reads a sketch from any extrude parent. `Add` still unions with the first parent. A 6 mm sketch on the second parent, extruded 10 mm onto the 2 mm bar, encloses more than 300 mm³ and spans more than 5 mm in x. The old path kept the 2 mm square.
 
