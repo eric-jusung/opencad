@@ -107,3 +107,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG revolve
 
 `cad_dag_evaluate` revolves the default profile, radius 5 to 8 and height -2 to 2, around the feature axis by `angle_rad`. A full turn about an axis through z = 10 stands from z = 8 to z = 12 and reaches radius 8. A half turn does not close the ring. A zero axis or a non-positive angle returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG boolean
+
+`cad_dag_evaluate` combines the parent feature and the tool feature. Union of a bar from z = 0 to 10 with the same bar centered on the origin spans z = -5 to 10. Cutting the first bar with the second drops its enclosed volume from 40 mm³ to about 26 mm³ and keeps the parent's z range. A missing parent or tool returns `InvalidArguments`. The C ABI header is unchanged.
