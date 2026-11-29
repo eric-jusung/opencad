@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-fillet-edge`, stacked on `kernel/dag-draft-face`.
+Branch `kernel/dag-fillet-edge`. PR: https://github.com/eric-jusung/opencad/pull/49 (base `kernel/dag-draft-face`).
 
 `cad_dag_evaluate` fillets only the vertical edge at the minimum corner when `target_topo_count` is greater than zero. A 0.4 mm fillet moves `(0, -2, 0)` and leaves `(2, 0, 0)`. Filleting every edge moves that opposite corner too.
 
