@@ -3179,6 +3179,155 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(first_chain != second_chain);
         cad.cad_sketch_regions_free(chainlens_regions);
     }
+
+    var eightlens_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 3, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 4, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 3, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 4, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 3, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 3, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 10, .x = 1, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 0, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 12, .x = 1, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 13, .x = 1.5, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 14, .x = 2.5, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 15, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 16, .x = 2.5, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 17, .x = 1.5, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 18, .x = 2, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 19, .x = 0, .y = 2.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 20, .x = 0, .y = 1.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 21, .x = 0, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 22, .x = 4, .y = 1.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 23, .x = 4, .y = 2.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 24, .x = 4, .y = 2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 25, .x = 20, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 26, .x = 21, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 27, .x = 20.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 28, .x = 20.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&eightlens_pts);
+    var eightlens_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 13, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 14, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 5, .end_point_id = 22, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 23, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 5, .start_point_id = 8, .end_point_id = 16, .is_construction = 0 },
+        .{ .id = 6, .start_point_id = 17, .end_point_id = 10, .is_construction = 0 },
+        .{ .id = 7, .start_point_id = 11, .end_point_id = 19, .is_construction = 0 },
+        .{ .id = 8, .start_point_id = 20, .end_point_id = 1, .is_construction = 0 },
+    };
+    var eightlens_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 3,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 6,
+            .start_point_id = 4,
+            .end_point_id = 5,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 9,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 12,
+            .start_point_id = 10,
+            .end_point_id = 11,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 5,
+            .center_point_id = 15,
+            .start_point_id = 13,
+            .end_point_id = 14,
+            .radius = 0.5,
+            .is_construction = 0,
+        },
+        .{
+            .id = 6,
+            .center_point_id = 18,
+            .start_point_id = 16,
+            .end_point_id = 17,
+            .radius = 0.5,
+            .is_construction = 0,
+        },
+        .{
+            .id = 7,
+            .center_point_id = 21,
+            .start_point_id = 19,
+            .end_point_id = 20,
+            .radius = 0.5,
+            .is_construction = 0,
+        },
+        .{
+            .id = 8,
+            .center_point_id = 24,
+            .start_point_id = 22,
+            .end_point_id = 23,
+            .radius = 0.5,
+            .is_construction = 0,
+        },
+        .{
+            .id = 9,
+            .center_point_id = 25,
+            .start_point_id = 27,
+            .end_point_id = 28,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 10,
+            .center_point_id = 26,
+            .start_point_id = 27,
+            .end_point_id = 28,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var eightlens_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var eightlens_count: u32 = 0;
+    const eightlens_st = cad.cad_sketch_extract_regions(
+        &eightlens_lines,
+        8,
+        &eightlens_arcs,
+        10,
+        &eightlens_regions,
+        &eightlens_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, eightlens_st);
+    try testing.expectEqual(@as(u32, 2), eightlens_count);
+    try testing.expect(eightlens_regions != null);
+    if (eightlens_regions) |r| {
+        const chain_area = 12.0 + std.math.pi + std.math.pi / 2.0;
+        const lens_area = 2.0 * std.math.pi / 3.0 - @sqrt(3.0) / 2.0;
+        const first_chain = @abs(r[0].area - chain_area) < 1e-8;
+        const first_lens = @abs(r[0].area - lens_area) < 1e-8;
+        const second_chain = @abs(r[1].area - chain_area) < 1e-8;
+        const second_lens = @abs(r[1].area - lens_area) < 1e-8;
+        try testing.expect(first_chain or first_lens);
+        try testing.expect(second_chain or second_lens);
+        try testing.expect(first_chain != second_chain);
+        cad.cad_sketch_regions_free(eightlens_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
