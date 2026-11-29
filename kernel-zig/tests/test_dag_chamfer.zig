@@ -108,3 +108,23 @@ test "dag chamfer bevels only the vertical edge at the min corner" {
     try testing.expect(nearest(handle, 2, 0, 0) < 0.02);
     try testing.expect(nearest(handle, 0.2, -1.8, 5) < 0.02);
 }
+
+test "dag chamfer follows the first target edge id" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // A non-zero id bevels (2, 0). The min corner stays, and the bevel
+    // midpoint is (1.8, -0.2, 5). A zero id still bevels (0, -2).
+    var edge = chamferNode(2, 1, 0.4);
+    edge.target_topo_count = 1;
+    edge.target_topo_ids[0] = .{ .raw = 1 };
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        edge,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(nearest(handle, 0, -2, 0) < 0.02);
+    try testing.expect(nearest(handle, 1.8, -0.2, 5) < 0.02);
+}

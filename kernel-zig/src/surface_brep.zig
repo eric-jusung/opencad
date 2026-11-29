@@ -4810,7 +4810,7 @@ pub fn solid_fillet_convex(src_h: u64, radius: f64, one_edge: bool) FilletSolidE
     return handle;
 }
 
-fn solid_chamfer_min_edge(src_h: u64, distance: f64) FilletSolidError!u64 {
+fn solid_chamfer_min_edge(src_h: u64, distance: f64, max_corner: bool) FilletSolidError!u64 {
     if (!(distance > 0) or !std.math.isFinite(distance)) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
     if (src.vertices.items.len < 4) return error.RadiusTooLarge;
@@ -4835,43 +4835,64 @@ fn solid_chamfer_min_edge(src_h: u64, distance: f64) FilletSolidError!u64 {
     var mesh = BRepSolid.init(alloc, solid_id);
     errdefer mesh.deinit();
 
-    const tx = x0 + distance;
-    const ty = y0 + distance;
-    const a0 = Vec3d.init(x0, ty, z0);
-    const b0 = Vec3d.init(tx, y0, z0);
-    const a1 = Vec3d.init(x0, ty, z1);
-    const b1 = Vec3d.init(tx, y0, z1);
-    const mid = Vec3d.init((x0 + tx) / 2.0, (y0 + ty) / 2.0, (z0 + z1) / 2.0);
-    const bevel_n = Vec3d.init(-1, -1, 0).normalize();
     const neg_x = Vec3d.init(-1, 0, 0);
     const pos_x = Vec3d.init(1, 0, 0);
     const neg_y = Vec3d.init(0, -1, 0);
     const pos_y = Vec3d.init(0, 1, 0);
     const neg_z = Vec3d.init(0, 0, -1);
     const pos_z = Vec3d.init(0, 0, 1);
+    const a0 = if (max_corner) Vec3d.init(x1, y1 - distance, z0) else Vec3d.init(x0, y0 + distance, z0);
+    const b0 = if (max_corner) Vec3d.init(x1 - distance, y1, z0) else Vec3d.init(x0 + distance, y0, z0);
+    const a1 = if (max_corner) Vec3d.init(x1, y1 - distance, z1) else Vec3d.init(x0, y0 + distance, z1);
+    const b1 = if (max_corner) Vec3d.init(x1 - distance, y1, z1) else Vec3d.init(x0 + distance, y0, z1);
+    const mid = Vec3d.init((a0.x + b0.x) / 2.0, (a0.y + b0.y) / 2.0, (z0 + z1) / 2.0);
+    const bevel_n = if (max_corner) Vec3d.init(1, 1, 0).normalize() else Vec3d.init(-1, -1, 0).normalize();
 
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), a0, a1, neg_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), a1, Vec3d.init(x0, y1, z1), neg_x);
-    try pushOutwardTri(&mesh, alloc, b0, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
-    try pushOutwardTri(&mesh, alloc, b0, Vec3d.init(x1, y0, z1), b1, neg_y);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x1, y0, z1), pos_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_y);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x0, y1, z1), pos_y);
+    if (max_corner) {
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x0, y1, z0), Vec3d.init(x0, y1, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x0, y1, z1), Vec3d.init(x0, y0, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x1, y0, z1), Vec3d.init(x0, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), a0, a1, pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), a1, Vec3d.init(x1, y0, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), b0, b1, pos_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), b1, Vec3d.init(x0, y1, z1), pos_y);
+    } else {
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), a0, a1, neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), a1, Vec3d.init(x0, y1, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, b0, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, b0, Vec3d.init(x1, y0, z1), b1, neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x1, y0, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x0, y1, z1), pos_y);
+    }
 
     try pushOutwardTri(&mesh, alloc, a0, b0, mid, bevel_n);
     try pushOutwardTri(&mesh, alloc, b0, b1, mid, bevel_n);
     try pushOutwardTri(&mesh, alloc, b1, a1, mid, bevel_n);
     try pushOutwardTri(&mesh, alloc, a1, a0, mid, bevel_n);
 
-    const cap0 = [_]Vec3d{
+    const cap0 = if (max_corner) [_]Vec3d{
+        Vec3d.init(x0, y0, z0),
+        Vec3d.init(x1, y0, z0),
+        a0,
+        b0,
+        Vec3d.init(x0, y1, z0),
+    } else [_]Vec3d{
         Vec3d.init(x0, y1, z0),
         a0,
         b0,
         Vec3d.init(x1, y0, z0),
         Vec3d.init(x1, y1, z0),
     };
-    const cap1 = [_]Vec3d{
+    const cap1 = if (max_corner) [_]Vec3d{
+        Vec3d.init(x0, y0, z1),
+        Vec3d.init(x1, y0, z1),
+        a1,
+        b1,
+        Vec3d.init(x0, y1, z1),
+    } else [_]Vec3d{
         Vec3d.init(x0, y1, z1),
         a1,
         b1,
@@ -4891,8 +4912,8 @@ fn solid_chamfer_min_edge(src_h: u64, distance: f64) FilletSolidError!u64 {
 
 /// Bevel every convex edge of a convex solid by `distance`, measured along each face.
 /// The new face is flat. A distance that consumes a face fails.
-pub fn solid_chamfer_convex(src_h: u64, distance: f64, one_edge: bool) FilletSolidError!u64 {
-    if (one_edge) return solid_chamfer_min_edge(src_h, distance);
+pub fn solid_chamfer_convex(src_h: u64, distance: f64, one_edge: bool, max_corner: bool) FilletSolidError!u64 {
+    if (one_edge) return solid_chamfer_min_edge(src_h, distance, max_corner);
     if (!(distance > 0) or !std.math.isFinite(distance)) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
     if (src.indices.items.len < 12 or src.vertices.items.len < 4) return error.RadiusTooLarge;
