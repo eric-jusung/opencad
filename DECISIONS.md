@@ -183,3 +183,7 @@ A datum plane of type Angle rotates its normal by `angle_rad` toward world +X. A
 ## 2026-11-30 — DAG midplane datum
 
 A datum plane of type Midplane passes through the parent solid's bounding-box center. The 40 mm³ bar runs z = 0..10, so a +Z midplane sits at z = 5. A 0.1 rad draft with pull +Z pulls the bottom in to about x = 1.5 and the top out to about x = 2.5. An origin left at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3. A missing parent returns `InvalidArguments`. Offset and Angle datums are unchanged. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG tangent datum
+
+A datum plane of type Tangent sits on the parent bounding box's far corner along the normal. The 40 mm³ bar runs z = 0..10, so a +Z tangent sits at z = 10. A 0.1 rad draft with pull +Z leaves the top near x = 2 and pulls the bottom in to about x = 1. An origin left at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3. A missing parent returns `InvalidArguments`. Midplane, Offset, and Angle datums are unchanged. The C ABI header is unchanged.
