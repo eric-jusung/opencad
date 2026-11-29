@@ -403,3 +403,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region flank chords
 
 `cad_sketch_extract_regions` keeps a chord that crosses a diameter when a chord sits on each side. A diameter on `y = 0`, chords on `y = 0.5` and `y = -0.5`, and a chord on `x = 0.5` report eight faces: two of area pi/12 + 1/4 - sqrt(3)/4, two of area pi/4 - 1/4, two of area pi/12 - 1/4 + sqrt(3)/8, and two of area pi/12 + 1/4 + sqrt(3)/8. The crossing chord was dropped, so only the four faces beside the diameter remained. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region arc segment
+
+`cad_sketch_extract_regions` keeps a partial arc closed by its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus that chord reports one face of area pi/4 - 1/2. The arc was skipped, so the chord alone reported no region. The C ABI header is unchanged.
