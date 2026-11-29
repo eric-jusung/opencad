@@ -383,3 +383,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region stacked chords
 
 `cad_sketch_extract_regions` cuts a semicircle that holds more than one chord. A diameter on `y = 0` plus chords on `y = 0.5` and `y = sqrt(3)/2` reports faces of area pi/2, pi/6 + sqrt(3)/4, pi/6, and pi/6 - sqrt(3)/4. Two chords on one side left that half at area pi/2. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region crossing chord
+
+`cad_sketch_extract_regions` keeps a chord that crosses a diameter. A diameter on `y = 0` and a chord on `x = 0.5` report two faces of area pi/6 - sqrt(3)/8 and two faces of area pi/3 + sqrt(3)/8. The crossing was dropped, so the halves stayed area pi/2. The C ABI header is unchanged.

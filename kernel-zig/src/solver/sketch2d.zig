@@ -1124,6 +1124,54 @@ pub fn extractRegions(
                             };
                         }
                         cut_by_chord = true;
+                    } else if (oneCrossing(alone, dia0, dia1)) |hit| {
+                        var marks = [4]f64{
+                            angles[0],
+                            angles[1],
+                            std.math.atan2(hit.chord.a[1] - center[1], hit.chord.a[0] - center[0]),
+                            std.math.atan2(hit.chord.b[1] - center[1], hit.chord.b[0] - center[0]),
+                        };
+                        std.mem.sort(f64, &marks, {}, lessF64);
+                        var narrow = true;
+                        var gap: usize = 0;
+                        while (gap < 4) : (gap += 1) {
+                            var sweep = marks[(gap + 1) % 4] - marks[gap];
+                            if (gap == 3) sweep += 2.0 * std.math.pi;
+                            if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) narrow = false;
+                        }
+                        if (narrow) {
+                            gap = 0;
+                            while (gap < 4) : (gap += 1) {
+                                const a0m = marks[gap];
+                                var sweep = marks[(gap + 1) % 4] - a0m;
+                                if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
+                                const p0 = [2]f64{ center[0] + radius * @cos(a0m), center[1] + radius * @sin(a0m) };
+                                const p1 = [2]f64{ center[0] + radius * @cos(a0m + sweep), center[1] + radius * @sin(a0m + sweep) };
+                                const wedge = 0.5 * radius * radius * (sweep - @sin(sweep));
+                                const ex = p0[0] - hit.at[0];
+                                const ey = p0[1] - hit.at[1];
+                                const fx = p1[0] - hit.at[0];
+                                const fy = p1[1] - hit.at[1];
+                                const piece = wedge + 0.5 * @abs(ex * fy - ey * fx);
+                                const mid = a0m + sweep * 0.5;
+                                const tri_pts = [_][2]f64{
+                                    p0,
+                                    p1,
+                                    .{ center[0] + radius * @cos(mid), center[1] + radius * @sin(mid) },
+                                };
+                                const owned = try allocator.dupe([2]f64, &tri_pts);
+                                loops.append(allocator, .{
+                                    .coords = owned,
+                                    .area = piece,
+                                    .perimeter = radius * sweep + pointDist(p0, hit.at) + pointDist(p1, hit.at),
+                                    .radius = 0,
+                                }) catch |err| {
+                                    allocator.free(owned);
+                                    return err;
+                                };
+                            }
+                            cut_by_chord = true;
+                        }
                     }
                 }
             }
@@ -1471,6 +1519,24 @@ fn fartherChord(ctx: ChordOrder, a: usize, b: usize) bool {
     const da = pointDist(chordMid(ctx.chords[a]), ctx.center);
     const db = pointDist(chordMid(ctx.chords[b]), ctx.center);
     return da > db;
+}
+
+const CrossHit = struct {
+    chord: CircleChord,
+    at: [2]f64,
+};
+
+fn oneCrossing(chords: []const CircleChord, dia0: [2]f64, dia1: [2]f64) ?CrossHit {
+    var found: ?CrossHit = null;
+    var count: usize = 0;
+    for (chords) |chord| {
+        if (segmentCross(dia0, dia1, chord.a, chord.b)) |pt| {
+            count += 1;
+            found = .{ .chord = chord, .at = pt };
+        }
+    }
+    if (count == 1) return found;
+    return null;
 }
 
 fn chordsInSector(

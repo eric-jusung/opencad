@@ -1217,6 +1217,56 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         for (seen) |flag| try testing.expect(flag);
         cad.cad_sketch_regions_free(stack_regions);
     }
+
+    var xchord_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0.5, .y = -2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0.5, .y = 2, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&xchord_pts);
+    var xchord_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+    };
+    var xchord_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var xchord_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var xchord_count: u32 = 0;
+    const xchord_st = cad.cad_sketch_extract_regions(
+        &xchord_lines,
+        2,
+        &xchord_arcs,
+        1,
+        &xchord_regions,
+        &xchord_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, xchord_st);
+    try testing.expectEqual(@as(u32, 4), xchord_count);
+    try testing.expect(xchord_regions != null);
+    if (xchord_regions) |r| {
+        const small = std.math.pi / 6.0 - @sqrt(3.0) / 8.0;
+        const large = std.math.pi / 3.0 + @sqrt(3.0) / 8.0;
+        var smalls: usize = 0;
+        var larges: usize = 0;
+        var face: usize = 0;
+        while (face < 4) : (face += 1) {
+            if (@abs(r[face].area - small) < 1e-8) smalls += 1;
+            if (@abs(r[face].area - large) < 1e-8) larges += 1;
+        }
+        try testing.expectEqual(@as(usize, 2), smalls);
+        try testing.expectEqual(@as(usize, 2), larges);
+        cad.cad_sketch_regions_free(xchord_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
