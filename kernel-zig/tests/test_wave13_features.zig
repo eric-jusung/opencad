@@ -427,6 +427,81 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u8, 0), r[1].is_outer);
         cad.cad_sketch_regions_free(nested_regions);
     }
+
+    var fit_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 3, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&fit_pts);
+    var fit_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 1, .is_construction = 0 },
+    };
+    var spill = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 5,
+            .start_point_id = 5,
+            .end_point_id = 5,
+            .radius = 10,
+            .is_construction = 0,
+        },
+    };
+    var spill_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var spill_count: u32 = 0;
+    const spill_st = cad.cad_sketch_extract_regions(
+        &fit_lines,
+        4,
+        &spill,
+        1,
+        &spill_regions,
+        &spill_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, spill_st);
+    try testing.expectEqual(@as(u32, 2), spill_count);
+    try testing.expect(spill_regions != null);
+    if (spill_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectEqual(@as(u8, 0), r[0].is_outer);
+        try testing.expectEqual(@as(u8, 1), r[1].is_outer);
+        cad.cad_sketch_regions_free(spill_regions);
+    }
+
+    var pocket = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 5,
+            .start_point_id = 5,
+            .end_point_id = 5,
+            .radius = 0.5,
+            .is_construction = 0,
+        },
+    };
+    var pocket_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var pocket_count: u32 = 0;
+    const pocket_st = cad.cad_sketch_extract_regions(
+        &fit_lines,
+        4,
+        &pocket,
+        1,
+        &pocket_regions,
+        &pocket_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, pocket_st);
+    try testing.expectEqual(@as(u32, 2), pocket_count);
+    try testing.expect(pocket_regions != null);
+    if (pocket_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        try testing.expectApproxEqAbs(0.25 * std.math.pi, r[1].area, 1e-9);
+        try testing.expectEqual(@as(u8, 0), r[1].is_outer);
+        cad.cad_sketch_regions_free(pocket_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

@@ -1026,7 +1026,34 @@ fn loopContains(outer_coords: []const [2]f64, outer_radius: f64, inner_coords: [
         }
         return true;
     }
+    if (inner_radius > 0) {
+        if (inner_coords.len == 0 or outer_coords.len < 3) return false;
+        if (!loopInside(inner_coords, outer_coords)) return false;
+        const center = inner_coords[0];
+        var edge: usize = 0;
+        while (edge < outer_coords.len) : (edge += 1) {
+            const a = outer_coords[edge];
+            const b = outer_coords[(edge + 1) % outer_coords.len];
+            if (!(distPointSeg(center, a, b) > inner_radius)) return false;
+        }
+        return true;
+    }
     return loopInside(inner_coords, outer_coords);
+}
+
+fn distPointSeg(p: [2]f64, a: [2]f64, b: [2]f64) f64 {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const ab2 = abx * abx + aby * aby;
+    var t: f64 = 0;
+    if (ab2 > 1e-18) {
+        t = ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby) / ab2;
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+    }
+    const qx = a[0] + abx * t;
+    const qy = a[1] + aby * t;
+    return pointDist(p, .{ qx, qy });
 }
 
 fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
