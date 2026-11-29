@@ -12,7 +12,7 @@ Source of truth for product direction is the upstream README plus `docs/referenc
 
 1. CDML `<svg>` and `<dxf>` write a section drawing of the document solid through `kernel-zig/src/cam_hlr`.
 2. Section views slice the supplied plane. Plain views project the solid silhouette. Auxiliary views follow the supplied direction. Detail views keep the circle and scale it.
-3. `cad_op_thread` subtracts a helical groove when the thread is modeled. `cad_op_hole_wizard` subtracts a cylinder. `cad_op_split_body` cuts the solid into the two half-spaces of a plane.
+3. `cad_op_thread` subtracts a helical groove when the thread is modeled. `cad_op_hole_wizard` subtracts a cylinder. `cad_op_split_body` cuts the solid into the two half-spaces of a plane. `cad_sketch_pattern_2d` repeats a 2D wire on a grid or about a center.
 
 ## Later
 

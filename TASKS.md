@@ -16,9 +16,10 @@
 - [x] `cad_hlr_detail_view` keeps curves that meet the circle and scales them about its center.
 - [x] `cad_op_hole_wizard` cuts a cylinder. A counterbore and a countersink remove more than the plain hole.
 - [x] `cad_op_split_body` cuts a solid on a plane. A midplane split of the 1000 mm³ box yields two 500 mm³ halves.
+- [x] `cad_sketch_pattern_2d` repeats a wire on a grid and around a center. The stub returned no wires.
 
 ## Next
-- [ ] `cad_sketch_pattern_2d` repeats a 2D wire. It currently returns zero wires.
+- [ ] `cad_sketch_offset_wire` writes an offset of the input wire. It currently leaves the output untouched.
 
 ## Not in scope
 

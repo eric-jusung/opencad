@@ -242,6 +242,144 @@ pub fn pattern2D(
     return list.toOwnedSlice(allocator);
 }
 
+const PatternInstance = struct {
+    dx: f64,
+    dy: f64,
+    angle: f64,
+    cx: f64,
+    cy: f64,
+};
+
+fn patternPoint(x: f64, y: f64, inst: PatternInstance) [2]f64 {
+    const c = @cos(inst.angle);
+    const s = @sin(inst.angle);
+    const px = x - inst.cx;
+    const py = y - inst.cy;
+    return .{
+        inst.cx + px * c - py * s + inst.dx,
+        inst.cy + px * s + py * c + inst.dy,
+    };
+}
+
+/// Repeat a wire. Linear copies form a count_x by count_y grid. Circular copies
+/// rotate about the center by total_angle/count, so a full turn does not stack
+/// the last copy on the first.
+pub fn patternWire2D(
+    allocator: std.mem.Allocator,
+    base: c_abi.CadWire2D,
+    pattern_type: u32,
+    count_x: u32,
+    spacing_x: f64,
+    count_y: u32,
+    spacing_y: f64,
+    center_x: f64,
+    center_y: f64,
+    total_angle: f64,
+) ![]c_abi.CadWire2D {
+    var instances: std.ArrayList(PatternInstance) = .empty;
+    defer instances.deinit(allocator);
+
+    if (pattern_type == 0) {
+        var iy: u32 = 0;
+        while (iy < count_y) : (iy += 1) {
+            var ix: u32 = 0;
+            while (ix < count_x) : (ix += 1) {
+                try instances.append(allocator, .{
+                    .dx = @as(f64, @floatFromInt(ix)) * spacing_x,
+                    .dy = @as(f64, @floatFromInt(iy)) * spacing_y,
+                    .angle = 0,
+                    .cx = 0,
+                    .cy = 0,
+                });
+            }
+        }
+    } else {
+        const count = count_x;
+        const step = if (count > 1) total_angle / @as(f64, @floatFromInt(count)) else 0.0;
+        var i: u32 = 0;
+        while (i < count) : (i += 1) {
+            try instances.append(allocator, .{
+                .dx = 0,
+                .dy = 0,
+                .angle = @as(f64, @floatFromInt(i)) * step,
+                .cx = center_x,
+                .cy = center_y,
+            });
+        }
+    }
+
+    var wires = try allocator.alloc(c_abi.CadWire2D, instances.items.len);
+    var built: usize = 0;
+    errdefer {
+        patternWireFree(allocator, wires[0..built]);
+        allocator.free(wires);
+    }
+
+    for (instances.items) |inst| {
+        var segs: ?[*]c_abi.CadWireSegment2D = null;
+        if (base.segment_count > 0) {
+            const copy = try allocator.alloc(c_abi.CadWireSegment2D, base.segment_count);
+            var seg_built: usize = 0;
+            errdefer {
+                freeSegmentControls(allocator, copy[0..seg_built]);
+                allocator.free(copy);
+            }
+            const src = base.segments.?[0..base.segment_count];
+            for (src, 0..) |seg, si| {
+                var next = seg;
+                next.start = patternPoint(seg.start[0], seg.start[1], inst);
+                next.end = patternPoint(seg.end[0], seg.end[1], inst);
+                next.center = patternPoint(seg.center[0], seg.center[1], inst);
+                next.start_angle_rad = seg.start_angle_rad + inst.angle;
+                next.end_angle_rad = seg.end_angle_rad + inst.angle;
+                next.control_points_xy = null;
+                if (seg.control_point_count > 0 and seg.control_points_xy != null) {
+                    const n = seg.control_point_count * 2;
+                    const pts = try allocator.alloc(f64, n);
+                    const raw = seg.control_points_xy.?[0..n];
+                    var k: usize = 0;
+                    while (k < n) : (k += 2) {
+                        const moved = patternPoint(raw[k], raw[k + 1], inst);
+                        pts[k] = moved[0];
+                        pts[k + 1] = moved[1];
+                    }
+                    next.control_points_xy = pts.ptr;
+                }
+                copy[si] = next;
+                seg_built += 1;
+            }
+            segs = copy.ptr;
+        }
+        wires[built] = .{
+            .segments = segs,
+            .segment_count = base.segment_count,
+            .is_closed = base.is_closed,
+        };
+        built += 1;
+    }
+    return wires;
+}
+
+fn freeSegmentControls(allocator: std.mem.Allocator, segs: []const c_abi.CadWireSegment2D) void {
+    for (segs) |seg| {
+        if (seg.control_points_xy) |pts| {
+            if (seg.control_point_count > 0) allocator.free(@constCast(pts[0 .. seg.control_point_count * 2]));
+        }
+    }
+}
+
+pub fn patternWireFree(allocator: std.mem.Allocator, wires: []c_abi.CadWire2D) void {
+    for (wires) |wire| {
+        if (wire.segments) |segs| {
+            if (wire.segment_count > 0) {
+                const slice = segs[0..wire.segment_count];
+                freeSegmentControls(allocator, slice);
+                allocator.free(@constCast(slice));
+            }
+        }
+    }
+}
+
 /// Wave 13: 2D Planar Polygon Booleans (Union, Subtract, Intersect)
 pub fn boolean2D(
     allocator: std.mem.Allocator,
