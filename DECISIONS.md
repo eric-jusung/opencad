@@ -327,3 +327,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region corner meet
 
 `cad_sketch_extract_regions` joins the next line when its end occupies the current tip's place. A 4 by 6 rectangle whose bottom ends at point id 2 at `(4, 0)`, while the right side starts at point id 6 at `(4, 0)`, reports area 24. Matching ids only stopped the chain at that corner. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region spur
+
+`cad_sketch_extract_regions` keeps a closed chain when an earlier line from the same corner does not close. A spur from `(4, 0)` to `(5, 0)` listed before the right side of a 4 by 6 rectangle no longer takes that corner. The rectangle reports area 24. The first leaving line was followed, so the rectangle disappeared. The C ABI header is unchanged.
