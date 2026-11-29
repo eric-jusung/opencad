@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-bool-mode`, stacked on `kernel/dag-empty`.
+Branch `kernel/dag-bool-mode`. PR: https://github.com/eric-jusung/opencad/pull/36 (base `kernel/dag-empty`).
 
 `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions the new solid with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. An added bar along +X keeps the parent's 10 mm height. The old path kept only the new bar, which is 2 mm tall.
 
