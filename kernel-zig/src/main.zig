@@ -1476,18 +1476,40 @@ pub export fn cad_sketch_pattern_2d(
     out_wires: ?*?[*]c_abi.CadWire2D,
     out_wire_count: ?*u32,
 ) CadStatus {
-    _ = base_wire;
-    _ = pattern_type;
-    _ = count_x;
-    _ = spacing_x;
-    _ = count_y;
-    _ = spacing_y;
-    _ = center_x;
-    _ = center_y;
-    _ = total_angle_rad;
-    if (out_wires == null or out_wire_count == null) return .InvalidArguments;
-    if (out_wire_count) |owc| owc.* = 0;
+    const base = base_wire orelse return .InvalidArguments;
+    const outs = out_wires orelse return .InvalidArguments;
+    const ocount = out_wire_count orelse return .InvalidArguments;
+    if (pattern_type > 1) return .InvalidArguments;
+    if (base.segment_count > 0 and base.segments == null) return .InvalidArguments;
+    if (count_x == 0 or (pattern_type == 0 and count_y == 0)) return .InvalidArguments;
+    const copies: usize = if (pattern_type == 0)
+        @as(usize, count_x) * @as(usize, count_y)
+    else
+        count_x;
+    if (copies > 64) return .InvalidArguments;
+    ensureInit() catch return .OutOfMemory;
+    const wires = sketch2d.patternWire2D(
+        memory.getAllocator(),
+        base.*,
+        pattern_type,
+        count_x,
+        spacing_x,
+        count_y,
+        spacing_y,
+        center_x,
+        center_y,
+        total_angle_rad,
+    ) catch return .OutOfMemory;
+    outs.* = wires.ptr;
+    ocount.* = @intCast(wires.len);
     return .Ok;
+}
+
+pub fn cad_sketch_pattern_free(wires: ?[*]c_abi.CadWire2D, count: u32) void {
+    if (wires == null or count == 0) return;
+    const slice = wires.?[0..count];
+    sketch2d.patternWireFree(memory.getAllocator(), slice);
+    memory.getAllocator().free(slice);
 }
 
 pub export fn cad_sketch_boolean_2d(
