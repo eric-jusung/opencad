@@ -1049,6 +1049,60 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(usize, 1), bands);
         cad.cad_sketch_regions_free(pair_regions);
     }
+
+    var mixed_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&mixed_pts);
+    var mixed_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+    };
+    var mixed_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var mixed_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var mixed_count: u32 = 0;
+    const mixed_st = cad.cad_sketch_extract_regions(
+        &mixed_lines,
+        2,
+        &mixed_arcs,
+        1,
+        &mixed_regions,
+        &mixed_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, mixed_st);
+    try testing.expectEqual(@as(u32, 3), mixed_count);
+    try testing.expect(mixed_regions != null);
+    if (mixed_regions) |r| {
+        const half = std.math.pi * 0.5;
+        const cap = std.math.pi / 3.0 - @sqrt(3.0) / 4.0;
+        const band = std.math.pi / 6.0 + @sqrt(3.0) / 4.0;
+        var halves: usize = 0;
+        var caps: usize = 0;
+        var bands: usize = 0;
+        var face: usize = 0;
+        while (face < 3) : (face += 1) {
+            if (@abs(r[face].area - half) < 1e-8) halves += 1;
+            if (@abs(r[face].area - cap) < 1e-8) caps += 1;
+            if (@abs(r[face].area - band) < 1e-8) bands += 1;
+        }
+        try testing.expectEqual(@as(usize, 1), halves);
+        try testing.expectEqual(@as(usize, 1), caps);
+        try testing.expectEqual(@as(usize, 1), bands);
+        cad.cad_sketch_regions_free(mixed_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
