@@ -72,6 +72,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_dag_sketch.zig",
         "tests/test_dag_datum_angle.zig",
         "tests/test_dag_datum_midplane.zig",
+        "tests/test_dag_datum_tangent.zig",
         "tests/test_dag_revolve_sketch.zig",
     };
 

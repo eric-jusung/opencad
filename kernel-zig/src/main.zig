@@ -684,7 +684,7 @@ pub export fn cad_dag_evaluate(
                     node.params.datum_plane.origin.y,
                     node.params.datum_plane.origin.z,
                 );
-                if (node.params.datum_plane.type == .Midplane) {
+                if (node.params.datum_plane.type == .Midplane or node.params.datum_plane.type == .Tangent) {
                     if (node.parent_count < 1) return .InvalidArguments;
                     const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
                     const mesh = tess_export.getSolidMesh(parent_h) orelse return .InvalidArguments;
@@ -703,7 +703,15 @@ pub export fn cad_dag_evaluate(
                         hi_y = @max(hi_y, p.y);
                         hi_z = @max(hi_z, p.z);
                     }
-                    origin = surface_brep.Vec3d.init((lo_x + hi_x) * 0.5, (lo_y + hi_y) * 0.5, (lo_z + hi_z) * 0.5);
+                    if (node.params.datum_plane.type == .Midplane) {
+                        origin = surface_brep.Vec3d.init((lo_x + hi_x) * 0.5, (lo_y + hi_y) * 0.5, (lo_z + hi_z) * 0.5);
+                    } else {
+                        origin = surface_brep.Vec3d.init(
+                            if (normal.x >= 0) hi_x else lo_x,
+                            if (normal.y >= 0) hi_y else lo_y,
+                            if (normal.z >= 0) hi_z else lo_z,
+                        );
+                    }
                 }
                 origin = origin.add(normal.scale(offset));
                 datum_planes.put(node.feature_id, .{ .origin = origin, .normal = normal }) catch return .OutOfMemory;
