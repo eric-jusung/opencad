@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-boolean`, stacked on `kernel/sketch-trim`.
+Branch `kernel/sketch-boolean`. PR: https://github.com/eric-jusung/opencad/pull/17 (base `kernel/sketch-trim`).
 
 `cad_sketch_boolean_2d` combines two closed wires. The overlap of the squares [0, 10]² and [5, 15]² stays inside [5, 10]². The union spans both squares, out to 15. The difference keeps the (10, 5) notch and drops the part that belongs only to the second square. The stub left the output empty.
 
