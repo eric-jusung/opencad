@@ -152,6 +152,11 @@ pub fn fillet2D(
     return added;
 }
 
+pub const ChamferEdit = struct {
+    added_points: u32,
+    added_lines: u32,
+};
+
 /// Wave 13: 2D Corner Chamfer modifier
 pub fn chamfer2D(
     points: []CadSketchPoint2D,
@@ -159,10 +164,11 @@ pub fn chamfer2D(
     line1_id: u32,
     line2_id: u32,
     distance: f64,
-) !bool {
+) !ChamferEdit {
+    const live_lines = if (lines.len > 0) lines[0 .. lines.len - 1] else lines;
     var l1: ?*CadSketchLine2D = null;
     var l2: ?*CadSketchLine2D = null;
-    for (lines) |*l| {
+    for (live_lines) |*l| {
         if (l.id == line1_id) l1 = l;
         if (l.id == line2_id) l2 = l;
     }
@@ -205,7 +211,15 @@ pub fn chamfer2D(
             .is_construction = 0,
         };
         line2.start_point_id = next_id;
-        return true;
+        var next_line: u32 = 1;
+        for (live_lines) |l| next_line = @max(next_line, l.id + 1);
+        lines[lines.len - 1] = .{
+            .id = next_line,
+            .start_point_id = p1_end.?.id,
+            .end_point_id = next_id,
+            .is_construction = 0,
+        };
+        return .{ .added_points = 1, .added_lines = 1 };
     }
 
     const v1 = Vec2.init(p1_end.?.x, p1_end.?.y);
@@ -216,7 +230,7 @@ pub fn chamfer2D(
     p1_end.?.y += dir.y * distance;
     p2_start.?.x -= dir.x * distance;
     p2_start.?.y -= dir.y * distance;
-    return false;
+    return .{ .added_points = 0, .added_lines = 0 };
 }
 
 /// Wave 13: Offset closed or open 2D wire

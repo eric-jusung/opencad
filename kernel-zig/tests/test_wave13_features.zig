@@ -9,6 +9,24 @@ fn nearPoint(points: []const cad.c_abi.CadSketchPoint2D, x: f64, y: f64) bool {
     return false;
 }
 
+fn lineJoins(
+    lines: []const cad.c_abi.CadSketchLine2D,
+    points: []const cad.c_abi.CadSketchPoint2D,
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+) bool {
+    const a = pointIdAt(points, x0, y0);
+    const b = pointIdAt(points, x1, y1);
+    if (a == 0 or b == 0) return false;
+    for (lines) |l| {
+        if (l.start_point_id == a and l.end_point_id == b) return true;
+        if (l.start_point_id == b and l.end_point_id == a) return true;
+    }
+    return false;
+}
+
 fn pointIdAt(points: []const cad.c_abi.CadSketchPoint2D, x: f64, y: f64) u32 {
     for (points) |p| {
         if (@abs(p.x - x) < 1e-4 and @abs(p.y - y) < 1e-4) return p.id;
@@ -61,6 +79,7 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     var chamfer_lines = [_]cad.c_abi.CadSketchLine2D{
         .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
         .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 0, .start_point_id = 0, .end_point_id = 0, .is_construction = 0 },
     };
     var line_count: u32 = 2;
     const c_st = cad.cad_sketch_chamfer_2d(
@@ -84,6 +103,7 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     var ch_lines = [_]cad.c_abi.CadSketchLine2D{
         .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
         .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 0, .start_point_id = 0, .end_point_id = 0, .is_construction = 0 },
     };
     var ch_line_count: u32 = 2;
     const corner_st = cad.cad_sketch_chamfer_2d(
@@ -99,6 +119,8 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     try testing.expectEqual(@as(u32, 4), ch_count);
     try testing.expect(nearPoint(&ch_pts, 0, 3));
     try testing.expect(nearPoint(&ch_pts, 3, 0));
+    try testing.expectEqual(@as(u32, 3), ch_line_count);
+    try testing.expect(lineJoins(&ch_lines, &ch_pts, 0, 3, 3, 0));
 
     // Test 2D Region Extraction (Shoelace formula)
     var box_lines = [_]cad.c_abi.CadSketchLine2D{

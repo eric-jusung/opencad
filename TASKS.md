@@ -67,9 +67,10 @@
 - [x] `cad_sketch_fillet_2d` keeps both tangents of a shared corner. A radius-2 fillet leaves points at `(0, 2)` and `(2, 0)`.
 - [x] `cad_sketch_fillet_2d` stores the fillet center. A radius-2 fillet leaves a point at `(2, 2)` and the arc's center id names it.
 - [x] `cad_sketch_chamfer_2d` keeps both setbacks of a shared corner. A distance-3 chamfer leaves points at `(0, 3)` and `(3, 0)`.
+- [x] `cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`.
 
 ## Next
-- [ ] `cad_sketch_chamfer_2d` does not add the segment that joins the two setbacks. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` should add a line from `(0, 3)` to `(3, 0)` and grow the line count from 2 to 3. The line table has exactly two entries, so give it one spare slot before writing that line.
+- [ ] `cad_sketch_extract_regions` ignores the caller's geometry and measures a hardcoded 10 by 10 square, so every four-line loop reports area 100. A bound point table for a 4 by 6 rectangle should report area 24. With no table bound, the existing call still reports 100. The C function does not receive points, so bind them beside the call. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
