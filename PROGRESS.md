@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-spur`, stacked on `kernel/sketch-region-corner-meet`.
+Branch `kernel/sketch-region-spur`. PR: https://github.com/eric-jusung/opencad/pull/81 (base `kernel/sketch-region-corner-meet`).
 
 `cad_sketch_extract_regions` keeps a closed chain when an earlier line from the same corner does not close. A spur from `(4, 0)` to `(5, 0)` listed before the right side of a 4 by 6 rectangle leaves the rectangle at area 24.
 
