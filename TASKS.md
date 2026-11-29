@@ -23,9 +23,10 @@
 - [x] `cad_op_extrude_wire` extrudes a closed line loop along the direction. A 10 mm square is not a 2×2 box.
 - [x] `cad_op_revolve_wire` revolves a closed line loop around the axis. A radius-2-to-4 profile is not the fixed radius-1.5 cylinder.
 - [x] `cad_op_sweep_wire` sweeps a closed profile along a 3D path. A 10 mm square along a 20 mm path is not the fixed 1×1×5 box.
+- [x] `cad_op_loft_wires` lofts between section wires. A 10 mm square to a 2 mm square is not the fixed 2×2×3 box.
 
 ## Next
-- [ ] `cad_op_loft_wires` lofts between section wires. It currently returns a fixed 2×2×3 box.
+- [ ] `cad_sketch3d_get_dof` counts each constraint as one equation. An `AlongX` constraint on one point should leave one degree of freedom, not two.
 
 ## Not in scope
 

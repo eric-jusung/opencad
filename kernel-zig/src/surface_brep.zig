@@ -4648,6 +4648,82 @@ pub fn solid_sweep_profile(solid_id: u32, profile: []const [2]f64, path: []const
     return putNewSolid(mesh);
 }
 
+fn loftPoint(loop: []const [2]f64, i: usize, n: usize) [2]f64 {
+    if (loop.len == n) return loop[i];
+    const f = @as(f64, @floatFromInt(i)) * @as(f64, @floatFromInt(loop.len)) / @as(f64, @floatFromInt(n));
+    const ia: usize = @intFromFloat(@floor(f));
+    const t = f - @floor(f);
+    const a = loop[ia % loop.len];
+    const b = loop[(ia + 1) % loop.len];
+    return .{ a[0] * (1.0 - t) + b[0] * t, a[1] * (1.0 - t) + b[1] * t };
+}
+
+/// Ruled loft. Section i lies in the plane z = i. A straight join is used between sections.
+pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64) u64 {
+    if (sections.len < 2) return 0;
+    const n = sections[0].len;
+    if (n < 3) return 0;
+    for (sections) |loop| {
+        if (loop.len < 3) return 0;
+    }
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    const stations = sections.len;
+
+    var k: usize = 0;
+    while (k < stations) : (k += 1) {
+        const z: f64 = @floatFromInt(k);
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const p = loftPoint(sections[k], i, n);
+            mesh.vertices.append(alloc, Vec3d.init(p[0], p[1], z)) catch {
+                mesh.deinit();
+                return 0;
+            };
+            mesh.normals.append(alloc, Vec3d.init(0, 0, 1)) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    k = 0;
+    while (k + 1 < stations) : (k += 1) {
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const j = (i + 1) % n;
+            const a: u32 = @intCast(k * n + i);
+            const b: u32 = @intCast(k * n + j);
+            const t0: u32 = @intCast((k + 1) * n + i);
+            const t1: u32 = @intCast((k + 1) * n + j);
+            const quad = [_]u32{ a, b, t1, a, t1, t0 };
+            mesh.indices.appendSlice(alloc, &quad) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    var i: usize = 1;
+    while (i + 1 < n) : (i += 1) {
+        const tri = [_]u32{ 0, @intCast(i + 1), @intCast(i) };
+        mesh.indices.appendSlice(alloc, &tri) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    const top0: u32 = @intCast((stations - 1) * n);
+    i = 1;
+    while (i + 1 < n) : (i += 1) {
+        const tri = [_]u32{ top0, top0 + @as(u32, @intCast(i)), top0 + @as(u32, @intCast(i + 1)) };
+        mesh.indices.appendSlice(alloc, &tri) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    return putNewSolid(mesh);
+}
+
 /// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
 pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
     return solid_frustum(origin, axis, radius, radius, length);
