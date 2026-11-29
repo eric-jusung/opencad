@@ -2079,8 +2079,6 @@ pub export fn cad_sketch_extract_regions(
     out_regions: ?*?[*]c_abi.CadSketchRegion,
     out_region_count: ?*u32,
 ) CadStatus {
-    _ = arcs;
-    _ = arc_count;
     const o_reg = out_regions orelse return .InvalidArguments;
     const o_cnt = out_region_count orelse return .InvalidArguments;
     ensureInit() catch return .OutOfMemory;
@@ -2094,8 +2092,9 @@ pub export fn cad_sketch_extract_regions(
     };
 
     const l_slice = if (lines != null) lines.?[0..line_count] else &[_]c_abi.CadSketchLine2D{};
+    const a_slice = if (arcs != null) arcs.?[0..arc_count] else &[_]c_abi.CadSketchArc2D{};
     const pts = sketch2d.boundRegionPoints() orelse &dummy_pts;
-    const res = sketch2d.extractRegions(alloc, l_slice, pts) catch return .OutOfMemory;
+    const res = sketch2d.extractRegions(alloc, l_slice, a_slice, pts) catch return .OutOfMemory;
     region_store.put(@intFromPtr(res.ptr), res.len) catch {};
 
     o_reg.* = res.ptr;

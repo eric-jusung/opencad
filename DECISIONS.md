@@ -291,3 +291,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region island
 
 `cad_sketch_extract_regions` uses nesting depth. An even depth is outer and an odd depth is a hole. A 1 by 1 square from `(1.5, 1.5)` to `(2.5, 2.5)` inside a 2 by 2 hole has `is_outer` 1 and area 1. The hole stays `is_outer` 0 and the rectangle stays area 24. Counting any container as a hole marked the island as a hole too. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region circle
+
+`cad_sketch_extract_regions` turns a full-circle arc into a region. An arc of radius 1 whose start and end are the same point, with no lines, is one outer region of area pi. The center is the bound point named by `center_point_id`. Arcs were discarded, so the call reported no region. The C ABI header is unchanged.

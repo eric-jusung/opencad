@@ -355,6 +355,39 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u8, 1), r[2].is_outer);
         cad.cad_sketch_regions_free(isle_regions);
     }
+
+    var circle_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&circle_pts);
+    var circle_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var circle_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var circle_count: u32 = 0;
+    const circle_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &circle_arcs,
+        1,
+        &circle_regions,
+        &circle_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, circle_st);
+    try testing.expectEqual(@as(u32, 1), circle_count);
+    try testing.expect(circle_regions != null);
+    if (circle_regions) |r| {
+        try testing.expectApproxEqAbs(std.math.pi, r[0].area, 1e-9);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        cad.cad_sketch_regions_free(circle_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
