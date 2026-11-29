@@ -38,6 +38,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_hlr_section.zig",
         "tests/test_op_thread.zig",
         "tests/test_cdml_svg.zig",
+        "tests/test_cdml_while.zig",
     };
 
     inline for (test_files) |test_path| {

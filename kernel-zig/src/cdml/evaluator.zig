@@ -807,12 +807,77 @@ fn evaluateForNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
     return types.CDML_OK;
 }
 
+fn evaluateWhileNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
+    const id = node.getAttr("id") orelse "while";
+    const var_name = node.getAttr("var") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "while is missing var", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const expr_str = node.getAttr("expr") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "while is missing expr", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const max_str = node.getAttr("max") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "while is missing max", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const max_val = ev.evaluateExpression(max_str, .residual) catch {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "while max is undefined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    if (!std.math.isFinite(max_val)) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, id, "while max is not finite", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+    const max_i: i64 = @intFromFloat(@round(max_val));
+    if (max_i < 0) return types.CDML_OK;
+    if (max_i > 64) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, id, "while max is larger than 64", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+
+    const saved = ev.vars.get(var_name);
+    defer {
+        if (saved) |old| {
+            ev.vars.put(var_name, old) catch {};
+        } else {
+            _ = ev.vars.remove(var_name);
+        }
+        ev.syncVarValues() catch {};
+    }
+
+    var step: i64 = 0;
+    while (step < max_i) : (step += 1) {
+        bindLoopVar(ev, var_name, @floatFromInt(step)) catch {
+            setDiagnostic(types.ERR_XML_SYNTAX, id, "failed to bind while index", node.line);
+            return types.ERR_XML_SYNTAX;
+        };
+        const val = ev.evaluateExpression(expr_str, .residual) catch {
+            setDiagnostic(types.ERR_UNDEFINED_REF, id, "while expression is undefined", node.line);
+            return types.ERR_UNDEFINED_REF;
+        };
+        if (!std.math.isFinite(val)) {
+            setDiagnostic(types.ERR_EXPR_NAN_INF, id, "while expression is not finite", node.line);
+            return types.ERR_EXPR_NAN_INF;
+        }
+        if (val < 0.0) break;
+        for (node.children.items) |sub| {
+            const status = evaluateBodyElement(ev, sub);
+            if (status != types.CDML_OK) return status;
+        }
+    }
+    return types.CDML_OK;
+}
+
 fn evaluateBodyElement(ev: *DocumentEvaluator, child: *const XmlNode) u32 {
     if (std.mem.eql(u8, child.tag, "if")) {
         return evaluateIfNode(ev, child);
     }
     if (std.mem.eql(u8, child.tag, "for")) {
         return evaluateForNode(ev, child);
+    }
+    if (std.mem.eql(u8, child.tag, "while")) {
+        return evaluateWhileNode(ev, child);
     }
     if (std.mem.eql(u8, child.tag, "else")) {
         return types.CDML_OK;
