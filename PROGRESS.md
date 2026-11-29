@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-arc-sector`, stacked on `kernel/sketch-region-arc-segment`.
+Branch `kernel/sketch-region-arc-sector`. PR: https://github.com/eric-jusung/opencad/pull/101 (base `kernel/sketch-region-arc-segment`).
 
 `cad_sketch_extract_regions` keeps a partial arc closed by two radii. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus the lines from the center to each end reports one face of area pi/4.
 
