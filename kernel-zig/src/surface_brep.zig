@@ -84,6 +84,7 @@ pub const BRepSolid = struct {
 
     pub fn clone(self: *const BRepSolid, allocator: std.mem.Allocator, new_id: u32) !BRepSolid {
         var copy = BRepSolid.init(allocator, new_id);
+        errdefer copy.deinit();
         copy.feature_hash = self.feature_hash;
         copy.genus = self.genus;
         copy.shells = self.shells;
@@ -4180,6 +4181,30 @@ pub fn solid_offset_shell(
     const handle: u64 = (@as(u64, 0b00) << 62) | @as(u64, new_id);
     solid_brep_store.put(handle, out) catch {
         out.deinit();
+        return 0;
+    };
+    return handle;
+}
+
+/// Rigid copy: p' = R(axis, angle) p + translation. The source solid is left unchanged.
+pub fn solid_transform_rigid(src_h: u64, axis: Vec3d, angle_rad: f64, translation: Vec3d) u64 {
+    const src = solid_brep_store.get(src_h) orelse return 0;
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+
+    var copy = src.clone(memory.persistent_allocator, solid_id) catch return 0;
+    const rotation = Mat3d.fromAxisAngle(axis, angle_rad);
+    for (copy.vertices.items) |*p| {
+        p.* = rotation.mulVec(p.*).add(translation);
+    }
+    for (copy.normals.items) |*n| {
+        const rotated = rotation.mulVec(n.*);
+        n.* = if (rotated.length() > 1e-15) rotated.normalize() else n.*;
+    }
+
+    const handle: u64 = solid_id;
+    solid_brep_store.put(handle, copy) catch {
+        copy.deinit();
         return 0;
     };
     return handle;
