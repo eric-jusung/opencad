@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-pattern`, stacked on `kernel/op-split`.
+Branch `kernel/sketch-pattern`. PR: https://github.com/eric-jusung/opencad/pull/14 (base `kernel/op-split`).
 
 `cad_sketch_pattern_2d` copies the wire. A 2 by 2 grid at spacing 20 and 15 produces four wires, and the far copy starts at (20, 15). Four copies around the origin by a full turn put the second copy's start at (0, 10). The stub returned a count of zero.
 
