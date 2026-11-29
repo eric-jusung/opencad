@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-guide-lines`, stacked on `kernel/sketch-region-construction`.
+Branch `kernel/sketch-region-guide-lines`. PR: https://github.com/eric-jusung/opencad/pull/76 (base `kernel/sketch-region-construction`).
 
 `cad_sketch_extract_regions` ignores construction lines. A 4 by 6 rectangle whose four lines have `is_construction` 1 reports no region. A rectangle with `is_construction` 0 still reports area 24.
 
