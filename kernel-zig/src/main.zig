@@ -268,6 +268,8 @@ pub export fn cad_dag_evaluate(
     const active_count = @min(rollback_index + 1, node_count);
 
     var last_solid_handle: c_abi.CadSolidHandle = 0;
+    var feature_handles = std.AutoHashMap(u32, c_abi.CadSolidHandle).init(alloc);
+    defer feature_handles.deinit();
 
     for (node_slice[0..active_count]) |node| {
         if (node.is_suppressed != 0) continue;
@@ -281,6 +283,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_origin));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_direction));
             },
+            .BooleanUnion, .BooleanCut, .BooleanIntersect => {
+                hasher.update(std.mem.asBytes(&node.params.boolean_op.tool_feature_id));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -293,6 +300,7 @@ pub export fn cad_dag_evaluate(
         if (dag_cache.get(node_key)) |cached_h| {
             if (solid_store.contains(cached_h) or soa_solid_store.contains(cached_h) or surface_brep.solid_brep_store.contains(cached_h)) {
                 last_solid_handle = cached_h;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 continue;
             }
         }
@@ -328,6 +336,7 @@ pub export fn cad_dag_evaluate(
                     }
                 }
                 last_solid_handle = extruded;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .Revolve => {
@@ -356,10 +365,24 @@ pub export fn cad_dag_evaluate(
                 const revolved = surface_brep.solid_revolve_profile(handle, &profile, origin, axis, angle);
                 if (revolved == 0) return .OutOfMemory;
                 last_solid_handle = revolved;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .BooleanUnion, .BooleanCut, .BooleanIntersect => {
-                // Handled by CSG pipeline
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const tool_h = feature_handles.get(node.params.boolean_op.tool_feature_id) orelse return .InvalidArguments;
+                const bool_op: u32 = switch (node.type) {
+                    .BooleanUnion => 0,
+                    .BooleanCut => 1,
+                    .BooleanIntersect => 2,
+                    else => unreachable,
+                };
+                const combined = surface_brep.solid_boolean(bool_op, parent_h, tool_h);
+                if (combined == 0) return .OutOfMemory;
+                last_solid_handle = combined;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .Fillet, .Chamfer, .Shell, .Draft => {
                 // Dress-up ops applied to target topological sub-shapes

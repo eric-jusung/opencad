@@ -27,9 +27,10 @@
 - [x] `cad_sketch3d_get_dof` counts equations by constraint type. One point with `AlongX` has 1 degree of freedom.
 - [x] `cad_dag_evaluate` extrudes a 2 mm square along the feature direction. Distance 10 along +X is 10 mm in x and 2 mm in z.
 - [x] `cad_dag_evaluate` revolves the default profile around the feature axis. A full turn reaches radius 8, not the fixed radius-1 cylinder.
+- [x] `cad_dag_evaluate` unions and cuts the parent feature with the tool feature. A missing tool returns invalid arguments.
 
 ## Next
-- [ ] `cad_dag_evaluate` boolean nodes do nothing. A union should combine the parent solid and the tool.
+- [ ] `cad_dag_evaluate` split nodes do nothing. A split should cut the parent solid with the feature plane.
 
 ## Not in scope
 

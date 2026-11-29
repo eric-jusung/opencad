@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-revolve`. PR: https://github.com/eric-jusung/opencad/pull/24 (base `kernel/dag-extrude-dir`).
+Branch `kernel/dag-boolean`. PR: https://github.com/eric-jusung/opencad/pull/25 (base `kernel/dag-revolve`).
 
-`cad_dag_evaluate` revolves the default profile, from radius 5 to 8 and height -2 to 2, around the feature axis. A full turn about an axis through z = 10 stands from z = 8 to z = 12 and reaches radius 8. The same profile about +X is 4 mm along x and 16 mm across. A half turn leaves the negative-x side open. The old path was a radius-1, height-2 cylinder.
+`cad_dag_evaluate` unions and cuts the parent feature with the tool feature. A bar from z = 0 to 10 unioned with the same bar centered on the origin spans z = -5 to 10. Cutting the first bar with the second drops the enclosed volume from 40 mm³ to about 26 mm³. A missing tool returns invalid arguments. The old path left the previous solid unchanged.
 
-Test: `kernel-zig/tests/test_dag_revolve.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_boolean.zig` (3 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores boolean nodes, so a union leaves the previous solid unchanged. Combine the parent solid and the tool, with a test that the unchanged solid fails. Keep it on its own branch stacked on `kernel/dag-revolve`. Do not merge `main`.
+`cad_dag_evaluate` still ignores split nodes, so the feature plane never cuts the parent solid. Split the parent with that plane, with a test that the uncut solid fails. Keep it on its own branch stacked on `kernel/dag-boolean`. Do not merge `main`.
