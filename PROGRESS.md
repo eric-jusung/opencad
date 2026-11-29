@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/sketch-boolean`. PR: https://github.com/eric-jusung/opencad/pull/17 (base `kernel/sketch-trim`).
+Branch `kernel/op-extrude-wire`. PR: https://github.com/eric-jusung/opencad/pull/18 (base `kernel/sketch-boolean`).
 
-`cad_sketch_boolean_2d` combines two closed wires. The overlap of the squares [0, 10]² and [5, 15]² stays inside [5, 10]². The union spans both squares, out to 15. The difference keeps the (10, 5) notch and drops the part that belongs only to the second square. The stub left the output empty.
+`cad_op_extrude_wire` extrudes a closed line loop along `dir`. A 10 mm square extruded 4 mm along +Z has volume 400 mm³ and is 10 mm wide. The same square along +X is 4 mm thick in x and 10 mm in y and z. The old path was a 2×2×depth box and ignored the direction.
 
-Test: `kernel-zig/tests/test_sketch_boolean.zig` (2 passed).
+Test: `kernel-zig/tests/test_op_extrude_wire.zig` (2 passed).
 
 ## Next action
 
-`cad_op_extrude_wire` still builds a 2×2×depth box for a wire that is not a circle, and it ignores `dir`. Extrude the wire's actual profile along the direction, with a test that a 10 mm profile is not 2 mm wide. Keep it on its own branch stacked on `kernel/sketch-boolean`. Do not merge `main`.
+`cad_op_revolve_wire` still ignores the axis and returns a cylinder of radius 1.5 and height 3. Revolve the wire around the supplied axis, with a test that the fixed cylinder fails. Keep it on its own branch stacked on `kernel/op-extrude-wire`. Do not merge `main`.
