@@ -1008,18 +1008,22 @@ pub fn extractRegions(
             return err;
         };
     }
-    if (reuleauxFace(arcs, lines, points)) |face| {
-        const owned = try allocator.dupe([2]f64, &face.pts);
-        const side = pointDist(face.pts[0], face.pts[1]);
-        loops.append(allocator, .{
-            .coords = owned,
-            .area = face.area,
-            .perimeter = std.math.pi * side,
-            .radius = 0,
-        }) catch |err| {
-            allocator.free(owned);
-            return err;
-        };
+    if (reuleauxParts(arcs, lines, points)) |parts| {
+        var pi: usize = 0;
+        while (pi < parts.n) : (pi += 1) {
+            const face = parts.faces[pi];
+            const owned = try allocator.dupe([2]f64, &face.pts);
+            const side = pointDist(face.pts[0], face.pts[1]);
+            loops.append(allocator, .{
+                .coords = owned,
+                .area = face.area,
+                .perimeter = std.math.pi * side,
+                .radius = 0,
+            }) catch |err| {
+                allocator.free(owned);
+                return err;
+            };
+        }
     }
     if (lensFace(arcs, lines, points)) |face| {
         const owned = try allocator.dupe([2]f64, &face.pts);
@@ -2114,34 +2118,24 @@ const ReuleauxFace = struct {
     pts: [3][2]f64,
 };
 
+const ReuleauxParts = struct { faces: [2]ReuleauxFace, n: usize };
+
 fn arcEndsAt(points: []const CadSketchPoint2D, start_id: u32, end_id: u32, id_a: u32, id_b: u32) bool {
     const forward = samePlace(points, start_id, id_a) and samePlace(points, end_id, id_b);
     const back = samePlace(points, start_id, id_b) and samePlace(points, end_id, id_a);
     return forward or back;
 }
 
-fn reuleauxFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ReuleauxFace {
-    var partial: [3]usize = undefined;
-    var n: usize = 0;
-    for (arcs, 0..) |arc, i| {
-        if (arc.is_construction != 0) continue;
-        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
-        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
-        if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 3) return null;
-        partial[n] = i;
-        n += 1;
-    }
-    if (n != 3) return null;
+fn reuleauxOrder(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, order: [3]usize) ?ReuleauxFace {
     const ids = [3]u32{
-        arcs[partial[0]].center_point_id,
-        arcs[partial[1]].center_point_id,
-        arcs[partial[2]].center_point_id,
+        arcs[order[0]].center_point_id,
+        arcs[order[1]].center_point_id,
+        arcs[order[2]].center_point_id,
     };
     if (samePlace(points, ids[0], ids[1]) or samePlace(points, ids[0], ids[2]) or samePlace(points, ids[1], ids[2])) return null;
     var k: usize = 0;
     while (k < 3) : (k += 1) {
-        const arc = arcs[partial[k]];
+        const arc = arcs[order[k]];
         if (!arcEndsAt(points, arc.start_point_id, arc.end_point_id, ids[(k + 1) % 3], ids[(k + 2) % 3])) return null;
         if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) return null;
         const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
@@ -2157,10 +2151,98 @@ fn reuleauxFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
     const p2 = sketchPointXY(points, ids[2]) orelse return null;
     const side = pointDist(p0, p1);
     if (@abs(side - pointDist(p0, p2)) > 1e-6 or @abs(side - pointDist(p1, p2)) > 1e-6) return null;
-    if (!(side > 1e-8) or @abs(arcs[partial[0]].radius - side) > 1e-6) return null;
+    if (!(side > 1e-8) or @abs(arcs[order[0]].radius - side) > 1e-6) return null;
     const area = 0.5 * (std.math.pi - @sqrt(3.0)) * side * side;
     if (!(area > 1e-8)) return null;
     return .{ .area = area, .pts = .{ p0, p1, p2 } };
+}
+
+fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ReuleauxParts {
+    var partial: [6]usize = undefined;
+    var n: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (arcTiedToLines(arc, lines, points)) continue;
+        if (n == 6) return null;
+        partial[n] = i;
+        n += 1;
+    }
+    if (n != 3 and n != 6) return null;
+    var parent: [6]usize = undefined;
+    var i: usize = 0;
+    while (i < n) : (i += 1) parent[i] = i;
+    var a: usize = 0;
+    while (a < n) : (a += 1) {
+        var b: usize = a + 1;
+        while (b < n) : (b += 1) {
+            const left = arcs[partial[a]];
+            const right = arcs[partial[b]];
+            const share = samePlace(points, left.start_point_id, right.start_point_id) or samePlace(points, left.start_point_id, right.end_point_id) or samePlace(points, left.end_point_id, right.start_point_id) or samePlace(points, left.end_point_id, right.end_point_id);
+            if (!share) continue;
+            var ra = a;
+            var guard: usize = 0;
+            while (parent[ra] != ra) {
+                ra = parent[ra];
+                guard += 1;
+                if (guard > 6) return null;
+            }
+            var rb = b;
+            guard = 0;
+            while (parent[rb] != rb) {
+                rb = parent[rb];
+                guard += 1;
+                if (guard > 6) return null;
+            }
+            if (ra != rb) parent[rb] = ra;
+        }
+    }
+    var root_id: [6]i32 = @splat(-1);
+    var groups: [2][3]usize = undefined;
+    var gcount: [2]usize = @splat(0);
+    var ng: usize = 0;
+    i = 0;
+    while (i < n) : (i += 1) {
+        var r = i;
+        var guard: usize = 0;
+        while (parent[r] != r) {
+            r = parent[r];
+            guard += 1;
+            if (guard > 6) return null;
+        }
+        const g: usize = if (root_id[r] < 0) blk: {
+            if (ng == 2) return null;
+            root_id[r] = @intCast(ng);
+            ng += 1;
+            break :blk ng - 1;
+        } else @intCast(root_id[r]);
+        if (gcount[g] == 3) return null;
+        groups[g][gcount[g]] = partial[i];
+        gcount[g] += 1;
+    }
+    if ((n == 3 and ng != 1) or (n == 6 and ng != 2)) return null;
+    const orders = [6][3]usize{
+        .{ 0, 1, 2 }, .{ 0, 2, 1 }, .{ 1, 0, 2 }, .{ 1, 2, 0 }, .{ 2, 0, 1 }, .{ 2, 1, 0 },
+    };
+    var out: ReuleauxParts = .{ .faces = undefined, .n = 0 };
+    var g: usize = 0;
+    while (g < ng) : (g += 1) {
+        if (gcount[g] != 3) return null;
+        var matched: ?ReuleauxFace = null;
+        for (orders) |ord| {
+            const idx = [3]usize{ groups[g][ord[0]], groups[g][ord[1]], groups[g][ord[2]] };
+            if (reuleauxOrder(arcs, lines, points, idx)) |face| {
+                matched = face;
+                break;
+            }
+        }
+        const face = matched orelse return null;
+        out.faces[out.n] = face;
+        out.n += 1;
+    }
+    if (out.n == 0) return null;
+    return out;
 }
 
 const LensFace = struct {

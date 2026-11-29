@@ -2651,6 +2651,85 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(first_square != second_square);
         cad.cad_sketch_regions_free(sqrnd_regions);
     }
+
+    var twin3_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 11, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 10.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&twin3_pts);
+    var twin3_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 2,
+            .start_point_id = 1,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 3,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 4,
+            .start_point_id = 5,
+            .end_point_id = 6,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 5,
+            .center_point_id = 5,
+            .start_point_id = 4,
+            .end_point_id = 6,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 6,
+            .center_point_id = 6,
+            .start_point_id = 4,
+            .end_point_id = 5,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var twin3_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var twin3_count: u32 = 0;
+    const twin3_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &twin3_arcs,
+        6,
+        &twin3_regions,
+        &twin3_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, twin3_st);
+    try testing.expectEqual(@as(u32, 2), twin3_count);
+    try testing.expect(twin3_regions != null);
+    if (twin3_regions) |r| {
+        const round_area = 0.5 * (std.math.pi - @sqrt(3.0));
+        try testing.expect(@abs(r[0].area - round_area) < 1e-8);
+        try testing.expect(@abs(r[1].area - round_area) < 1e-8);
+        cad.cad_sketch_regions_free(twin3_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
