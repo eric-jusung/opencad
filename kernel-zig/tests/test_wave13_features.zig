@@ -3846,6 +3846,113 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u32, 3), eight3l_lens);
         cad.cad_sketch_regions_free(eight3l_regions);
     }
+
+    var fourlens_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 11, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 10.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 10.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 20, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 10, .x = 21, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 20.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 12, .x = 20.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 13, .x = 30, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 14, .x = 31, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 15, .x = 30.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 16, .x = 30.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&fourlens_pts);
+    var fourlens_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 3,
+            .end_point_id = 4,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 2,
+            .start_point_id = 3,
+            .end_point_id = 4,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 5,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 6,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 5,
+            .center_point_id = 9,
+            .start_point_id = 11,
+            .end_point_id = 12,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 6,
+            .center_point_id = 10,
+            .start_point_id = 11,
+            .end_point_id = 12,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 7,
+            .center_point_id = 13,
+            .start_point_id = 15,
+            .end_point_id = 16,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 8,
+            .center_point_id = 14,
+            .start_point_id = 15,
+            .end_point_id = 16,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var fourlens_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var fourlens_count: u32 = 0;
+    const fourlens_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &fourlens_arcs,
+        8,
+        &fourlens_regions,
+        &fourlens_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, fourlens_st);
+    try testing.expectEqual(@as(u32, 4), fourlens_count);
+    try testing.expect(fourlens_regions != null);
+    if (fourlens_regions) |r| {
+        const lens_area = 2.0 * std.math.pi / 3.0 - @sqrt(3.0) / 2.0;
+        try testing.expect(@abs(r[0].area - lens_area) < 1e-8);
+        try testing.expect(@abs(r[1].area - lens_area) < 1e-8);
+        try testing.expect(@abs(r[2].area - lens_area) < 1e-8);
+        try testing.expect(@abs(r[3].area - lens_area) < 1e-8);
+        cad.cad_sketch_regions_free(fourlens_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

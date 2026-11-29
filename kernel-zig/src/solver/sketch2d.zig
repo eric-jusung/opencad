@@ -2255,7 +2255,7 @@ const LensFace = struct {
     pts: [3][2]f64,
 };
 
-const LensParts = struct { faces: [3]LensFace, n: usize };
+const LensParts = struct { faces: [4]LensFace, n: usize };
 
 const MinorSlice = struct { area: f64, mid: [2]f64, sweep: f64 };
 
@@ -2388,7 +2388,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
     var g: usize = 0;
     while (g < ng) : (g += 1) {
         if (gcount[g] != 2) continue;
-        if (out.n == 3) return null;
+        if (out.n == 4) return null;
         const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
         out.faces[out.n] = face;
         out.n += 1;
