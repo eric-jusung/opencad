@@ -82,9 +82,10 @@
 - [x] `cad_sketch_extract_regions` drops an open chain. A 4 by 6 rectangle with a construction closing line reports no region. A closed rectangle still reports area 24.
 - [x] `cad_sketch_extract_regions` treats an arc as a full circle when its ends share a place. Radius 1 from id 1 to id 2, both at `(0, 0)`, reports area pi.
 - [x] `cad_sketch_extract_regions` closes a line chain when the free end shares the start's place. A 4 by 6 rectangle ending at id 5 and starting at id 1, both `(0, 0)`, reports area 24.
+- [x] `cad_sketch_extract_regions` joins the next line when the corner is the same place. A right side starting at id 6 `(4, 0)` after a bottom ending at id 2 `(4, 0)` reports area 24.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` joins the next line only when the point ids match. A 4 by 6 rectangle whose bottom ends at point id 2 at `(4, 0)`, while the right side starts at point id 6 at `(4, 0)`, reports no region. The corner is the same place, so it should report area 24. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` follows the first line that leaves a corner. A spur from `(4, 0)` to `(5, 0)` listed before the right side of a 4 by 6 rectangle takes that corner, so the rectangle reports no region. The closed rectangle should still report area 24. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

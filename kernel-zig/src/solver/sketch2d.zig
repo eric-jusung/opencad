@@ -934,7 +934,26 @@ pub fn extractRegions(
             if (found == null) {
                 for (lines, 0..) |l, i| {
                     if (used[i]) continue;
+                    if (samePlace(points, l.start_point_id, tip)) {
+                        found = i;
+                        break;
+                    }
+                }
+            }
+            if (found == null) {
+                for (lines, 0..) |l, i| {
+                    if (used[i]) continue;
                     if (l.end_point_id == tip) {
+                        found = i;
+                        backward = true;
+                        break;
+                    }
+                }
+            }
+            if (found == null) {
+                for (lines, 0..) |l, i| {
+                    if (used[i]) continue;
+                    if (samePlace(points, l.end_point_id, tip)) {
                         found = i;
                         backward = true;
                         break;
