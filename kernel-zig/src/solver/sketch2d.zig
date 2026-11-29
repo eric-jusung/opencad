@@ -895,6 +895,9 @@ pub fn extractRegions(
     var used = try allocator.alloc(bool, lines.len);
     defer allocator.free(used);
     @memset(used, false);
+    for (lines, 0..) |l, i| {
+        if (l.is_construction != 0) used[i] = true;
+    }
     const Loop = struct {
         coords: [][2]f64,
         area: f64,
