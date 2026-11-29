@@ -127,3 +127,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG fillet
 
 `cad_dag_evaluate` rounds every convex edge of the parent by `radius`. Flat faces stay on their planes and pull back from each edge. A 0.4 mm fillet of the 40 mm³ bar leaves about 38 mm³ and replaces the sharp corner at (0, -2, 0) with a circular arc. A larger radius removes more. A zero radius, or a radius that consumes a face, returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG chamfer
+
+`cad_dag_evaluate` bevels every convex edge of the parent by `distance`, measured along each face. The new face is flat. A 0.4 mm chamfer of the 40 mm³ bar leaves the flat point (0.2, -1.8, 5) and does not pass through the circular-fillet point. A larger distance removes more. A zero distance, or a distance that consumes a face, returns `InvalidArguments`. The C ABI header is unchanged.

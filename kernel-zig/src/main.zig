@@ -309,6 +309,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Chamfer => {
+                hasher.update(std.mem.asBytes(&node.params.chamfer.distance));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -415,7 +420,21 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .Chamfer, .Shell, .Draft => {
+            .Chamfer => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const distance = node.params.chamfer.distance;
+                if (!(distance > 0) or !std.math.isFinite(distance)) return .InvalidArguments;
+                if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
+                const beveled = surface_brep.solid_chamfer_convex(parent_h, distance) catch |err| switch (err) {
+                    error.RadiusTooLarge => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
+                };
+                last_solid_handle = beveled;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .Shell, .Draft => {
                 // Dress-up ops applied to target topological sub-shapes
             },
             .SplitBody => {
