@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-trim-arc`, stacked on `kernel/sketch-trim-click`.
+Branch `kernel/sketch-trim-arc`. PR: https://github.com/eric-jusung/opencad/pull/61 (base `kernel/sketch-trim-click`).
 
 `cad_sketch_trim_curve` shortens an arc to the click when the point table is bound. A unit quarter-circle from `(1, 0)` to `(0, 1)` clicked at `(0.5, sqrt(3)/2)` stays one arc and its end moves to that point.
 
