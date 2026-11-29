@@ -88,3 +88,22 @@ test "dag fillet rejects a radius that consumes the solid" {
     nodes[1].params.fillet.radius = 2;
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
 }
+
+test "dag fillet rounds only the vertical edge at the min corner" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // The edge at (0, -2) moves. The opposite corner (2, 0, 0) stays.
+    // Filleting every edge moves that opposite corner too.
+    var edge = filletNode(2, 1, 0.4);
+    edge.target_topo_count = 1;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        edge,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(nearest(handle, 0, -2, 0) > 0.05);
+    try testing.expect(nearest(handle, 2, 0, 0) < 0.02);
+}
