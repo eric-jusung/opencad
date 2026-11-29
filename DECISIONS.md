@@ -359,3 +359,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region chord
 
 `cad_sketch_extract_regions` splits a circle along a chord that misses the center. A line from `(1, 0)` to `(0, 1)` on a radius-1 circle reports a face of area pi/4 - 1/2 and a face of area 3*pi/4 + 1/2. The chord was ignored, so the circle stayed area pi. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region secant
+
+`cad_sketch_extract_regions` splits a circle where a line crosses it, even when the endpoints lie outside. A line from `(-2, 0)` to `(2, 0)` across a radius-1 circle reports two faces of area pi/2. The endpoints were off the circle, so the disk stayed area pi. The C ABI header is unchanged.

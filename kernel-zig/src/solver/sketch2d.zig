@@ -1207,14 +1207,37 @@ fn diameterAngles(
         if (line.is_construction != 0) continue;
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
         const b = sketchPointXY(points, line.end_point_id) orelse continue;
-        if (@abs(pointDist(a, center) - radius) > 1e-8) continue;
-        if (@abs(pointDist(b, center) - radius) > 1e-8) continue;
-        if (distPointSeg(center, a, b) > 1e-8) continue;
-        try noteAngle(allocator, &angles, std.math.atan2(a[1] - center[1], a[0] - center[0]));
-        try noteAngle(allocator, &angles, std.math.atan2(b[1] - center[1], b[0] - center[0]));
+        const hits = circleSegmentHits(a, b, center, radius) orelse continue;
+        if (distPointSeg(center, hits[0], hits[1]) > 1e-8) continue;
+        try noteAngle(allocator, &angles, std.math.atan2(hits[0][1] - center[1], hits[0][0] - center[0]));
+        try noteAngle(allocator, &angles, std.math.atan2(hits[1][1] - center[1], hits[1][0] - center[0]));
     }
     std.mem.sort(f64, angles.items, {}, lessF64);
     return angles.toOwnedSlice(allocator);
+}
+
+fn circleSegmentHits(a: [2]f64, b: [2]f64, center: [2]f64, radius: f64) ?[2][2]f64 {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const fx = a[0] - center[0];
+    const fy = a[1] - center[1];
+    const aa = dx * dx + dy * dy;
+    if (aa <= 1e-18) return null;
+    const bb = 2.0 * (fx * dx + fy * dy);
+    const cc = fx * fx + fy * fy - radius * radius;
+    const disc = bb * bb - 4.0 * aa * cc;
+    if (disc <= 1e-12) return null;
+    const root = @sqrt(disc);
+    const inv = 1.0 / (2.0 * aa);
+    const t0 = (-bb - root) * inv;
+    const t1 = (-bb + root) * inv;
+    if (t0 < -1e-8 or t0 > 1.0 + 1e-8) return null;
+    if (t1 < -1e-8 or t1 > 1.0 + 1e-8) return null;
+    if (@abs(t1 - t0) <= 1e-8) return null;
+    return .{
+        .{ a[0] + t0 * dx, a[1] + t0 * dy },
+        .{ a[0] + t1 * dx, a[1] + t1 * dy },
+    };
 }
 
 fn chordEnds(

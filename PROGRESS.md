@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-chord`. PR: https://github.com/eric-jusung/opencad/pull/88 (base `kernel/sketch-region-quadrants`).
+Branch `kernel/sketch-region-secant`, stacked on `kernel/sketch-region-chord`.
 
-`cad_sketch_extract_regions` splits a circle along a chord that misses the center. A line from `(1, 0)` to `(0, 1)` on a radius-1 circle reports a face of area pi/4 - 1/2 and a face of area 3*pi/4 + 1/2.
+`cad_sketch_extract_regions` splits a circle where a line crosses it, even when the endpoints lie outside. A line from `(-2, 0)` to `(2, 0)` across a radius-1 circle reports two faces of area pi/2.
 
 Test: `kernel-zig/tests/test_wave13_features.zig` (4 passed).
 
 ## Next action
 
-`cad_sketch_extract_regions` ignores a line that crosses a circle when the endpoints are outside it. A line from `(-2, 0)` to `(2, 0)` across a radius-1 circle leaves one region of area pi. The crossings are a diameter, so the two faces should each report area pi/2. Keep it on its own branch stacked on `kernel/sketch-region-chord`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
+`cad_sketch_extract_regions` ignores an off-center secant whose ends lie outside the circle. A line from `(-2, 0.5)` to `(2, 0.5)` across a radius-1 circle leaves one region of area pi. The chord should split it into a face of area pi/3 - sqrt(3)/4 and a face of area 2*pi/3 + sqrt(3)/4. Keep it on its own branch stacked on `kernel/sketch-region-secant`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
