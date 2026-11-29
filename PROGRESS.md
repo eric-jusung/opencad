@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-fillet-center`, stacked on `kernel/sketch-fillet-tangents`.
+Branch `kernel/sketch-fillet-center`. PR: https://github.com/eric-jusung/opencad/pull/63 (base `kernel/sketch-fillet-tangents`).
 
 `cad_sketch_fillet_2d` stores the fillet center. A radius-2 fillet of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves a point at `(2, 2)`, and the arc's center id names that point.
 
