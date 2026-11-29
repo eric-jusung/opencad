@@ -35,9 +35,10 @@
 - [x] `cad_dag_evaluate` bevels the parent's convex edges by the chamfer distance. The cut is flat, not a circular arc.
 - [x] `cad_dag_evaluate` hollows the parent by the shell thickness. An inward wall keeps the outer corner and adds an inner one.
 - [x] `cad_dag_evaluate` drafts side faces about the neutral plane. A 0.1 rad draft leaves the bottom and moves the top out.
+- [x] `cad_dag_evaluate` records a datum plane. A draft with no neutral normal uses that plane.
 
 ## Next
-- [ ] `cad_dag_evaluate` datum nodes do nothing. A datum plane should be available to a later feature.
+- [ ] `cad_dag_evaluate` datum axes do nothing. A datum axis should be available to a later revolve.
 
 ## Not in scope
 

@@ -139,3 +139,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG draft
 
 `cad_dag_evaluate` tilts side faces about the neutral plane along the pull direction. A vertex moves outward by `height * tan(angle)` for each side face that meets it. A 0.1 rad draft of the 40 mm³ bar, neutral at z = 0 and pull +Z, leaves the bottom at x = 2 and moves the top to about x = 3. The enclosed volume is about 94 mm³. A zero angle, a zero pull, or an angle past 1.2 rad returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG datum plane
+
+`cad_dag_evaluate` records a datum plane and shifts its origin by `offset_distance` along the normal. A draft with no neutral normal uses the second parent when that parent is a datum. A datum at z = 5 makes a 0.1 rad draft of the 40 mm³ bar pull the bottom in to about x = 1.5 and the top out to about x = 2.5. A draft with no datum, or a datum with a zero normal, returns `InvalidArguments`. The C ABI header is unchanged.
