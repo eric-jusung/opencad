@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-shell`, stacked on `kernel/dag-chamfer`.
+Branch `kernel/dag-shell`. PR: https://github.com/eric-jusung/opencad/pull/31 (base `kernel/dag-chamfer`).
 
 `cad_dag_evaluate` hollows the parent by the shell thickness. An inward wall of 0.3 mm on the 40 mm³ bar leaves about 22 mm³, keeps the outer corner, and adds an inner corner at (0.3, -1.7, 0.3). A 0.5 mm wall leaves more material. An outward wall grows a new corner outside the original bar. The old path left the solid bar unchanged.
 
