@@ -1081,7 +1081,7 @@ pub fn extractRegions(
             return err;
         };
     }
-    if (arcLoopFive(arcs, lines, points)) |face| {
+    if (arcLoopSpan(arcs, lines, points)) |face| {
         const owned = try allocator.dupe([2]f64, &face.pts);
         loops.append(allocator, .{
             .coords = owned,
@@ -2534,8 +2534,8 @@ fn arcLoopQuad(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
     return null;
 }
 
-fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
-    var found: [5]usize = undefined;
+fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
+    var found: [6]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
@@ -2544,11 +2544,11 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
         const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
         if (radii) continue;
-        if (n == 5) return null;
+        if (n == 6) return null;
         found[n] = i;
         n += 1;
     }
-    if (n != 5) return null;
+    if (n < 5 or n > 6) return null;
     var verts: [32][2]f64 = undefined;
     var nv: usize = 0;
     var adj: [32][8]usize = undefined;
@@ -2583,11 +2583,11 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
             return null;
         }
     }.at;
-    var ends: [5][2]usize = undefined;
-    var slices: [5]MinorSlice = undefined;
-    var rad: [5]f64 = undefined;
+    var ends: [6][2]usize = undefined;
+    var slices: [6]MinorSlice = undefined;
+    var rad: [6]f64 = undefined;
     var k: usize = 0;
-    while (k < 5) : (k += 1) {
+    while (k < n) : (k += 1) {
         const arc = arcs[found[k]];
         const start = sketchPointXY(points, arc.start_point_id) orelse return null;
         const end = sketchPointXY(points, arc.end_point_id) orelse return null;
@@ -2598,24 +2598,25 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         slices[k] = minorSlice(center, arc.radius, start, end) orelse return null;
         rad[k] = arc.radius;
     }
+    const slots = n * 2;
     var slot: usize = 0;
-    while (slot < 10) : (slot += 1) {
+    while (slot < slots) : (slot += 1) {
         var other: usize = slot + 1;
-        while (other < 10) : (other += 1) {
+        while (other < slots) : (other += 1) {
             if (ends[slot / 2][slot % 2] == ends[other / 2][other % 2]) return null;
         }
     }
-    var link: [10]usize = undefined;
+    var link: [12]usize = undefined;
     slot = 0;
-    while (slot < 10) : (slot += 1) {
+    while (slot < slots) : (slot += 1) {
         var hits: usize = 0;
         var hit: usize = 0;
         var other: usize = 0;
-        while (other < 10) : (other += 1) {
+        while (other < slots) : (other += 1) {
             if (other == slot) continue;
             var block: [32]bool = @splat(false);
             var b: usize = 0;
-            while (b < 10) : (b += 1) {
+            while (b < slots) : (b += 1) {
                 if (b == slot or b == other) continue;
                 block[ends[b / 2][b % 2]] = true;
             }
@@ -2634,11 +2635,11 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
     pn += 1;
     var perim: f64 = 0;
     k = 0;
-    while (k < 5) : (k += 1) perim += slices[k].sweep * rad[k];
-    var used: [5]bool = @splat(false);
+    while (k < n) : (k += 1) perim += slices[k].sweep * rad[k];
+    var used: [6]bool = @splat(false);
     slot = 0;
     var step: usize = 0;
-    while (step < 5) : (step += 1) {
+    while (step < n) : (step += 1) {
         const arc_i = slot / 2;
         if (used[arc_i]) return null;
         used[arc_i] = true;
@@ -2652,7 +2653,7 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         const to_v = ends[next_slot / 2][next_slot % 2];
         var block: [32]bool = @splat(false);
         var b: usize = 0;
-        while (b < 10) : (b += 1) {
+        while (b < slots) : (b += 1) {
             if (b == twin_slot or b == next_slot) continue;
             block[ends[b / 2][b % 2]] = true;
         }
@@ -2661,7 +2662,7 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         var p: usize = 1;
         while (p < npath) : (p += 1) {
             perim += pointDist(verts[path[p - 1]], verts[path[p]]);
-            if (step == 4 and p + 1 == npath) break;
+            if (step + 1 == n and p + 1 == npath) break;
             if (pn == poly.len) return null;
             poly[pn] = verts[path[p]];
             pn += 1;
@@ -2679,7 +2680,7 @@ fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
     const base = @abs(sum) * 0.5;
     var bump_sum: f64 = 0;
     step = 0;
-    while (step < 5) : (step += 1) {
+    while (step < n) : (step += 1) {
         const bump = segmentBump(verts[ends[step][0]], verts[ends[step][1]], slices[step], poly[0..pn]) orelse return null;
         bump_sum += bump;
     }
