@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-fourteen-chain`, stacked on `kernel/sketch-region-thirteen-chain`.
+Branch `kernel/sketch-region-fourteen-chain`. PR: https://github.com/eric-jusung/opencad/pull/141 (base `kernel/sketch-region-thirteen-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of fourteen lenses. The chain of thirteen, plus the arcs centered at `(0, 13*sqrt(3))` and `(1, 13*sqrt(3))`, from `(0.5, 25*sqrt(3)/2)` to `(0.5, 27*sqrt(3)/2)`, reports fourteen faces of area 2*pi/3 - sqrt(3)/2.
 
