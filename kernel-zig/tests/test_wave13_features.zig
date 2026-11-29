@@ -10626,6 +10626,85 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         }
         cad.cad_sketch_regions_free(eightyfourchain_regions);
     }
+
+    var eightyfivechain_pts: [256]cad.c_abi.CadSketchPoint2D = undefined;
+    {
+        var slot: usize = 0;
+        while (slot < eightyfivechain_pts.len) : (slot += 1) {
+            eightyfivechain_pts[slot] = .{
+                .id = @intCast(slot + 1),
+                .x = 0,
+                .y = 0,
+                .is_fixed = 0,
+                .is_construction = 0,
+            };
+        }
+    }
+    const eightyfivechain_s3 = @sqrt(3.0);
+    eightyfivechain_pts[1].x = 1;
+    eightyfivechain_pts[2].x = 0.5;
+    eightyfivechain_pts[2].y = eightyfivechain_s3 / 2.0;
+    eightyfivechain_pts[3].x = 0.5;
+    eightyfivechain_pts[3].y = -eightyfivechain_s3 / 2.0;
+    {
+        var slot: usize = 1;
+        while (slot < 85) : (slot += 1) {
+            const y = @as(f64, @floatFromInt(slot)) * eightyfivechain_s3;
+            eightyfivechain_pts[1 + 3 * slot].y = y;
+            eightyfivechain_pts[2 + 3 * slot].x = 1;
+            eightyfivechain_pts[2 + 3 * slot].y = y;
+            eightyfivechain_pts[3 + 3 * slot].x = 0.5;
+            eightyfivechain_pts[3 + 3 * slot].y = (2.0 * @as(f64, @floatFromInt(slot)) + 1.0) * eightyfivechain_s3 / 2.0;
+        }
+    }
+    cad.sketch2d.bindRegionPoints(&eightyfivechain_pts);
+    var eightyfivechain_arcs: [170]cad.c_abi.CadSketchArc2D = undefined;
+    {
+        var slot: usize = 0;
+        while (slot < 85) : (slot += 1) {
+            const start_id: u32 = if (slot <= 1) 3 else @intCast(3 * slot + 1);
+            const end_id: u32 = if (slot == 0) 4 else @intCast(4 + 3 * slot);
+            const left_id: u32 = if (slot == 0) 1 else @intCast(2 + 3 * slot);
+            const right_id: u32 = if (slot == 0) 2 else @intCast(3 + 3 * slot);
+            eightyfivechain_arcs[slot * 2] = .{
+                .id = @intCast(slot * 2 + 1),
+                .center_point_id = left_id,
+                .start_point_id = start_id,
+                .end_point_id = end_id,
+                .radius = 1,
+                .is_construction = 0,
+            };
+            eightyfivechain_arcs[slot * 2 + 1] = .{
+                .id = @intCast(slot * 2 + 2),
+                .center_point_id = right_id,
+                .start_point_id = start_id,
+                .end_point_id = end_id,
+                .radius = 1,
+                .is_construction = 0,
+            };
+        }
+    }
+    var eightyfivechain_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var eightyfivechain_count: u32 = 0;
+    const eightyfivechain_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &eightyfivechain_arcs,
+        170,
+        &eightyfivechain_regions,
+        &eightyfivechain_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, eightyfivechain_st);
+    try testing.expectEqual(@as(u32, 85), eightyfivechain_count);
+    try testing.expect(eightyfivechain_regions != null);
+    if (eightyfivechain_regions) |r| {
+        const lens_area = 2.0 * std.math.pi / 3.0 - @sqrt(3.0) / 2.0;
+        var eightyfivechain_slot: u32 = 0;
+        while (eightyfivechain_slot < 85) : (eightyfivechain_slot += 1) {
+            try testing.expect(@abs(r[eightyfivechain_slot].area - lens_area) < 1e-8);
+        }
+        cad.cad_sketch_regions_free(eightyfivechain_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
