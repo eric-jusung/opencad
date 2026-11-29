@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/cdml-if`, stacked on `kernel/cdml-repeat`.
+Branch `kernel/cdml-if`. PR: https://github.com/eric-jusung/opencad/pull/2 (base `kernel/cdml-repeat`).
 
 `<if expr="...">` evaluates its children when the expression is finite and `>= 0`. A negative value skips those children and evaluates the `<else>` child instead. A false branch is not evaluated, so a broken solid inside it does not fail the document.
 
