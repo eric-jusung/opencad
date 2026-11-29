@@ -85,9 +85,10 @@
 - [x] `cad_sketch_extract_regions` joins the next line when the corner is the same place. A right side starting at id 6 `(4, 0)` after a bottom ending at id 2 `(4, 0)` reports area 24.
 - [x] `cad_sketch_extract_regions` skips a spur that does not close. A spur from `(4, 0)` to `(5, 0)` listed before the right side leaves the 4 by 6 rectangle at area 24.
 - [x] `cad_sketch_extract_regions` keeps the closed path with the larger area. A shortcut from `(4, 0)` to `(0, 6)` closes a triangle of area 12, and the 4 by 6 rectangle remains the region, area 24.
+- [x] `cad_sketch_extract_regions` reports both faces of a split rectangle. A shortcut from `(4, 0)` to `(0, 6)` yields two regions of area 12.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` reports one region of area 24 when a shortcut from `(4, 0)` to `(0, 6)` splits a 4 by 6 rectangle. The shortcut divides that rectangle into two faces, each of area 12, so both faces should be reported. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` leaves a 4 by 6 rectangle whole when a line from `(2, 0)` to `(2, 6)` meets the boundary in the middle of an edge. The junction is not a vertex, so the rectangle stays area 24. Splitting those edges should report two faces of area 12. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
