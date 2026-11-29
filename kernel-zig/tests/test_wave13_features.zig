@@ -1374,6 +1374,68 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(usize, 1), rests);
         cad.cad_sketch_regions_free(xpair_regions);
     }
+
+    var gate_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 0.5, .y = -2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 0.5, .y = 2, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&gate_pts);
+    var gate_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+    };
+    var gate_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var gate_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var gate_count: u32 = 0;
+    const gate_st = cad.cad_sketch_extract_regions(
+        &gate_lines,
+        3,
+        &gate_arcs,
+        1,
+        &gate_regions,
+        &gate_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, gate_st);
+    try testing.expectEqual(@as(u32, 6), gate_count);
+    try testing.expect(gate_regions != null);
+    if (gate_regions) |r| {
+        const want = [_]f64{
+            std.math.pi / 6.0 - @sqrt(3.0) / 8.0,
+            std.math.pi / 3.0 + @sqrt(3.0) / 8.0,
+            std.math.pi / 12.0 + 0.25 - @sqrt(3.0) / 4.0,
+            std.math.pi / 4.0 - 0.25,
+            std.math.pi / 12.0 - 0.25 + @sqrt(3.0) / 8.0,
+            std.math.pi / 12.0 + 0.25 + @sqrt(3.0) / 8.0,
+        };
+        var seen = [_]bool{ false, false, false, false, false, false };
+        var face: usize = 0;
+        while (face < 6) : (face += 1) {
+            var slot: usize = 0;
+            while (slot < want.len) : (slot += 1) {
+                if (!seen[slot] and @abs(r[face].area - want[slot]) < 1e-8) {
+                    seen[slot] = true;
+                    break;
+                }
+            }
+        }
+        for (seen) |flag| try testing.expect(flag);
+        cad.cad_sketch_regions_free(gate_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
