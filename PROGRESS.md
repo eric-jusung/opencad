@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/sketch-trim`. PR: https://github.com/eric-jusung/opencad/pull/16 (base `kernel/sketch-offset`).
+Branch `kernel/sketch-boolean`, stacked on `kernel/sketch-trim`.
 
-`cad_sketch_trim_curve` removes the line or arc with `curve_id`. Two lines become one, and the surviving line keeps id 2. An unknown id or a non-finite click returns invalid arguments. The stub left both counts unchanged. The line type has point ids and no coordinates, so this entry cannot clip a segment to the click.
+`cad_sketch_boolean_2d` combines two closed wires. The overlap of the squares [0, 10]² and [5, 15]² stays inside [5, 10]². The union spans both squares, out to 15. The difference keeps the (10, 5) notch and drops the part that belongs only to the second square. The stub left the output empty.
 
-Test: `kernel-zig/tests/test_sketch_trim.zig` (2 passed).
+Test: `kernel-zig/tests/test_sketch_boolean.zig` (2 passed).
 
 ## Next action
 
-`cad_sketch_boolean_2d` still returns without writing the output wire. Combine the two wires with the requested boolean, with a test that the empty output fails. Keep it on its own branch stacked on `kernel/sketch-trim`. Do not merge `main`.
+`cad_op_extrude_wire` still builds a 2×2×depth box for a wire that is not a circle, and it ignores `dir`. Extrude the wire's actual profile along the direction, with a test that a 10 mm profile is not 2 mm wide. Keep it on its own branch stacked on `kernel/sketch-boolean`. Do not merge `main`.

@@ -19,9 +19,10 @@
 - [x] `cad_sketch_pattern_2d` repeats a wire on a grid and around a center. The stub returned no wires.
 - [x] `cad_sketch_offset_wire` shifts a wire to the left of its direction. A closed loop's corners stay joined.
 - [x] `cad_sketch_trim_curve` removes the line or arc with the given id. A finite click is required.
+- [x] `cad_sketch_boolean_2d` intersects, unions, and subtracts two closed wires. The overlap of two 10 mm squares is 5 mm across.
 
 ## Next
-- [ ] `cad_sketch_boolean_2d` combines two wires. It currently returns without writing the output.
+- [ ] `cad_op_extrude_wire` follows the wire profile. A non-circle wire is still a 2×2×depth box, and the direction is ignored.
 
 ## Not in scope
 
