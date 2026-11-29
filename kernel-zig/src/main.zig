@@ -276,6 +276,8 @@ pub export fn cad_dag_evaluate(
     };
     var datum_planes = std.AutoHashMap(u32, DatumRecord).init(alloc);
     defer datum_planes.deinit();
+    var datum_axes = std.AutoHashMap(u32, DatumRecord).init(alloc);
+    defer datum_axes.deinit();
 
     for (node_slice[0..active_count]) |node| {
         if (node.is_suppressed != 0) continue;
@@ -288,6 +290,12 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.revolve.angle_rad));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_origin));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_direction));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
+            .DatumAxis => {
+                hasher.update(std.mem.asBytes(&node.params.datum_axis.point));
+                hasher.update(std.mem.asBytes(&node.params.datum_axis.direction));
             },
             .BooleanUnion, .BooleanCut, .BooleanIntersect => {
                 hasher.update(std.mem.asBytes(&node.params.boolean_op.tool_feature_id));
@@ -391,17 +399,22 @@ pub export fn cad_dag_evaluate(
             .Revolve => {
                 const angle = node.params.revolve.angle_rad;
                 if (!(angle > 0) or !std.math.isFinite(angle)) return .InvalidArguments;
-                const origin = surface_brep.Vec3d.init(
+                var origin = surface_brep.Vec3d.init(
                     node.params.revolve.axis_origin.x,
                     node.params.revolve.axis_origin.y,
                     node.params.revolve.axis_origin.z,
                 );
-                const axis = surface_brep.Vec3d.init(
+                var axis = surface_brep.Vec3d.init(
                     node.params.revolve.axis_direction.x,
                     node.params.revolve.axis_direction.y,
                     node.params.revolve.axis_direction.z,
                 );
-                if (axis.length() < 1e-8) return .InvalidArguments;
+                if (axis.length() < 1e-8) {
+                    if (node.parent_count < 1) return .InvalidArguments;
+                    const datum = datum_axes.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                    origin = datum.origin;
+                    axis = datum.normal;
+                }
                 const handle = surface_brep.allocBrepId();
                 const profile = [_][2]f64{
                     .{ 5, -2 },
@@ -568,7 +581,19 @@ pub export fn cad_dag_evaluate(
                 datum_planes.put(node.feature_id, .{ .origin = origin, .normal = normal }) catch return .OutOfMemory;
             },
             .DatumAxis => {
-                // Wave 13 features
+                var direction = surface_brep.Vec3d.init(
+                    node.params.datum_axis.direction.x,
+                    node.params.datum_axis.direction.y,
+                    node.params.datum_axis.direction.z,
+                );
+                if (direction.length() < 1e-8) return .InvalidArguments;
+                direction = direction.normalize();
+                const point = surface_brep.Vec3d.init(
+                    node.params.datum_axis.point.x,
+                    node.params.datum_axis.point.y,
+                    node.params.datum_axis.point.z,
+                );
+                datum_axes.put(node.feature_id, .{ .origin = point, .normal = direction }) catch return .OutOfMemory;
             },
             .CustomPlugin, _ => {
                 const op_id: u32 = @intCast(@intFromEnum(node.type));

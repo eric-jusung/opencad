@@ -143,3 +143,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG datum plane
 
 `cad_dag_evaluate` records a datum plane and shifts its origin by `offset_distance` along the normal. A draft with no neutral normal uses the second parent when that parent is a datum. A datum at z = 5 makes a 0.1 rad draft of the 40 mm³ bar pull the bottom in to about x = 1.5 and the top out to about x = 2.5. A draft with no datum, or a datum with a zero normal, returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG datum axis
+
+`cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis when it is the parent. An axis through z = 10 revolves the default profile from z = 8 to z = 12. An axis along +X makes the solid 4 mm along x and 16 mm across. A revolve with no axis, or an axis with a zero direction, returns `InvalidArguments`. A revolve that already has an axis keeps that axis. The C ABI header is unchanged.
