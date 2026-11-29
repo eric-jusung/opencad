@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-chamfer-edge`, stacked on `kernel/dag-fillet-edge`.
+Branch `kernel/dag-chamfer-edge`. PR: https://github.com/eric-jusung/opencad/pull/50 (base `kernel/dag-fillet-edge`).
 
 `cad_dag_evaluate` chamfers only the vertical edge at the minimum corner when `target_topo_count` is greater than zero. A 0.4 mm chamfer leaves `(2, 0, 0)` and puts a vertex on the bevel midpoint `(0.2, -1.8, 5)`. Chamfering every edge moves that opposite corner.
 
