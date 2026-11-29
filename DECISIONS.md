@@ -615,3 +615,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region chain of twenty-five lenses
 
 `cad_sketch_extract_regions` keeps a chain of twenty-five lenses. The chain of twenty-four, plus the arcs centered at `(0, 24*sqrt(3))` and `(1, 24*sqrt(3))`, from `(0.5, 47*sqrt(3)/2)` to `(0.5, 49*sqrt(3)/2)`, reports twenty-five faces of area 2*pi/3 - sqrt(3)/2. The twenty-fifth lens made the shared group too large, so no face was reported. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region chain of twenty-six lenses
+
+`cad_sketch_extract_regions` keeps a chain of twenty-six lenses. The chain of twenty-five, plus the arcs centered at `(0, 25*sqrt(3))` and `(1, 25*sqrt(3))`, from `(0.5, 49*sqrt(3)/2)` to `(0.5, 51*sqrt(3)/2)`, reports twenty-six faces of area 2*pi/3 - sqrt(3)/2. The twenty-sixth lens made the shared group too large, so no face was reported. The C ABI header is unchanged.
