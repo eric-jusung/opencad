@@ -206,6 +206,60 @@ pub const HlrProjector = struct {
         return drawing_view;
     }
 
+    /// Section the triangle mesh on `plane_point` + `plane_normal` and draw the cut in plane coordinates.
+    pub fn sectionMesh(
+        self: *HlrProjector,
+        vertices: []const [3]f64,
+        indices: []const u32,
+        plane_point: [3]f64,
+        plane_normal: [3]f64,
+    ) !HlrDrawingView {
+        var drawing_view = HlrDrawingView{ .allocator = self.allocator };
+        errdefer drawing_view.deinit();
+
+        var slicer = section.SectionSlicer.init(self.allocator);
+        var cut = try slicer.sliceMesh(vertices, indices, plane_point, plane_normal);
+        defer cut.deinit(self.allocator);
+        drawing_view.section_cut_area = cut.area;
+
+        for (cut.loops.items) |loop| {
+            if (loop.items.len < 3) continue;
+            var pts: std.ArrayListUnmanaged(f32) = .empty;
+            defer pts.deinit(self.allocator);
+            for (loop.items) |p| {
+                try pts.append(self.allocator, @floatCast(p[0]));
+                try pts.append(self.allocator, @floatCast(p[1]));
+            }
+            try pts.append(self.allocator, @floatCast(loop.items[0][0]));
+            try pts.append(self.allocator, @floatCast(loop.items[0][1]));
+            try drawing_view.addCurve(.Visible, pts.items, 1);
+
+            var min_x = loop.items[0][0];
+            var max_x = loop.items[0][0];
+            var min_y = loop.items[0][1];
+            var max_y = loop.items[0][1];
+            for (loop.items[1..]) |p| {
+                if (p[0] < min_x) min_x = p[0];
+                if (p[0] > max_x) max_x = p[0];
+                if (p[1] < min_y) min_y = p[1];
+                if (p[1] > max_y) max_y = p[1];
+            }
+            var hatches = try slicer.generateCrossHatching(min_x, max_x, min_y, max_y, 3.0);
+            defer hatches.deinit(self.allocator);
+            for (hatches.items) |h| {
+                const h_pts = [_]f32{
+                    @floatCast(h.x0),
+                    @floatCast(h.y0),
+                    @floatCast(h.x1),
+                    @floatCast(h.y1),
+                };
+                try drawing_view.addCurve(.Hatch, &h_pts, 1000);
+            }
+        }
+
+        return drawing_view;
+    }
+
     /// Wave 13: Project a section view with 45-degree cross hatching
     pub fn projectSectionView(
         self: *HlrProjector,
@@ -214,9 +268,21 @@ pub const HlrProjector = struct {
         plane_point: [3]f64,
         plane_normal: [3]f64,
     ) !HlrDrawingView {
-        _ = plane_point;
-        _ = plane_normal;
-        return self.projectBox(origin, size, .Section, true);
+        const x0 = origin[0];
+        const y0 = origin[1];
+        const z0 = origin[2];
+        const x1 = origin[0] + size[0];
+        const y1 = origin[1] + size[1];
+        const z1 = origin[2] + size[2];
+        const verts = [_][3]f64{
+            .{ x0, y0, z0 }, .{ x1, y0, z0 }, .{ x1, y1, z0 }, .{ x0, y1, z0 },
+            .{ x0, y0, z1 }, .{ x1, y0, z1 }, .{ x1, y1, z1 }, .{ x0, y1, z1 },
+        };
+        const tris = [_]u32{
+            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+            3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
+        };
+        return self.sectionMesh(&verts, &tris, plane_point, plane_normal);
     }
 
     /// Wave 13: Project an auxiliary drawing view along an arbitrary normal vector
