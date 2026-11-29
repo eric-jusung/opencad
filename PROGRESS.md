@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-datum-tangent`, stacked on `kernel/dag-datum-midplane`.
+Branch `kernel/dag-datum-tangent`. PR: https://github.com/eric-jusung/opencad/pull/45 (base `kernel/dag-datum-midplane`).
 
 `cad_dag_evaluate` puts a Tangent datum on the parent bounding box's far corner along the normal. The 40 mm³ bar runs z = 0..10, so a +Z tangent sits at z = 10. A 0.1 rad draft with pull +Z leaves the top near x = 2 and pulls the bottom in to about x = 1. The old path left the origin at z = 0, so the bottom stayed at x = 2 and the top went to about x = 3.
 
