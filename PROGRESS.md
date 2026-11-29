@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/cdml-dxf`, stacked on `kernel/cdml-while`.
+Branch `kernel/cdml-dxf`. PR: https://github.com/eric-jusung/opencad/pull/8 (base `kernel/cdml-while`).
 
 `<dxf target plane-point plane-normal>` sections the named solid and writes a DXF. The 10 mm box cut on z = 5 has a VISIBLE line through `-10.0000`. The same box missed at z = 100 has a header and no LINE entities. A fixed 50×30 projection would not match both files.
 
