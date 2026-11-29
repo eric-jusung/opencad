@@ -17,9 +17,10 @@
 - [x] `cad_op_hole_wizard` cuts a cylinder. A counterbore and a countersink remove more than the plain hole.
 - [x] `cad_op_split_body` cuts a solid on a plane. A midplane split of the 1000 mm³ box yields two 500 mm³ halves.
 - [x] `cad_sketch_pattern_2d` repeats a wire on a grid and around a center. The stub returned no wires.
+- [x] `cad_sketch_offset_wire` shifts a wire to the left of its direction. A closed loop's corners stay joined.
 
 ## Next
-- [ ] `cad_sketch_offset_wire` writes an offset of the input wire. It currently leaves the output untouched.
+- [ ] `cad_sketch_trim_curve` trims the curve nearest the click. It currently ignores the click.
 
 ## Not in scope
 

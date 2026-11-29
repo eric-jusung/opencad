@@ -67,3 +67,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — sketch pattern
 
 `cad_sketch_pattern_2d` copies the wire. Type 0 is a `count_x` by `count_y` grid, including the seed at the origin of the pattern. Type 1 rotates `count_x` copies about the center by `total_angle / count`, so a full turn does not place the last copy on the first. More than 64 copies, a zero count, or an unknown type returns `InvalidArguments`. Copied segment arrays are released with `cad_sketch_pattern_free`. Weights and knots still alias the source wire. The C ABI header is unchanged.
+
+## 2026-11-30 — sketch offset
+
+`cad_sketch_offset_wire` moves a wire to the left of its direction by `distance`. An open line keeps its length and shifts both endpoints. A closed chain of lines uses the corner bisector, so a counterclockwise loop moves inward. A circle grows its radius by the same distance. A missing wire or a non-finite distance returns `InvalidArguments`. The new segments are released with `cad_sketch_offset_free`. The C ABI header is unchanged.
