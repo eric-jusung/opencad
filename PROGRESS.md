@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-closed`, stacked on `kernel/sketch-region-guide-lines`.
+Branch `kernel/sketch-region-closed`. PR: https://github.com/eric-jusung/opencad/pull/77 (base `kernel/sketch-region-guide-lines`).
 
 `cad_sketch_extract_regions` keeps a line chain only when it returns to its start. A 4 by 6 rectangle whose closing line `(0, 6)-(0, 0)` is construction reports no region. A fully closed rectangle still reports area 24.
 
