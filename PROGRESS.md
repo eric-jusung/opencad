@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/cdml-for`, stacked on `kernel/cdml-if`.
+Branch `kernel/cdml-for`. PR: https://github.com/eric-jusung/opencad/pull/3 (base `kernel/cdml-if`).
 
 `<for var from to>` repeats its children on an inclusive integer range and restores the index variable afterwards. `from="0" to="1"` builds the box at `i = 0` and then replaces it at `i = 1`, so the surviving solid is translated by 40 mm. A document variable `i = 7` is visible again after the loop.
 
