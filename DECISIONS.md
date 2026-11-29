@@ -375,3 +375,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region diameter and chord
 
 `cad_sketch_extract_regions` keeps a chord that sits beside a diameter. A line from `(-2, 0)` to `(2, 0)` and a line from `(-2, 0.5)` to `(2, 0.5)` report faces of area pi/2, pi/6 + sqrt(3)/4, and pi/3 - sqrt(3)/4. The diameter was applied alone, so both halves stayed area pi/2. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region both chords
+
+`cad_sketch_extract_regions` cuts each side of a diameter when that side holds one chord. A diameter on `y = 0` plus chords on `y = 0.5` and `y = -0.5` reports two faces of area pi/3 - sqrt(3)/4 and two faces of area pi/6 + sqrt(3)/4. One chord was kept, so the other half stayed area pi/2. The C ABI header is unchanged.

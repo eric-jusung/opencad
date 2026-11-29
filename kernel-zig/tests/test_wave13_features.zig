@@ -1103,6 +1103,59 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(usize, 1), bands);
         cad.cad_sketch_regions_free(mixed_regions);
     }
+
+    var sided_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = -2, .y = -0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 2, .y = -0.5, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&sided_pts);
+    var sided_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+    };
+    var sided_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var sided_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var sided_count: u32 = 0;
+    const sided_st = cad.cad_sketch_extract_regions(
+        &sided_lines,
+        3,
+        &sided_arcs,
+        1,
+        &sided_regions,
+        &sided_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, sided_st);
+    try testing.expectEqual(@as(u32, 4), sided_count);
+    try testing.expect(sided_regions != null);
+    if (sided_regions) |r| {
+        const cap = std.math.pi / 3.0 - @sqrt(3.0) / 4.0;
+        const band = std.math.pi / 6.0 + @sqrt(3.0) / 4.0;
+        var caps: usize = 0;
+        var bands: usize = 0;
+        var face: usize = 0;
+        while (face < 4) : (face += 1) {
+            if (@abs(r[face].area - cap) < 1e-8) caps += 1;
+            if (@abs(r[face].area - band) < 1e-8) bands += 1;
+        }
+        try testing.expectEqual(@as(usize, 2), caps);
+        try testing.expectEqual(@as(usize, 2), bands);
+        cad.cad_sketch_regions_free(sided_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
