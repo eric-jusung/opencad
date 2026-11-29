@@ -219,6 +219,46 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
         cad.cad_sketch_regions_free(reverse_regions);
     }
+
+    var both_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 10, .y = 10, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 12, .y = 10, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 12, .y = 12, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 10, .y = 12, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&both_pts);
+    var both_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 1, .is_construction = 0 },
+        .{ .id = 5, .start_point_id = 5, .end_point_id = 6, .is_construction = 0 },
+        .{ .id = 6, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 7, .start_point_id = 7, .end_point_id = 8, .is_construction = 0 },
+        .{ .id = 8, .start_point_id = 8, .end_point_id = 5, .is_construction = 0 },
+    };
+    var both_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var both_count: u32 = 0;
+    const both_st = cad.cad_sketch_extract_regions(
+        &both_lines,
+        8,
+        null,
+        0,
+        &both_regions,
+        &both_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, both_st);
+    try testing.expectEqual(@as(u32, 2), both_count);
+    try testing.expect(both_regions != null);
+    if (both_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectApproxEqAbs(@as(f64, 4.0), r[1].area, 1e-4);
+        cad.cad_sketch_regions_free(both_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

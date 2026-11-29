@@ -279,3 +279,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region reverse
 
 `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24. Matching only a line that starts at the previous end stopped early and reported area 12. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region loops
+
+`cad_sketch_extract_regions` emits one region per disjoint chain. A 4 by 6 rectangle followed by a separate 2 by 2 square reports two regions, areas 24 and 4. The first chain alone left the square out. The C ABI header is unchanged.

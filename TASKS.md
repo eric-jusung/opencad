@@ -71,9 +71,10 @@
 - [x] `cad_sketch_extract_regions` measures a bound point table. A 4 by 6 rectangle reports area 24. With no table bound, the area stays 100.
 - [x] `cad_sketch_extract_regions` chains lines by shared endpoints. A 4 by 6 rectangle listed out of array order still reports area 24.
 - [x] `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24.
+- [x] `cad_sketch_extract_regions` emits one region per disjoint chain. A 4 by 6 rectangle and a separate 2 by 2 square report areas 24 and 4.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps only the first chain. A 4 by 6 rectangle followed by a separate 2 by 2 square reports one region of area 24. The square should be a second region of area 4. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` marks every loop outer. A 2 by 2 square strictly inside a 4 by 6 rectangle, from `(1, 1)` to `(3, 3)`, is a second region with `is_outer` 1. That square should be a hole: `is_outer` 0, while the rectangle stays area 24. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
