@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-construction`, stacked on `kernel/sketch-region-circle-fit`.
+Branch `kernel/sketch-region-construction`. PR: https://github.com/eric-jusung/opencad/pull/75 (base `kernel/sketch-region-circle-fit`).
 
 `cad_sketch_extract_regions` ignores a construction circle. A full-circle arc of radius 1 with `is_construction` 1 reports no region. A non-construction circle of radius 1 is still one outer region of area pi.
 
