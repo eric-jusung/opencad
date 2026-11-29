@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-trim-click`, stacked on `kernel/op-revolve-caps`.
+Branch `kernel/sketch-trim-click`. PR: https://github.com/eric-jusung/opencad/pull/60 (base `kernel/op-revolve-caps`).
 
 `cad_sketch_trim_curve` shortens a line to the click when the point table is bound. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` stays one line and its end moves to `(6, 0)`. Without the table the curve is still removed.
 
