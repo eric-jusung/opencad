@@ -77,9 +77,10 @@
 - [x] `cad_sketch_extract_regions` turns a full-circle arc into a region. Radius 1 with no lines reports one outer region of area pi.
 - [x] `cad_sketch_extract_regions` marks a smaller concentric circle as a hole. Radius 1 inside radius 2 has `is_outer` 0 and area pi. The outer circle stays area `4 * pi`.
 - [x] `cad_sketch_extract_regions` keeps a circle outer when it crosses a polygon. A radius-10 circle at `(2, 3)` stays `is_outer` 1. A radius-0.5 circle there stays a hole, and the rectangle stays area 24.
+- [x] `cad_sketch_extract_regions` ignores a construction circle. A radius-1 arc with `is_construction` 1 reports no region. A normal circle still reports area pi.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` still turns a construction circle into a region. A full-circle arc of radius 1 with `is_construction` 1 reports area pi. It should report no region. A non-construction circle of radius 1 still reports one outer region of area pi. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` still measures construction lines. A 4 by 6 rectangle whose four lines have `is_construction` 1 reports area 24. It should report no region. A rectangle with `is_construction` 0 still reports area 24. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
