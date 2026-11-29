@@ -914,6 +914,23 @@ pub fn extractRegions(
         _ = try internVertex(allocator, &verts, a);
         _ = try internVertex(allocator, &verts, b);
     }
+    var left: usize = 0;
+    while (left < lines.len) : (left += 1) {
+        if (lines[left].is_construction != 0) continue;
+        const a = sketchPointXY(points, lines[left].start_point_id) orelse continue;
+        const b = sketchPointXY(points, lines[left].end_point_id) orelse continue;
+        if (pointDist(a, b) <= 1e-9) continue;
+        var right: usize = left + 1;
+        while (right < lines.len) : (right += 1) {
+            if (lines[right].is_construction != 0) continue;
+            const c = sketchPointXY(points, lines[right].start_point_id) orelse continue;
+            const d = sketchPointXY(points, lines[right].end_point_id) orelse continue;
+            if (pointDist(c, d) <= 1e-9) continue;
+            if (segmentCross(a, b, c, d)) |xy| {
+                _ = try internVertex(allocator, &verts, xy);
+            }
+        }
+    }
     for (lines) |line| {
         if (line.is_construction != 0) continue;
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
@@ -1103,6 +1120,22 @@ const EdgeHit = struct {
     t: f64,
     at: usize,
 };
+
+fn segmentCross(a: [2]f64, b: [2]f64, c: [2]f64, d: [2]f64) ?[2]f64 {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const cdx = d[0] - c[0];
+    const cdy = d[1] - c[1];
+    const denom = abx * cdy - aby * cdx;
+    if (@abs(denom) <= 1e-12) return null;
+    const acx = c[0] - a[0];
+    const acy = c[1] - a[1];
+    const t = (acx * cdy - acy * cdx) / denom;
+    const u = (acx * aby - acy * abx) / denom;
+    if (t <= 1e-8 or t >= 1.0 - 1e-8) return null;
+    if (u <= 1e-8 or u >= 1.0 - 1e-8) return null;
+    return .{ a[0] + abx * t, a[1] + aby * t };
+}
 
 fn lessEdgeHit(_: void, a: EdgeHit, b: EdgeHit) bool {
     return a.t < b.t;

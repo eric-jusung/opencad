@@ -87,9 +87,10 @@
 - [x] `cad_sketch_extract_regions` keeps the closed path with the larger area. A shortcut from `(4, 0)` to `(0, 6)` closes a triangle of area 12, and the 4 by 6 rectangle remains the region, area 24.
 - [x] `cad_sketch_extract_regions` reports both faces of a split rectangle. A shortcut from `(4, 0)` to `(0, 6)` yields two regions of area 12.
 - [x] `cad_sketch_extract_regions` splits an edge at an interior junction. A line from `(2, 0)` to `(2, 6)` divides a 4 by 6 rectangle into two faces of area 12.
+- [x] `cad_sketch_extract_regions` splits crossing lines. Two diagonals of a 4 by 6 rectangle meet at `(2, 3)` and report four faces of area 6.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` leaves crossing diagonals unsplit. Two diagonals of a 4 by 6 rectangle cross at `(2, 3)`, and that point is not a vertex, so the four faces of area 6 are missing. Splitting both diagonals there should report those four faces. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` leaves a circle whole when a diameter crosses it. A radius-1 circle at the origin plus a line from `(0, -1)` to `(0, 1)` reports one region of area pi. The diameter should split it into two faces of area pi/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
