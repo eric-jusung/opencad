@@ -234,6 +234,10 @@ pub export fn cad_solid_release(solid_handle: CadSolidHandle) CadStatus {
         s.deinit(alloc);
         found = true;
     }
+    if (surface_brep.solid_brep_store.contains(solid_handle)) {
+        surface_brep.solid_free(solid_handle);
+        found = true;
+    }
     if (soa_solid_store.fetchRemove(solid_handle)) |kv| {
         var s = kv.value;
         s.deinit(alloc);
@@ -1075,21 +1079,48 @@ pub fn cad_op_extrude_wire(
     if (wire == null or depth <= 0.0) return .InvalidArguments;
 
     const alloc = memory.getAllocator();
-    const handle = next_handle;
-    next_handle += 1;
-
+    const src = wire.?;
     var has_arc = false;
+    var all_lines = src.segment_count >= 3 and src.segments != null;
     var radius: f32 = 1.0;
-    if (wire.?.segments != null and wire.?.segment_count > 0) {
-        const segs = wire.?.segments.?[0..wire.?.segment_count];
+    if (src.segments != null and src.segment_count > 0) {
+        const segs = src.segments.?[0..src.segment_count];
         for (segs) |seg| {
             if (seg.type == .Circle or seg.type == .Arc) {
                 has_arc = true;
+                all_lines = false;
                 if (seg.radius > 0.0) radius = @floatCast(seg.radius);
                 break;
             }
+            if (seg.type != .Line) all_lines = false;
         }
     }
+
+    if (all_lines) {
+        const direction = dir orelse return .InvalidArguments;
+        const axis = surface_brep.Vec3d.init(direction[0], direction[1], direction[2]);
+        if (axis.length() < 1e-12) return .InvalidArguments;
+        var pts = std.ArrayList([2]f64).empty;
+        defer pts.deinit(alloc);
+        const segs = src.segments.?[0..src.segment_count];
+        for (segs) |seg| pts.append(alloc, seg.start) catch return .OutOfMemory;
+        var area: f64 = 0;
+        for (pts.items, 0..) |p, i| {
+            const q = pts.items[(i + 1) % pts.items.len];
+            area += p[0] * q[1] - q[0] * p[1];
+        }
+        if (area < 0) std.mem.reverse([2]f64, pts.items);
+        if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+        const handle: u32 = @intCast(next_handle);
+        next_handle += 1;
+        const extruded = surface_brep.solid_extrude_profile(handle, pts.items, axis, depth);
+        if (extruded == 0) return .OutOfMemory;
+        out_h.* = extruded;
+        return .Ok;
+    }
+
+    const handle = next_handle;
+    next_handle += 1;
 
     if (has_arc) {
         const s = cylinder.createCylinder(alloc, handle, radius, @floatCast(depth)) catch return .OutOfMemory;
@@ -1100,7 +1131,6 @@ pub fn cad_op_extrude_wire(
         solid_store.put(handle, s) catch return .OutOfMemory;
     }
 
-    _ = dir;
     out_h.* = handle;
     return .Ok;
 }

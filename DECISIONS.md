@@ -79,3 +79,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — sketch boolean
 
 `cad_sketch_boolean_2d` combines two closed line wires. Intersect clips A by B. Union and subtract keep vertices that lie outside the other loop and add the points where the edges cross, then order them around the centroid. The loops are treated as convex. A cutter that sits fully inside the subject, with no edge crossing, is not cut out as a hole. Fewer than three segments, or a missing wire, returns `InvalidArguments`. The result is released with `cad_sketch_boolean_free`. The C ABI header is unchanged.
+
+## 2026-11-30 — wire extrude
+
+`cad_op_extrude_wire` extrudes a closed line loop along `dir` by `depth`. Profile x and y are placed in the plane perpendicular to that direction, so a 10 mm square stays 10 mm wide and the thickness follows the direction. A zero or missing direction returns `InvalidArguments`. A circle or arc still uses the cylinder path. The C ABI header is unchanged.

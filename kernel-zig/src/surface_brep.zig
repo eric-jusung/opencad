@@ -4421,6 +4421,75 @@ fn capPlaneCuts(
     }
 }
 
+/// Extrude a closed 2D profile along `direction` by `depth`. Profile x/y lie in the plane
+/// perpendicular to the direction, so a 10 mm square stays 10 mm wide.
+pub fn solid_extrude_profile(solid_id: u32, pts: []const [2]f64, direction: Vec3d, depth: f64) u64 {
+    if (pts.len < 3 or depth <= 0) return 0;
+    const look = direction.normalize();
+    if (look.length() < 0.5) return 0;
+    const helper = if (@abs(look.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const right = helper.cross(look).normalize();
+    const up = look.cross(right);
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    const n = pts.len;
+    var i: usize = 0;
+    while (i < n) : (i += 1) {
+        const base = right.scale(pts[i][0]).add(up.scale(pts[i][1]));
+        mesh.vertices.append(alloc, base) catch {
+            mesh.deinit();
+            return 0;
+        };
+        mesh.normals.append(alloc, look.scale(-1)) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    i = 0;
+    while (i < n) : (i += 1) {
+        const base = right.scale(pts[i][0]).add(up.scale(pts[i][1]));
+        mesh.vertices.append(alloc, base.add(look.scale(depth))) catch {
+            mesh.deinit();
+            return 0;
+        };
+        mesh.normals.append(alloc, look) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    i = 1;
+    while (i + 1 < n) : (i += 1) {
+        const tri = [_]u32{ 0, @intCast(i + 1), @intCast(i) };
+        mesh.indices.appendSlice(alloc, &tri) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    const top0: u32 = @intCast(n);
+    i = 1;
+    while (i + 1 < n) : (i += 1) {
+        const tri = [_]u32{ top0, top0 + @as(u32, @intCast(i)), top0 + @as(u32, @intCast(i + 1)) };
+        mesh.indices.appendSlice(alloc, &tri) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    i = 0;
+    while (i < n) : (i += 1) {
+        const j = (i + 1) % n;
+        const b0: u32 = @intCast(i);
+        const b1: u32 = @intCast(j);
+        const t0: u32 = @intCast(n + i);
+        const t1: u32 = @intCast(n + j);
+        const quad = [_]u32{ b0, b1, t1, b0, t1, t0 };
+        mesh.indices.appendSlice(alloc, &quad) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    return putNewSolid(mesh);
+}
+
 /// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
 pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
     return solid_frustum(origin, axis, radius, radius, length);
