@@ -1991,7 +1991,7 @@ pub export fn cad_sketch_trim_curve(
     var no_arcs: [0]c_abi.CadSketchArc2D = .{};
     const line_slice = if (lc.* == 0) no_lines[0..] else lines.?[0..lc.*];
     const arc_slice = if (ac.* == 0) no_arcs[0..] else arcs.?[0..ac.*];
-    const trimmed = sketch2d.trimCurve(line_slice, arc_slice, curve_id) catch return .InvalidArguments;
+    const trimmed = sketch2d.trimCurve(line_slice, arc_slice, curve_id, click_x, click_y) catch return .InvalidArguments;
     lc.* = @intCast(trimmed.line_count);
     ac.* = @intCast(trimmed.arc_count);
     return .Ok;
