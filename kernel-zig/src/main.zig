@@ -299,6 +299,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Thread => {
+                hasher.update(std.mem.asBytes(&node.params.thread));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -425,7 +430,17 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .Thread, .DatumPlane, .DatumAxis => {
+            .Thread => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                var threaded: c_abi.CadSolidHandle = 0;
+                const st = cad_op_thread(parent_h, &node.params.thread, &threaded);
+                if (st != .Ok) return st;
+                last_solid_handle = threaded;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .DatumPlane, .DatumAxis => {
                 // Wave 13 features
             },
             .CustomPlugin, _ => {
