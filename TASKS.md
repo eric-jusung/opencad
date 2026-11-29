@@ -26,9 +26,10 @@
 - [x] `cad_op_loft_wires` lofts between section wires. A 10 mm square to a 2 mm square is not the fixed 2×2×3 box.
 - [x] `cad_sketch3d_get_dof` counts equations by constraint type. One point with `AlongX` has 1 degree of freedom.
 - [x] `cad_dag_evaluate` extrudes a 2 mm square along the feature direction. Distance 10 along +X is 10 mm in x and 2 mm in z.
+- [x] `cad_dag_evaluate` revolves the default profile around the feature axis. A full turn reaches radius 8, not the fixed radius-1 cylinder.
 
 ## Next
-- [ ] `cad_dag_evaluate` revolves around the feature axis. A revolve is still a cylinder of radius 1 and height 2.
+- [ ] `cad_dag_evaluate` boolean nodes do nothing. A union should combine the parent solid and the tool.
 
 ## Not in scope
 
