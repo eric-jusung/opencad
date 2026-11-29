@@ -2021,7 +2021,58 @@ fn chordJoins(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, 
         const end = sketchPointXY(points, end_id) orelse return false;
         if (distPointSeg(start, a, b) <= 1e-9 and distPointSeg(end, a, b) <= 1e-9) return true;
     }
-    return false;
+    return chordSpanCovered(lines, points, start_id, end_id);
+}
+
+fn lessSpan(_: void, a: [2]f64, b: [2]f64) bool {
+    return a[0] < b[0];
+}
+
+fn lineGap(a: [2]f64, b: [2]f64, p: [2]f64) f64 {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const ab = @sqrt(abx * abx + aby * aby);
+    if (!(ab > 1e-12)) return pointDist(p, a);
+    return @abs(abx * (a[1] - p[1]) - aby * (a[0] - p[0])) / ab;
+}
+
+fn chordSpanCovered(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, start_id: u32, end_id: u32) bool {
+    const start = sketchPointXY(points, start_id) orelse return false;
+    const end = sketchPointXY(points, end_id) orelse return false;
+    const dx = end[0] - start[0];
+    const dy = end[1] - start[1];
+    const len2 = dx * dx + dy * dy;
+    if (!(len2 > 1e-18)) return false;
+    var spans: [16][2]f64 = undefined;
+    var n: usize = 0;
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        if (lineGap(start, end, a) > 1e-8 or lineGap(start, end, b) > 1e-8) continue;
+        var ta = ((a[0] - start[0]) * dx + (a[1] - start[1]) * dy) / len2;
+        var tb = ((b[0] - start[0]) * dx + (b[1] - start[1]) * dy) / len2;
+        if (ta > tb) {
+            const tmp = ta;
+            ta = tb;
+            tb = tmp;
+        }
+        if (tb < -1e-9 or ta > 1.0 + 1e-9) continue;
+        if (ta < 0) ta = 0;
+        if (tb > 1) tb = 1;
+        if (!(tb - ta > 1e-9)) continue;
+        if (n == spans.len) return false;
+        spans[n] = .{ ta, tb };
+        n += 1;
+    }
+    if (n == 0) return false;
+    std.mem.sort([2]f64, spans[0..n], {}, lessSpan);
+    var covered: f64 = 0;
+    for (spans[0..n]) |span| {
+        if (span[0] > covered + 1e-8) return false;
+        if (span[1] > covered) covered = span[1];
+    }
+    return covered >= 1.0 - 1e-8;
 }
 
 fn samePlace(points: []const CadSketchPoint2D, a: u32, b: u32) bool {
