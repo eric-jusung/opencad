@@ -696,7 +696,31 @@ fn cutterInside(a: []const [2]f64, b: []const [2]f64) bool {
     return true;
 }
 
+fn loopsDisjoint(a: []const [2]f64, b: []const [2]f64) bool {
+    for (a) |p| {
+        if (pointInsideConvex(b, p, false)) return false;
+    }
+    for (b) |p| {
+        if (pointInsideConvex(a, p, false)) return false;
+    }
+    for (a, 0..) |a0, i| {
+        const a1 = a[(i + 1) % a.len];
+        for (b, 0..) |b0, j| {
+            const b1 = b[(j + 1) % b.len];
+            if (edgeCross(a0, a1, b0, b1) != null) return false;
+        }
+    }
+    return true;
+}
+
 fn collectOutline(allocator: std.mem.Allocator, a: []const [2]f64, b: []const [2]f64, subtract: bool) ![][2]f64 {
+    if (!subtract and loopsDisjoint(a, b)) {
+        var both: std.ArrayList([2]f64) = .empty;
+        errdefer both.deinit(allocator);
+        for (a) |p| try both.append(allocator, p);
+        for (b) |p| try both.append(allocator, p);
+        return both.toOwnedSlice(allocator);
+    }
     if (subtract and cutterInside(a, b)) {
         var hole: std.ArrayList([2]f64) = .empty;
         errdefer hole.deinit(allocator);
