@@ -435,3 +435,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region arc loop
 
 `cad_sketch_extract_regions` keeps a line chain closed by one arc. Lines `(0, 0)-(1, 0)`, `(2, 1)-(2, 2)`, `(2, 2)-(0, 2)`, and `(0, 2)-(0, 0)`, plus an arc of radius 1 centered at `(1, 1)` from `(1, 0)` to `(2, 1)`, report one face of area 3 + pi/4. The chain was open and the arc was skipped, so no region was reported. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region two arcs
+
+`cad_sketch_extract_regions` keeps two arcs on one line chain. A 3 by 3 square with quarter arcs of radius 1 from `(0, 1)` to `(1, 0)` and from `(2, 0)` to `(3, 1)` reports one face of area 7 + pi/2. One arc was kept, so two arcs reported no region. The C ABI header is unchanged.
