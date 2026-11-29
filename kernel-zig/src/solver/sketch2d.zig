@@ -2015,6 +2015,11 @@ fn chordJoins(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, 
         const forward = samePlace(points, line.start_point_id, start_id) and samePlace(points, line.end_point_id, end_id);
         const back = samePlace(points, line.start_point_id, end_id) and samePlace(points, line.end_point_id, start_id);
         if (forward or back) return true;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        const start = sketchPointXY(points, start_id) orelse return false;
+        const end = sketchPointXY(points, end_id) orelse return false;
+        if (distPointSeg(start, a, b) <= 1e-9 and distPointSeg(end, a, b) <= 1e-9) return true;
     }
     return false;
 }
