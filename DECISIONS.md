@@ -347,3 +347,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region crossing
 
 `cad_sketch_extract_regions` splits two lines where they cross. Two diagonals of a 4 by 6 rectangle meet at `(2, 3)`, and the four faces each report area 6. The crossing was not a vertex, so those faces were missing. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region diameter
+
+`cad_sketch_extract_regions` splits a circle along a diameter. A radius-1 circle at the origin plus a line from `(0, -1)` to `(0, 1)` reports two faces of area pi/2. The circle was one region of area pi. The C ABI header is unchanged.

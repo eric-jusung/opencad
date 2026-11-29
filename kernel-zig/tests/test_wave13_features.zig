@@ -796,6 +796,44 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         }
         cad.cad_sketch_regions_free(cross_regions);
     }
+
+    var diam_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 0, .y = -1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&diam_pts);
+    var diam_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+    };
+    var diam_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var diam_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var diam_count: u32 = 0;
+    const diam_st = cad.cad_sketch_extract_regions(
+        &diam_lines,
+        1,
+        &diam_arcs,
+        1,
+        &diam_regions,
+        &diam_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, diam_st);
+    try testing.expectEqual(@as(u32, 2), diam_count);
+    try testing.expect(diam_regions != null);
+    if (diam_regions) |r| {
+        try testing.expectApproxEqAbs(std.math.pi * 0.5, r[0].area, 1e-9);
+        try testing.expectApproxEqAbs(std.math.pi * 0.5, r[1].area, 1e-9);
+        cad.cad_sketch_regions_free(diam_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
