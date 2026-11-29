@@ -108,6 +108,32 @@ test "loft continuity inserts a wider mid ring" {
     try testing.expect(midWider(bulged));
 }
 
+fn maxMidX(handle: u64) f64 {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var best: f64 = -1e300;
+    for (mesh.vertices.items) |p| {
+        if (p.z > 0.4 and p.z < 0.6) best = @max(best, p.x);
+    }
+    return best;
+}
+
+test "loft continuity 2 bulges farther than continuity 1" {
+    var bottom = square(2);
+    var top = square(2);
+    const bottom_wire = cad.c_abi.CadWire2D{ .segments = &bottom, .segment_count = 4, .is_closed = true };
+    const top_wire = cad.c_abi.CadWire2D{ .segments = &top, .segment_count = 4, .is_closed = true };
+    const pair = [_]? *const cad.c_abi.CadWire2D{ &bottom_wire, &top_wire };
+
+    var mild: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_loft_wires(&pair, 2, 1, &mild));
+    defer _ = cad.cad_solid_release(mild);
+    var strong: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_loft_wires(&pair, 2, 2, &strong));
+    defer _ = cad.cad_solid_release(strong);
+    try testing.expect(maxMidX(mild) < 2.6);
+    try testing.expect(maxMidX(strong) > 2.8);
+}
+
 test "loft rejects a single section" {
     var only = square(10);
     const wire = cad.c_abi.CadWire2D{ .segments = &only, .segment_count = 4, .is_closed = true };
