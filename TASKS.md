@@ -52,9 +52,10 @@
 - [x] An open shell joins the outer loop to the inner loop. An inward 0.3 mm opening has a triangle from z = 10 to z = 9.7.
 - [x] `cad_dag_evaluate` drafts only the face closest to +Y when `draft_face_count` is greater than zero. The top of that face passes y = 0.5 and the top's x stays at 2.
 - [x] `cad_dag_evaluate` fillets only the vertical edge at `(0, -2)` when `target_topo_count` is greater than zero. A 0.4 mm fillet moves that corner and leaves `(2, 0, 0)`.
+- [x] `cad_dag_evaluate` chamfers only the vertical edge at `(0, -2)` when `target_topo_count` is greater than zero. A 0.4 mm chamfer leaves `(2, 0, 0)` and puts a vertex on `(0.2, -1.8, 5)`.
 
 ## Next
-- [ ] `cad_dag_evaluate` still chamfers every convex edge and ignores `target_topo_count`. When the count is greater than zero, chamfer only the vertical edge at `(0, -2)`. A 0.4 mm chamfer then leaves `(2, 0, 0)` in place and puts a vertex on the bevel midpoint `(0.2, -1.8, 5)`. Chamfering every edge moves `(2, 0, 0)` as well.
+- [ ] `cad_dag_evaluate` still chamfers the minimum corner and ignores `target_topo_ids`. When the first id is non-zero, chamfer the vertical edge at `(2, 0)` instead. A 0.4 mm chamfer then leaves `(0, -2, 0)` and puts a vertex on `(1.8, -0.2, 5)`. Always using the minimum corner puts the vertex on `(0.2, -1.8, 5)`.
 
 ## Not in scope
 
