@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-loft-g2`, stacked on `kernel/op-loft-continuity`.
+Branch `kernel/op-loft-g2`. PR: https://github.com/eric-jusung/opencad/pull/58 (base `kernel/op-loft-continuity`).
 
 `cad_op_loft_wires` scales the mid ring by 2 when continuity is 2. Two identical 2 mm squares then have a mid-ring x greater than 2.8. Continuity 1 stays under 2.6.
 
