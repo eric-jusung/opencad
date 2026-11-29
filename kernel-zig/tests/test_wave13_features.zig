@@ -1839,6 +1839,59 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[0].area - (3.0 + std.math.pi / 4.0)) < 1e-8);
         cad.cad_sketch_regions_free(roundsq_regions);
     }
+
+    var twornd_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 3, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 2, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 3, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 0, .y = 3, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&twornd_pts);
+    var twornd_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 5, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 7, .end_point_id = 8, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 8, .end_point_id = 1, .is_construction = 0 },
+    };
+    var twornd_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 3,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 6,
+            .start_point_id = 4,
+            .end_point_id = 5,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var twornd_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var twornd_count: u32 = 0;
+    const twornd_st = cad.cad_sketch_extract_regions(
+        &twornd_lines,
+        4,
+        &twornd_arcs,
+        2,
+        &twornd_regions,
+        &twornd_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, twornd_st);
+    try testing.expectEqual(@as(u32, 1), twornd_count);
+    try testing.expect(twornd_regions != null);
+    if (twornd_regions) |r| {
+        try testing.expect(@abs(r[0].area - (7.0 + std.math.pi / 2.0)) < 1e-8);
+        cad.cad_sketch_regions_free(twornd_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
