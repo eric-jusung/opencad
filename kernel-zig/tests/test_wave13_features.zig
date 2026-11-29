@@ -27,6 +27,7 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         .{ .id = 3, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
         .{ .id = 0, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
         .{ .id = 0, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 0, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
     };
     var pt_count: u32 = 3;
     var lines = [_]cad.c_abi.CadSketchLine2D{
@@ -72,6 +73,32 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         3.0,
     );
     try testing.expectEqual(cad.CadStatus.Ok, c_st);
+
+    var ch_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 10, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 0, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    var ch_count: u32 = 3;
+    var ch_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+    };
+    var ch_line_count: u32 = 2;
+    const corner_st = cad.cad_sketch_chamfer_2d(
+        &ch_pts,
+        &ch_count,
+        &ch_lines,
+        &ch_line_count,
+        1,
+        2,
+        3.0,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, corner_st);
+    try testing.expectEqual(@as(u32, 4), ch_count);
+    try testing.expect(nearPoint(&ch_pts, 0, 3));
+    try testing.expect(nearPoint(&ch_pts, 3, 0));
 
     // Test 2D Region Extraction (Shoelace formula)
     var box_lines = [_]cad.c_abi.CadSketchLine2D{

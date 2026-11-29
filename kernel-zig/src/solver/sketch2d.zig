@@ -159,7 +159,7 @@ pub fn chamfer2D(
     line1_id: u32,
     line2_id: u32,
     distance: f64,
-) !void {
+) !bool {
     var l1: ?*CadSketchLine2D = null;
     var l2: ?*CadSketchLine2D = null;
     for (lines) |*l| {
@@ -169,13 +169,44 @@ pub fn chamfer2D(
     const line1 = l1 orelse return error.LineNotFound;
     const line2 = l2 orelse return error.LineNotFound;
 
+    const live = if (points.len > 0) points[0 .. points.len - 1] else points;
+    var p1_start: ?*CadSketchPoint2D = null;
     var p1_end: ?*CadSketchPoint2D = null;
     var p2_start: ?*CadSketchPoint2D = null;
-    for (points) |*p| {
+    var p2_end: ?*CadSketchPoint2D = null;
+    for (live) |*p| {
+        if (p.id == line1.start_point_id) p1_start = p;
         if (p.id == line1.end_point_id) p1_end = p;
         if (p.id == line2.start_point_id) p2_start = p;
+        if (p.id == line2.end_point_id) p2_end = p;
     }
     if (p1_end == null or p2_start == null) return error.PointNotFound;
+
+    // A shared corner cannot hold both setbacks. Keep the first on its edge
+    // and write the second into the spare slot.
+    if (p1_end.?.id == p2_start.?.id) {
+        const far1 = p1_start orelse return error.PointNotFound;
+        const far2 = p2_end orelse return error.PointNotFound;
+        const corner = Vec2.init(p1_end.?.x, p1_end.?.y);
+        const away1 = Vec2.init(far1.x, far1.y).sub(corner);
+        const away2 = Vec2.init(far2.x, far2.y).sub(corner);
+        if (away1.norm() < 1e-9 or away2.norm() < 1e-9) return error.DegenerateCorner;
+        const t1 = corner.add(away1.normalize().scale(distance));
+        const t2 = corner.add(away2.normalize().scale(distance));
+        p1_end.?.x = t1.x;
+        p1_end.?.y = t1.y;
+        var next_id: u32 = 1;
+        for (live) |p| next_id = @max(next_id, p.id + 1);
+        points[points.len - 1] = .{
+            .id = next_id,
+            .x = t2.x,
+            .y = t2.y,
+            .is_fixed = 0,
+            .is_construction = 0,
+        };
+        line2.start_point_id = next_id;
+        return true;
+    }
 
     const v1 = Vec2.init(p1_end.?.x, p1_end.?.y);
     const v2 = Vec2.init(p2_start.?.x, p2_start.?.y);
@@ -185,6 +216,7 @@ pub fn chamfer2D(
     p1_end.?.y += dir.y * distance;
     p2_start.?.x -= dir.x * distance;
     p2_start.?.y -= dir.y * distance;
+    return false;
 }
 
 /// Wave 13: Offset closed or open 2D wire

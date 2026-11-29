@@ -66,9 +66,10 @@
 - [x] `cad_sketch_trim_curve` shortens a bound arc to the click. A unit quarter-circle clicked at `(0.5, sqrt(3)/2)` stays one arc and its end moves there.
 - [x] `cad_sketch_fillet_2d` keeps both tangents of a shared corner. A radius-2 fillet leaves points at `(0, 2)` and `(2, 0)`.
 - [x] `cad_sketch_fillet_2d` stores the fillet center. A radius-2 fillet leaves a point at `(2, 2)` and the arc's center id names it.
+- [x] `cad_sketch_chamfer_2d` keeps both setbacks of a shared corner. A distance-3 chamfer leaves points at `(0, 3)` and `(3, 0)`.
 
 ## Next
-- [ ] `cad_sketch_chamfer_2d` writes both setbacks into the shared corner, so a distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` leaves the corner at `(0, 0)`. It should leave a point at `(0, 3)` and a point at `(3, 0)`. Give the point table one spare slot before writing the second setback.
+- [ ] `cad_sketch_chamfer_2d` does not add the segment that joins the two setbacks. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` should add a line from `(0, 3)` to `(3, 0)` and grow the line count from 2 to 3. The line table has exactly two entries, so give it one spare slot before writing that line.
 
 ## Not in scope
 
