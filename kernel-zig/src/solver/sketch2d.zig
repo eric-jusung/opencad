@@ -963,7 +963,7 @@ pub fn extractRegions(
     }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
-        if (arc.start_point_id != arc.end_point_id) continue;
+        if (!samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         const center = sketchPointXY(points, arc.center_point_id) orelse continue;
         const ring = [_][2]f64{center};
@@ -1067,6 +1067,13 @@ fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
         if (!pointStrictlyInPoly(p, outer)) return false;
     }
     return true;
+}
+
+fn samePlace(points: []const CadSketchPoint2D, a: u32, b: u32) bool {
+    if (a == b) return true;
+    const pa = sketchPointXY(points, a) orelse return false;
+    const pb = sketchPointXY(points, b) orelse return false;
+    return pointDist(pa, pb) <= 1e-9;
 }
 
 fn sketchPointXY(points: []const CadSketchPoint2D, id: u32) ?[2]f64 {

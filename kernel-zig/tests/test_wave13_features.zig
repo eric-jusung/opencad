@@ -557,6 +557,40 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     try testing.expectEqual(cad.CadStatus.Ok, open_st);
     try testing.expectEqual(@as(u32, 0), open_count);
     cad.cad_sketch_regions_free(open_regions);
+
+    var meet_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&meet_pts);
+    var meet_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var meet_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var meet_count: u32 = 0;
+    const meet_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &meet_arcs,
+        1,
+        &meet_regions,
+        &meet_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, meet_st);
+    try testing.expectEqual(@as(u32, 1), meet_count);
+    try testing.expect(meet_regions != null);
+    if (meet_regions) |r| {
+        try testing.expectApproxEqAbs(std.math.pi, r[0].area, 1e-9);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        cad.cad_sketch_regions_free(meet_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
