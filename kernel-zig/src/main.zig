@@ -463,10 +463,14 @@ pub export fn cad_dag_evaluate(
                     origin = datum.origin;
                     axis = datum.normal;
                 }
-                const sketch_side = if (explicit_axis and node.parent_count > 0)
-                    sketch_sides.get(node.parent_ids[0])
-                else
-                    null;
+                var sketch_side: ?f64 = null;
+                var parent_index: u32 = 0;
+                while (parent_index < node.parent_count) : (parent_index += 1) {
+                    if (sketch_sides.get(node.parent_ids[parent_index])) |side| {
+                        sketch_side = side;
+                        break;
+                    }
+                }
                 const handle = surface_brep.allocBrepId();
                 const profile = if (sketch_side) |side| [_][2]f64{
                     .{ 0, 0 },
