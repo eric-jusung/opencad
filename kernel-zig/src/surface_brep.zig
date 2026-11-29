@@ -4552,6 +4552,102 @@ pub fn solid_revolve_profile(solid_id: u32, pts: []const [2]f64, origin: Vec3d, 
     return putNewSolid(mesh);
 }
 
+fn sweepFrame(tangent: Vec3d, previous_right: ?Vec3d) ?struct { right: Vec3d, up: Vec3d } {
+    const axis = tangent.normalize();
+    if (axis.length() < 0.5) return null;
+    if (previous_right) |prev| {
+        const projected = prev.sub(axis.scale(prev.dot(axis)));
+        if (projected.length() > 1e-8) {
+            const right = projected.normalize();
+            return .{ .right = right, .up = axis.cross(right) };
+        }
+    }
+    const helper = if (@abs(axis.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const right = helper.cross(axis).normalize();
+    if (right.length() < 0.5) return null;
+    return .{ .right = right, .up = axis.cross(right) };
+}
+
+/// Sweep a closed profile along a polyline. The profile's x and y lie in the
+/// plane perpendicular to the path tangent.
+pub fn solid_sweep_profile(solid_id: u32, profile: []const [2]f64, path: []const Vec3d, closed: bool) u64 {
+    if (profile.len < 3 or path.len < 2) return 0;
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    const n = profile.len;
+    const stations = path.len;
+    var prev_right: ?Vec3d = null;
+
+    var k: usize = 0;
+    while (k < stations) : (k += 1) {
+        const tangent = if (closed)
+            path[(k + 1) % stations].sub(path[(k + stations - 1) % stations])
+        else if (k + 1 == stations)
+            path[k].sub(path[k - 1])
+        else if (k == 0)
+            path[1].sub(path[0])
+        else
+            path[k + 1].sub(path[k - 1]);
+        const frame = sweepFrame(tangent, prev_right) orelse {
+            mesh.deinit();
+            return 0;
+        };
+        prev_right = frame.right;
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const p = path[k].add(frame.right.scale(profile[i][0])).add(frame.up.scale(profile[i][1]));
+            mesh.vertices.append(alloc, p) catch {
+                mesh.deinit();
+                return 0;
+            };
+            mesh.normals.append(alloc, frame.up) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    const links: usize = if (closed) stations else stations - 1;
+    k = 0;
+    while (k < links) : (k += 1) {
+        const kn = if (closed) (k + 1) % stations else k + 1;
+        var i: usize = 0;
+        while (i < n) : (i += 1) {
+            const j = (i + 1) % n;
+            const a: u32 = @intCast(k * n + i);
+            const b: u32 = @intCast(k * n + j);
+            const t0: u32 = @intCast(kn * n + i);
+            const t1: u32 = @intCast(kn * n + j);
+            const quad = [_]u32{ a, b, t1, a, t1, t0 };
+            mesh.indices.appendSlice(alloc, &quad) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    if (!closed) {
+        var i: usize = 1;
+        while (i + 1 < n) : (i += 1) {
+            const tri = [_]u32{ 0, @intCast(i + 1), @intCast(i) };
+            mesh.indices.appendSlice(alloc, &tri) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+        const top0: u32 = @intCast((stations - 1) * n);
+        i = 1;
+        while (i + 1 < n) : (i += 1) {
+            const tri = [_]u32{ top0, top0 + @as(u32, @intCast(i)), top0 + @as(u32, @intCast(i + 1)) };
+            mesh.indices.appendSlice(alloc, &tri) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+    return putNewSolid(mesh);
+}
+
 /// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
 pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
     return solid_frustum(origin, axis, radius, radius, length);

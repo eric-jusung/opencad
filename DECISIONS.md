@@ -87,3 +87,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — wire revolve
 
 `cad_op_revolve_wire` revolves a closed line loop around the supplied axis. Profile x is the distance from the axis and profile y runs along it. A full turn uses 24 steps. A rectangle from radius 2 to 4 and height 6 becomes a tube of about 226 mm³, shifted by the axis origin. A zero axis, a missing wire, or a non-positive angle returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — wire sweep
+
+`cad_op_sweep_wire` places the closed profile in the plane perpendicular to the path tangent and joins the stations. The frame is carried along the polyline so a bend does not flip the profile. An open path is capped at both ends. A 10 mm square swept 20 mm along Z has volume 2000 mm³. A path of fewer than two points, or a missing wire, returns `InvalidArguments`. The C ABI header is unchanged.
