@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-forty-five-chain`, stacked on `kernel/sketch-region-forty-four-chain`.
+Branch `kernel/sketch-region-forty-five-chain`. PR: https://github.com/eric-jusung/opencad/pull/172 (base `kernel/sketch-region-forty-four-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of forty-five lenses. The chain of forty-four, plus the arcs centered at `(0, 44*sqrt(3))` and `(1, 44*sqrt(3))`, from `(0.5, 87*sqrt(3)/2)` to `(0.5, 89*sqrt(3)/2)`, reports forty-five faces of area 2*pi/3 - sqrt(3)/2.
 
