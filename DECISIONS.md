@@ -307,3 +307,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region construction
 
 `cad_sketch_extract_regions` ignores a construction circle. A full-circle arc of radius 1 with `is_construction` 1 reports no region. A non-construction circle of radius 1 is still one outer region of area pi. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region guide lines
+
+`cad_sketch_extract_regions` ignores construction lines. A 4 by 6 rectangle whose four lines have `is_construction` 1 reports no region. A rectangle with `is_construction` 0 still reports area 24. The C ABI header is unchanged.
