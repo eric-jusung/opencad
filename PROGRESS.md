@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-loops`, stacked on `kernel/sketch-region-reverse`.
+Branch `kernel/sketch-region-loops`. PR: https://github.com/eric-jusung/opencad/pull/69 (base `kernel/sketch-region-reverse`).
 
 `cad_sketch_extract_regions` emits one region per disjoint chain. A 4 by 6 rectangle followed by a separate 2 by 2 square reports areas 24 and 4.
 
