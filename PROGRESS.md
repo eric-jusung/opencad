@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-three-lenses`, stacked on `kernel/sketch-region-lens-round`.
+Branch `kernel/sketch-region-three-lenses`. PR: https://github.com/eric-jusung/opencad/pull/121 (base `kernel/sketch-region-lens-round`).
 
 `cad_sketch_extract_regions` keeps three lenses that share no point. The arcs centered at `(0, 0)` and `(1, 0)`, plus the same arcs shifted by 10 in x and by 20 in x, report three faces of area 2*pi/3 - sqrt(3)/2.
 
