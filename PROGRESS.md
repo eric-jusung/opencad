@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-hole`, stacked on `kernel/sketch-region-loops`.
+Branch `kernel/sketch-region-hole`. PR: https://github.com/eric-jusung/opencad/pull/70 (base `kernel/sketch-region-loops`).
 
 `cad_sketch_extract_regions` marks a loop inside another loop as a hole. A 2 by 2 square from `(1, 1)` to `(3, 3)` inside a 4 by 6 rectangle has `is_outer` 0, and the rectangle stays area 24.
 
