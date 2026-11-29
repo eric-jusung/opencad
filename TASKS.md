@@ -58,9 +58,10 @@
 - [x] `cad_dag_evaluate` drafts the face closest to -Y when the first `draft_face_ids` entry is non-zero. A 0.1 rad draft moves that face's top past y = -2.5 and leaves the top's x at 2 and its max y at 0.
 - [x] `cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell keeps the top and drops the bottom.
 - [x] `cad_sketch_boolean_2d` subtract of a cutter inside the subject keeps the cutter edge. A 10 mm square minus a 2 mm square keeps `(0, 0)`–`(10, 0)` and `(4, 4)`–`(6, 4)`.
+- [x] `cad_sketch_boolean_2d` union of two disjoint squares keeps each loop. A 10 mm square union a 2 mm square at `(20, 20)` keeps `(0, 0)`–`(10, 0)` and `(20, 20)`–`(22, 20)`.
 
 ## Next
-- [ ] `cad_sketch_boolean_2d` union of two disjoint squares sorts both outlines around one centroid and drops the original edges. A 10 mm square at the origin union a 2 mm square at `(20, 20)` should keep the edge from `(0, 0)` to `(10, 0)` and the edge from `(20, 20)` to `(22, 20)`.
+- [ ] `cad_op_loft_wires` ignores `continuity`. Two identical 2 mm squares are ruled, so every vertex sits at z = 0 or z = 1. When continuity is 1, insert a ring at z = 0.5 whose x exceeds 2.2. Continuity 0 still has no vertex with z between 0.2 and 0.8.
 
 ## Not in scope
 

@@ -113,6 +113,19 @@ test "sketch boolean cuts a hole out of a containing square" {
     try testing.expect(hasEdge(diff, .{ 4, 4 }, .{ 6, 4 }));
 }
 
+test "sketch boolean keeps both squares of a disjoint union" {
+    var a_segs = square(0, 0, 10);
+    var b_segs = square(20, 20, 2);
+    const a = cad.c_abi.CadWire2D{ .segments = &a_segs, .segment_count = 4, .is_closed = true };
+    const b = cad.c_abi.CadWire2D{ .segments = &b_segs, .segment_count = 4, .is_closed = true };
+    var united = cad.c_abi.CadWire2D{ .segments = null, .segment_count = 0, .is_closed = false };
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_sketch_boolean_2d(&a, &b, .Union, &united));
+    defer cad.cad_sketch_boolean_free(&united);
+    // Sorting both loops around one centroid drops these edges.
+    try testing.expect(hasEdge(united, .{ 0, 0 }, .{ 10, 0 }));
+    try testing.expect(hasEdge(united, .{ 20, 20 }, .{ 22, 20 }));
+}
+
 test "sketch boolean rejects a missing wire" {
     var out = cad.c_abi.CadWire2D{ .segments = null, .segment_count = 0, .is_closed = false };
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_sketch_boolean_2d(null, null, .Union, &out));
