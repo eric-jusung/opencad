@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-ninety-one-chain`, stacked on `kernel/sketch-region-ninety-chain`.
+Branch `kernel/sketch-region-ninety-one-chain`. PR: https://github.com/eric-jusung/opencad/pull/218 (base `kernel/sketch-region-ninety-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of ninety-one lenses. The chain of ninety, plus the arcs centered at `(0, 90*sqrt(3))` and `(1, 90*sqrt(3))`, from `(0.5, 179*sqrt(3)/2)` to `(0.5, 181*sqrt(3)/2)`, reports ninety-one faces of area 2*pi/3 - sqrt(3)/2.
 
