@@ -2959,6 +2959,113 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[2].area - lens_area) < 1e-8);
         cad.cad_sketch_regions_free(threelens_regions);
     }
+
+    var three3_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 11, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 10.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 20, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 21, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 20.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&three3_pts);
+    var three3_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 2,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 2,
+            .start_point_id = 1,
+            .end_point_id = 3,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 3,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 4,
+            .start_point_id = 5,
+            .end_point_id = 6,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 5,
+            .center_point_id = 5,
+            .start_point_id = 4,
+            .end_point_id = 6,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 6,
+            .center_point_id = 6,
+            .start_point_id = 4,
+            .end_point_id = 5,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 7,
+            .center_point_id = 7,
+            .start_point_id = 8,
+            .end_point_id = 9,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 8,
+            .center_point_id = 8,
+            .start_point_id = 7,
+            .end_point_id = 9,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 9,
+            .center_point_id = 9,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var three3_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var three3_count: u32 = 0;
+    const three3_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &three3_arcs,
+        9,
+        &three3_regions,
+        &three3_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, three3_st);
+    try testing.expectEqual(@as(u32, 3), three3_count);
+    try testing.expect(three3_regions != null);
+    if (three3_regions) |r| {
+        const round_area = 0.5 * (std.math.pi - @sqrt(3.0));
+        try testing.expect(@abs(r[0].area - round_area) < 1e-8);
+        try testing.expect(@abs(r[1].area - round_area) < 1e-8);
+        try testing.expect(@abs(r[2].area - round_area) < 1e-8);
+        cad.cad_sketch_regions_free(three3_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
