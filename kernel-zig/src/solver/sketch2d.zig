@@ -1081,6 +1081,18 @@ pub fn extractRegions(
             return err;
         };
     }
+    if (arcLoopFive(arcs, lines, points)) |face| {
+        const owned = try allocator.dupe([2]f64, &face.pts);
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = face.area,
+            .perimeter = face.perimeter,
+            .radius = 0,
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
         if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
@@ -2149,8 +2161,13 @@ fn minorSlice(center: [2]f64, radius: f64, a: [2]f64, b: [2]f64) ?MinorSlice {
     var sweep = std.math.atan2(b[1] - center[1], b[0] - center[0]) - a0;
     if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
     if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
-    const minor = @abs(sweep);
-    if (!(minor > 1e-8 and minor < std.math.pi - 1e-8)) return null;
+    var minor = @abs(sweep);
+    const half_turn = minor > std.math.pi - 1e-8;
+    if (half_turn) {
+        sweep = std.math.pi;
+        minor = std.math.pi;
+    }
+    if (!(minor > 1e-8 and minor <= std.math.pi)) return null;
     const area = 0.5 * radius * radius * (minor - @sin(minor));
     if (!(area > 1e-8)) return null;
     const mid_ang = a0 + sweep * 0.5;
@@ -2515,6 +2532,164 @@ fn arcLoopQuad(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         }
     }
     return null;
+}
+
+fn arcLoopFive(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
+    var found: [5]usize = undefined;
+    var n: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
+        const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
+        if (radii) continue;
+        if (n == 5) return null;
+        found[n] = i;
+        n += 1;
+    }
+    if (n != 5) return null;
+    var verts: [32][2]f64 = undefined;
+    var nv: usize = 0;
+    var adj: [32][8]usize = undefined;
+    var deg: [32]u8 = @splat(0);
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const pa = sketchPointXY(points, line.start_point_id) orelse continue;
+        const pb = sketchPointXY(points, line.end_point_id) orelse continue;
+        const ia = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, pa) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = pa;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        const ib = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, pb) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = pb;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        if (ia == ib or deg[ia] == 8 or deg[ib] == 8) continue;
+        adj[ia][deg[ia]] = ib;
+        deg[ia] += 1;
+        adj[ib][deg[ib]] = ia;
+        deg[ib] += 1;
+    }
+    const locate = struct {
+        fn at(verts_in: []const [2]f64, p: [2]f64) ?usize {
+            for (verts_in, 0..) |v, k| if (pointDist(v, p) <= 1e-9) return k;
+            return null;
+        }
+    }.at;
+    var ends: [5][2]usize = undefined;
+    var slices: [5]MinorSlice = undefined;
+    var rad: [5]f64 = undefined;
+    var k: usize = 0;
+    while (k < 5) : (k += 1) {
+        const arc = arcs[found[k]];
+        const start = sketchPointXY(points, arc.start_point_id) orelse return null;
+        const end = sketchPointXY(points, arc.end_point_id) orelse return null;
+        const center = sketchPointXY(points, arc.center_point_id) orelse return null;
+        ends[k][0] = locate(verts[0..nv], start) orelse return null;
+        ends[k][1] = locate(verts[0..nv], end) orelse return null;
+        if (ends[k][0] == ends[k][1]) return null;
+        slices[k] = minorSlice(center, arc.radius, start, end) orelse return null;
+        rad[k] = arc.radius;
+    }
+    var slot: usize = 0;
+    while (slot < 10) : (slot += 1) {
+        var other: usize = slot + 1;
+        while (other < 10) : (other += 1) {
+            if (ends[slot / 2][slot % 2] == ends[other / 2][other % 2]) return null;
+        }
+    }
+    var link: [10]usize = undefined;
+    slot = 0;
+    while (slot < 10) : (slot += 1) {
+        var hits: usize = 0;
+        var hit: usize = 0;
+        var other: usize = 0;
+        while (other < 10) : (other += 1) {
+            if (other == slot) continue;
+            var block: [32]bool = @splat(false);
+            var b: usize = 0;
+            while (b < 10) : (b += 1) {
+                if (b == slot or b == other) continue;
+                block[ends[b / 2][b % 2]] = true;
+            }
+            var path: [32]usize = undefined;
+            if (lineWalk(&adj, &deg, ends[slot / 2][slot % 2], ends[other / 2][other % 2], &block, &path) != null) {
+                hits += 1;
+                hit = other;
+            }
+        }
+        if (hits != 1) return null;
+        link[slot] = hit;
+    }
+    var poly: [64][2]f64 = undefined;
+    var pn: usize = 0;
+    poly[pn] = verts[ends[0][0]];
+    pn += 1;
+    var perim: f64 = 0;
+    k = 0;
+    while (k < 5) : (k += 1) perim += slices[k].sweep * rad[k];
+    var used: [5]bool = @splat(false);
+    slot = 0;
+    var step: usize = 0;
+    while (step < 5) : (step += 1) {
+        const arc_i = slot / 2;
+        if (used[arc_i]) return null;
+        used[arc_i] = true;
+        const twin_side: usize = if (slot % 2 == 0) 1 else 0;
+        const twin_slot = arc_i * 2 + twin_side;
+        const from_v = ends[arc_i][twin_side];
+        if (pn == poly.len) return null;
+        poly[pn] = verts[from_v];
+        pn += 1;
+        const next_slot = link[twin_slot];
+        const to_v = ends[next_slot / 2][next_slot % 2];
+        var block: [32]bool = @splat(false);
+        var b: usize = 0;
+        while (b < 10) : (b += 1) {
+            if (b == twin_slot or b == next_slot) continue;
+            block[ends[b / 2][b % 2]] = true;
+        }
+        var path: [32]usize = undefined;
+        const npath = lineWalk(&adj, &deg, from_v, to_v, &block, &path) orelse return null;
+        var p: usize = 1;
+        while (p < npath) : (p += 1) {
+            perim += pointDist(verts[path[p - 1]], verts[path[p]]);
+            if (step == 4 and p + 1 == npath) break;
+            if (pn == poly.len) return null;
+            poly[pn] = verts[path[p]];
+            pn += 1;
+        }
+        slot = next_slot;
+    }
+    if (slot != 0 or pn < 3) return null;
+    var sum: f64 = 0;
+    step = 0;
+    while (step < pn) : (step += 1) {
+        const p = poly[step];
+        const q = poly[(step + 1) % pn];
+        sum += p[0] * q[1] - q[0] * p[1];
+    }
+    const base = @abs(sum) * 0.5;
+    var bump_sum: f64 = 0;
+    step = 0;
+    while (step < 5) : (step += 1) {
+        const bump = segmentBump(verts[ends[step][0]], verts[ends[step][1]], slices[step], poly[0..pn]) orelse return null;
+        bump_sum += bump;
+    }
+    const area = base + bump_sum;
+    if (!(area > 1e-8)) return null;
+    return .{
+        .area = area,
+        .perimeter = perim,
+        .pts = .{ verts[ends[0][0]], verts[ends[0][1]], slices[0].mid },
+    };
 }
 
 fn lineWalk(

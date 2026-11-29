@@ -113,9 +113,10 @@
 - [x] `cad_sketch_extract_regions` keeps two arcs on one line chain. The 3 by 3 square with quarter arcs at `(0, 0)` and `(3, 0)` reports one face of area 7 + pi/2.
 - [x] `cad_sketch_extract_regions` keeps three arcs on one line chain. The 4 by 4 square with quarter arcs at `(0, 0)`, `(4, 0)`, and `(4, 4)` reports one face of area 13 + 3*pi/4.
 - [x] `cad_sketch_extract_regions` keeps four arcs on one line chain. The 4 by 4 square with quarter arcs at all four corners reports one face of area 12 + pi.
+- [x] `cad_sketch_extract_regions` keeps five arcs on one line chain. The 4 by 4 square with four quarter arcs and a semicircle through `(2, -0.5)` reports one face of area 12 + pi + pi/8.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps only four arcs on a line chain. A 4 by 4 square with those four quarter arcs, plus a semicircle of radius 0.5 from `(1.5, 0)` to `(2.5, 0)` centered at `(2, 0)` and bulging through `(2, -0.5)`, reports no region. It should report one face of area 12 + pi + pi/8. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps only five arcs on a line chain. The same outline plus a second semicircle of radius 0.5 from `(2.5, 4)` to `(1.5, 4)` centered at `(2, 4)` reports no region. That arc passes through `(2, 4.5)`. The face area should be 12 + pi + pi/4. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
