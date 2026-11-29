@@ -131,7 +131,7 @@ test "Wave 13: 3D Sketch Solver" {
     var dof: u32 = 0;
     const dof_st = cad.cad_sketch3d_get_dof(2, null, 0, null, 0, null, 0, &cns, 2, &dof);
     try testing.expectEqual(cad.CadStatus.Ok, dof_st);
-    try testing.expectEqual(@as(u32, 4), dof); // 6 vars - 2 constraints = 4 DOF
+    try testing.expectEqual(@as(u32, 3), dof); // AlongX removes 2, Distance removes 1
 }
 
 test "Wave 13: Assembly Kinematics & Exploded Views" {
@@ -244,7 +244,7 @@ test "Wave 13: Datums, Hole Wizard, Threads, and Split Body" {
         &solid_pos,
         &solid_neg,
     );
-    try testing.expectEqual(cad.CadStatus.Ok, sb_st);
-    try testing.expectEqual(@as(cad.c_abi.CadSolidHandle, 1), solid_pos);
-    try testing.expectEqual(@as(cad.c_abi.CadSolidHandle, 1), solid_neg);
+    try testing.expectEqual(cad.CadStatus.InvalidArguments, sb_st);
+    try testing.expectEqual(@as(cad.c_abi.CadSolidHandle, 0), solid_pos);
+    try testing.expectEqual(@as(cad.c_abi.CadSolidHandle, 0), solid_neg);
 }

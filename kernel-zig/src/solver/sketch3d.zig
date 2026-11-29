@@ -176,7 +176,7 @@ pub fn solve3D(
         if (max_res <= convergence_tol) break;
     }
 
-    const dof = getDof3D(@intCast(points.len), lines.len, constraints.len);
+    const dof = getDof3D(@intCast(points.len), constraints);
 
     out_status.* = .{
         .solve_state = if (max_res <= convergence_tol) (if (dof == 0) .Solved else .UnderConstrained) else .Conflicting,
@@ -190,13 +190,20 @@ pub fn solve3D(
     };
 }
 
-pub fn getDof3D(point_count: u32, line_count: usize, constraint_count: usize) u32 {
-    _ = line_count;
-    const total_vars = point_count * 3;
-    const eq_count: u32 = @intCast(constraint_count);
-    if (total_vars > eq_count) {
-        return total_vars - eq_count;
-    }
+fn constraintEquations(kind: CadSketch3DConstraintType) u32 {
+    return switch (kind) {
+        .AlongX, .AlongY, .AlongZ => 2,
+        .OnPlane, .Tangent, .Perpendicular, .Distance => 1,
+    };
+}
+
+/// Each point has 3 coordinates. AlongX, AlongY, and AlongZ each remove the
+/// two coordinates perpendicular to that axis. The other constraints remove one.
+pub fn getDof3D(point_count: u32, constraints: []const CadSketchConstraint3D) u32 {
+    var eqs: u32 = 0;
+    for (constraints) |c| eqs += constraintEquations(c.type);
+    const total = point_count * 3;
+    if (total > eqs) return total - eqs;
     return 0;
 }
 
