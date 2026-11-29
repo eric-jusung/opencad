@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-draft-face`, stacked on `kernel/dag-shell-rim`.
+Branch `kernel/dag-draft-face`. PR: https://github.com/eric-jusung/opencad/pull/48 (base `kernel/dag-shell-rim`).
 
 `cad_dag_evaluate` tilts only the face closest to +Y when `draft_face_count` is greater than zero. A 0.1 rad draft, neutral at z = 0 and pull +Z, moves that face's top past y = 0.5 and leaves the top's x at 2. Drafting every side face pushes the top to about x = 3.
 
