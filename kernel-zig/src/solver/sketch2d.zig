@@ -2193,6 +2193,21 @@ fn minorSlice(center: [2]f64, radius: f64, a: [2]f64, b: [2]f64) ?MinorSlice {
     };
 }
 
+fn arcTiedToLines(arc: CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) bool {
+    const start = sketchPointXY(points, arc.start_point_id) orelse return false;
+    const end = sketchPointXY(points, arc.end_point_id) orelse return false;
+    var start_on = false;
+    var end_on = false;
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const pa = sketchPointXY(points, line.start_point_id) orelse continue;
+        const pb = sketchPointXY(points, line.end_point_id) orelse continue;
+        if (distPointSeg(start, pa, pb) <= 1e-9) start_on = true;
+        if (distPointSeg(end, pa, pb) <= 1e-9) end_on = true;
+    }
+    return start_on and end_on;
+}
+
 fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensFace {
     var partial: [2]usize = undefined;
     var n: usize = 0;
@@ -2200,6 +2215,7 @@ fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (arcTiedToLines(arc, lines, points)) continue;
         if (n == 2) return null;
         partial[n] = i;
         n += 1;
@@ -3038,6 +3054,7 @@ fn arcLoopFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
         const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
         if (radii) continue;
+        if (!arcTiedToLines(arc, lines, points)) continue;
         extras += 1;
         lone = i;
     }
