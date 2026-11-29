@@ -1917,15 +1917,15 @@ pub export fn cad_sketch_fillet_2d(
 ) CadStatus {
     if (points == null or point_count == null or lines == null or out_arcs == null or arc_count == null) return .InvalidArguments;
     const pc = point_count.?;
-    const spawned = sketch2d.fillet2D(
-        points.?[0 .. pc.* + 1],
+    const added = sketch2d.fillet2D(
+        points.?[0 .. pc.* + 2],
         lines.?[0..line_count],
         line1_id,
         line2_id,
         radius,
         &out_arcs.?[0],
     ) catch return .InvalidArguments;
-    if (spawned) pc.* += 1;
+    pc.* += added;
     arc_count.?.* = 1;
     return .Ok;
 }
