@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-boolean`. PR: https://github.com/eric-jusung/opencad/pull/25 (base `kernel/dag-revolve`).
+Branch `kernel/dag-split`, stacked on `kernel/dag-boolean`.
 
-`cad_dag_evaluate` unions and cuts the parent feature with the tool feature. A bar from z = 0 to 10 unioned with the same bar centered on the origin spans z = -5 to 10. Cutting the first bar with the second drops the enclosed volume from 40 mm³ to about 26 mm³. A missing tool returns invalid arguments. The old path left the previous solid unchanged.
+`cad_dag_evaluate` cuts the parent solid with the feature plane and keeps the half-space the normal points into. A bar from z = 0 to 10 cut at z = 5 along +Z keeps z = 5 to 10, about 20 mm³. A plane at z = 100 keeps an empty solid. The old path left the whole bar in place.
 
-Test: `kernel-zig/tests/test_dag_boolean.zig` (3 passed).
+Test: `kernel-zig/tests/test_dag_split.zig` (3 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores split nodes, so the feature plane never cuts the parent solid. Split the parent with that plane, with a test that the uncut solid fails. Keep it on its own branch stacked on `kernel/dag-boolean`. Do not merge `main`.
+`cad_dag_evaluate` still ignores hole nodes, so the hole position and diameter never cut the parent. Cut the parent with that hole, with a test that the uncut solid fails. Keep it on its own branch stacked on `kernel/dag-split`. Do not merge `main`.

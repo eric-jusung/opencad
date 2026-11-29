@@ -111,3 +111,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG boolean
 
 `cad_dag_evaluate` combines the parent feature and the tool feature. Union of a bar from z = 0 to 10 with the same bar centered on the origin spans z = -5 to 10. Cutting the first bar with the second drops its enclosed volume from 40 mm³ to about 26 mm³ and keeps the parent's z range. A missing parent or tool returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG split
+
+`cad_dag_evaluate` cuts the parent solid with the feature plane and keeps the half-space the normal points into. A bar from z = 0 to 10 cut at z = 5 along +Z keeps z = 5 to 10, about 20 mm³. A plane at z = 100 keeps an empty solid. A zero normal or a missing parent returns `InvalidArguments`. The C ABI header is unchanged.

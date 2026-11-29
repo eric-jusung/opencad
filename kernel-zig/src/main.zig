@@ -288,6 +288,12 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .SplitBody => {
+                hasher.update(std.mem.asBytes(&node.params.split_body.plane_origin));
+                hasher.update(std.mem.asBytes(&node.params.split_body.plane_normal));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -387,7 +393,28 @@ pub export fn cad_dag_evaluate(
             .Fillet, .Chamfer, .Shell, .Draft => {
                 // Dress-up ops applied to target topological sub-shapes
             },
-            .SplitBody, .HoleWizard, .Thread, .DatumPlane, .DatumAxis => {
+            .SplitBody => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const origin = surface_brep.Vec3d.init(
+                    node.params.split_body.plane_origin.x,
+                    node.params.split_body.plane_origin.y,
+                    node.params.split_body.plane_origin.z,
+                );
+                const axis = surface_brep.Vec3d.init(
+                    node.params.split_body.plane_normal.x,
+                    node.params.split_body.plane_normal.y,
+                    node.params.split_body.plane_normal.z,
+                );
+                if (axis.length() < 1e-8) return .InvalidArguments;
+                if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
+                const positive = surface_brep.solid_split(parent_h, origin, axis, true);
+                if (positive == 0) return .OutOfMemory;
+                last_solid_handle = positive;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .HoleWizard, .Thread, .DatumPlane, .DatumAxis => {
                 // Wave 13 features
             },
             .CustomPlugin, _ => {
