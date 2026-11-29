@@ -459,3 +459,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region seven arcs
 
 `cad_sketch_extract_regions` keeps seven arcs on one line chain. The same outline plus a semicircle of radius 0.5 from `(0, 2.5)` to `(0, 1.5)` centered at `(0, 2)` reports one face of area 12 + pi + 3*pi/8. That half-turn passes through `(-0.5, 2)`. Six arcs were kept, so seven arcs reported no region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region eight arcs
+
+`cad_sketch_extract_regions` keeps eight arcs on one line chain. The same outline plus a semicircle of radius 0.5 from `(4, 1.5)` to `(4, 2.5)` centered at `(4, 2)` reports one face of area 12 + pi + pi/2. That half-turn passes through `(4.5, 2)`. Seven arcs were kept, so eight arcs reported no region. The C ABI header is unchanged.
