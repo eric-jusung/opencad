@@ -690,6 +690,40 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
         cad.cad_sketch_regions_free(spur_regions);
     }
+
+    var short_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&short_pts);
+    var short_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 9, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 4, .end_point_id = 1, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 6, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 5, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+    };
+    var short_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var short_count: u32 = 0;
+    const short_st = cad.cad_sketch_extract_regions(
+        &short_lines,
+        5,
+        null,
+        0,
+        &short_regions,
+        &short_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, short_st);
+    try testing.expectEqual(@as(u32, 1), short_count);
+    try testing.expect(short_regions != null);
+    if (short_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        cad.cad_sketch_regions_free(short_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

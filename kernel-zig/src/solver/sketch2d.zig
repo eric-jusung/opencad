@@ -920,24 +920,17 @@ pub fn extractRegions(
         var path: std.ArrayList(usize) = .empty;
         defer path.deinit(allocator);
         try path.append(allocator, seed);
-        if (!closeChain(allocator, lines, points, blocked, &path, origin, lines[seed].end_point_id)) continue;
-        for (path.items) |idx| used[idx] = true;
-        var coords: std.ArrayList([2]f64) = .empty;
-        defer coords.deinit(allocator);
-        if (sketchPointXY(points, lines[path.items[0]].start_point_id)) |xy| {
-            try coords.append(allocator, xy);
+        var best: std.ArrayList(usize) = .empty;
+        defer best.deinit(allocator);
+        var best_area: f64 = -1;
+        searchBest(allocator, lines, points, blocked, &path, &best, &best_area, origin, lines[seed].end_point_id);
+        if (best.items.len == 0) continue;
+        for (best.items) |idx| used[idx] = true;
+        const owned = chainCoords(allocator, lines, points, best.items) catch |err| return err;
+        if (owned.len < 3) {
+            allocator.free(owned);
+            continue;
         }
-        var tip = lines[path.items[0]].end_point_id;
-        for (path.items[1..]) |idx| {
-            if (sketchPointXY(points, tip)) |xy| {
-                try coords.append(allocator, xy);
-            }
-            const far = lines[idx];
-            const forward = far.start_point_id == tip or samePlace(points, far.start_point_id, tip);
-            tip = if (forward) far.end_point_id else far.start_point_id;
-        }
-        if (coords.items.len < 3 or !samePlace(points, tip, origin)) continue;
-        const owned = try allocator.dupe([2]f64, coords.items);
         loops.append(allocator, .{
             .coords = owned,
             .area = @abs(computePolygonArea(owned)),
@@ -1056,17 +1049,58 @@ fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
     return true;
 }
 
-fn closeChain(
+fn chainCoords(
+    allocator: std.mem.Allocator,
+    lines: []const CadSketchLine2D,
+    points: []const CadSketchPoint2D,
+    path: []const usize,
+) ![][2]f64 {
+    var coords: std.ArrayList([2]f64) = .empty;
+    errdefer coords.deinit(allocator);
+    if (path.len == 0) return coords.toOwnedSlice(allocator);
+    if (sketchPointXY(points, lines[path[0]].start_point_id)) |xy| {
+        try coords.append(allocator, xy);
+    }
+    var tip = lines[path[0]].end_point_id;
+    for (path[1..]) |idx| {
+        if (sketchPointXY(points, tip)) |xy| {
+            try coords.append(allocator, xy);
+        }
+        const far = lines[idx];
+        const forward = far.start_point_id == tip or samePlace(points, far.start_point_id, tip);
+        tip = if (forward) far.end_point_id else far.start_point_id;
+    }
+    return coords.toOwnedSlice(allocator);
+}
+
+fn searchBest(
     allocator: std.mem.Allocator,
     lines: []const CadSketchLine2D,
     points: []const CadSketchPoint2D,
     blocked: []bool,
     path: *std.ArrayList(usize),
+    best: *std.ArrayList(usize),
+    best_area: *f64,
     origin: u32,
     tip: u32,
-) bool {
-    if (path.items.len >= 3 and samePlace(points, tip, origin)) return true;
-    if (path.items.len >= lines.len) return false;
+) void {
+    if (path.items.len >= 3 and samePlace(points, tip, origin)) {
+        const coords = chainCoords(allocator, lines, points, path.items) catch return;
+        defer allocator.free(coords);
+        const area = @abs(computePolygonArea(coords));
+        if (area > best_area.*) {
+            var copy: std.ArrayList(usize) = .empty;
+            copy.appendSlice(allocator, path.items) catch {
+                copy.deinit(allocator);
+                return;
+            };
+            best.deinit(allocator);
+            best.* = copy;
+            best_area.* = area;
+        }
+        return;
+    }
+    if (path.items.len >= lines.len) return;
     var i: usize = 0;
     while (i < lines.len) : (i += 1) {
         if (blocked[i]) continue;
@@ -1076,12 +1110,11 @@ fn closeChain(
         if (!start_hit and !end_hit) continue;
         const next_tip = if (start_hit) line.end_point_id else line.start_point_id;
         blocked[i] = true;
-        path.append(allocator, i) catch return false;
-        if (closeChain(allocator, lines, points, blocked, path, origin, next_tip)) return true;
+        path.append(allocator, i) catch return;
+        searchBest(allocator, lines, points, blocked, path, best, best_area, origin, next_tip);
         _ = path.pop();
         blocked[i] = false;
     }
-    return false;
 }
 
 fn samePlace(points: []const CadSketchPoint2D, a: u32, b: u32) bool {
