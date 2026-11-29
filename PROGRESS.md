@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-arc-pie`, stacked on `kernel/sketch-region-arc-sector`.
+Branch `kernel/sketch-region-arc-pie`. PR: https://github.com/eric-jusung/opencad/pull/102 (base `kernel/sketch-region-arc-sector`).
 
 `cad_sketch_extract_regions` keeps both pieces when a partial arc has its chord and its two radii. An arc of radius 1 from `(1, 0)` to `(0, 1)` with the chord and both radii reports the segment of area pi/4 - 1/2 and the triangle of area 1/2.
 
