@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-secant`, stacked on `kernel/sketch-region-chord`.
+Branch `kernel/sketch-region-secant`. PR: https://github.com/eric-jusung/opencad/pull/89 (base `kernel/sketch-region-chord`).
 
 `cad_sketch_extract_regions` splits a circle where a line crosses it, even when the endpoints lie outside. A line from `(-2, 0)` to `(2, 0)` across a radius-1 circle reports two faces of area pi/2.
 
