@@ -1,0 +1,39 @@
+const std = @import("std");
+const testing = std.testing;
+const cad = @import("cad_kernel");
+
+test "trim removes the curve with the given id" {
+    var lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 10, .end_point_id = 11, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 12, .end_point_id = 13, .is_construction = 0 },
+    };
+    var arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{ .id = 3, .center_point_id = 20, .start_point_id = 21, .end_point_id = 22, .radius = 5, .is_construction = 0 },
+        .{ .id = 4, .center_point_id = 23, .start_point_id = 24, .end_point_id = 25, .radius = 8, .is_construction = 0 },
+    };
+    var line_count: u32 = 2;
+    var arc_count: u32 = 2;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_sketch_trim_curve(&lines, &line_count, &arcs, &arc_count, 1, 5, 0));
+
+    // The stub leaves both counts at 2.
+    try testing.expectEqual(@as(u32, 1), line_count);
+    try testing.expectEqual(@as(u32, 2), lines[0].id);
+    try testing.expectEqual(@as(u32, 2), arc_count);
+
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_sketch_trim_curve(&lines, &line_count, &arcs, &arc_count, 4, 1, 1));
+    try testing.expectEqual(@as(u32, 1), arc_count);
+    try testing.expectEqual(@as(u32, 3), arcs[0].id);
+    try testing.expectEqual(@as(u32, 1), line_count);
+}
+
+test "trim rejects an unknown curve and a non-finite click" {
+    var lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 10, .end_point_id = 11, .is_construction = 0 },
+    };
+    var line_count: u32 = 1;
+    var arc_count: u32 = 0;
+    try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_sketch_trim_curve(&lines, &line_count, null, &arc_count, 9, 0, 0));
+    try testing.expectEqual(@as(u32, 1), line_count);
+    try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_sketch_trim_curve(&lines, &line_count, null, &arc_count, 1, std.math.nan(f64), 0));
+    try testing.expectEqual(@as(u32, 1), line_count);
+}

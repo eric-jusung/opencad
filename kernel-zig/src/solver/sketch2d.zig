@@ -651,6 +651,24 @@ pub fn extractRegions(
     return regions.toOwnedSlice(allocator);
 }
 
+/// Remove the line or arc whose id is `curve_id`. The sketch line type stores
+/// point ids, not coordinates, so the trim drops that whole curve.
+pub fn trimCurve(lines: []CadSketchLine2D, arcs: []CadSketchArc2D, curve_id: u32) !struct { line_count: usize, arc_count: usize } {
+    for (lines, 0..) |ln, i| {
+        if (ln.id != curve_id) continue;
+        var k = i;
+        while (k + 1 < lines.len) : (k += 1) lines[k] = lines[k + 1];
+        return .{ .line_count = lines.len - 1, .arc_count = arcs.len };
+    }
+    for (arcs, 0..) |arc, i| {
+        if (arc.id != curve_id) continue;
+        var k = i;
+        while (k + 1 < arcs.len) : (k += 1) arcs[k] = arcs[k + 1];
+        return .{ .line_count = lines.len, .arc_count = arcs.len - 1 };
+    }
+    return error.NotFound;
+}
+
 // ---------------------------------------------------------------------------
 // Unit Tests
 // ---------------------------------------------------------------------------
