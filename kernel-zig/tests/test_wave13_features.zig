@@ -1156,6 +1156,67 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(usize, 2), bands);
         cad.cad_sketch_regions_free(sided_regions);
     }
+
+    const high = @sqrt(3.0) / 2.0;
+    var stack_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = -2, .y = high, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 2, .y = high, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&stack_pts);
+    var stack_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+    };
+    var stack_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var stack_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var stack_count: u32 = 0;
+    const stack_st = cad.cad_sketch_extract_regions(
+        &stack_lines,
+        3,
+        &stack_arcs,
+        1,
+        &stack_regions,
+        &stack_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, stack_st);
+    try testing.expectEqual(@as(u32, 4), stack_count);
+    try testing.expect(stack_regions != null);
+    if (stack_regions) |r| {
+        const want = [_]f64{
+            std.math.pi * 0.5,
+            std.math.pi / 6.0 + @sqrt(3.0) / 4.0,
+            std.math.pi / 6.0,
+            std.math.pi / 6.0 - @sqrt(3.0) / 4.0,
+        };
+        var seen = [_]bool{ false, false, false, false };
+        var face: usize = 0;
+        while (face < 4) : (face += 1) {
+            var match: usize = 0;
+            while (match < want.len) : (match += 1) {
+                if (!seen[match] and @abs(r[face].area - want[match]) < 1e-8) {
+                    seen[match] = true;
+                    break;
+                }
+            }
+        }
+        for (seen) |flag| try testing.expect(flag);
+        cad.cad_sketch_regions_free(stack_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
