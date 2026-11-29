@@ -515,3 +515,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region eight-arc chain beside three lenses
 
 `cad_sketch_extract_regions` keeps an eight-arc line chain and three lenses that share no point. The 4 by 4 outline with four quarter arcs and semicircles through `(2, -0.5)`, `(2, 4.5)`, `(-0.5, 2)`, and `(4.5, 2)` reports area 12 + pi + pi/2. The lenses centered at `(20, 0)` and `(21, 0)`, at `(30, 0)` and `(31, 0)`, and at `(40, 0)` and `(41, 0)` each report area 2*pi/3 - sqrt(3)/2. The third lens was counted with the chain, so the chain was dropped. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region four lenses
+
+`cad_sketch_extract_regions` keeps four lenses that share no point. The arcs centered at `(0, 0)` and `(1, 0)`, plus the same arcs shifted by 10, by 20, and by 30 in x, report four faces of area 2*pi/3 - sqrt(3)/2. Three lenses were kept, so the fourth lens reported no region. The C ABI header is unchanged.
