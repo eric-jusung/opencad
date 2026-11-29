@@ -1250,10 +1250,9 @@ fn chordEnds(
         if (line.is_construction != 0) continue;
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
         const b = sketchPointXY(points, line.end_point_id) orelse continue;
-        if (@abs(pointDist(a, center) - radius) > 1e-8) continue;
-        if (@abs(pointDist(b, center) - radius) > 1e-8) continue;
-        if (distPointSeg(center, a, b) <= 1e-8) continue;
-        return .{ a, b };
+        const hits = circleSegmentHits(a, b, center, radius) orelse continue;
+        if (distPointSeg(center, hits[0], hits[1]) <= 1e-8) continue;
+        return .{ hits[0], hits[1] };
     }
     return null;
 }
