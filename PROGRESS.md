@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-twelve-chain`, stacked on `kernel/sketch-region-eleven-chain`.
+Branch `kernel/sketch-region-twelve-chain`. PR: https://github.com/eric-jusung/opencad/pull/139 (base `kernel/sketch-region-eleven-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of twelve lenses. The chain of eleven, plus the arcs centered at `(0, 11*sqrt(3))` and `(1, 11*sqrt(3))`, from `(0.5, 21*sqrt(3)/2)` to `(0.5, 23*sqrt(3)/2)`, reports twelve faces of area 2*pi/3 - sqrt(3)/2.
 
