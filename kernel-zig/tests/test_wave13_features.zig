@@ -1955,6 +1955,79 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[0].area - (13.0 + 3.0 * std.math.pi / 4.0)) < 1e-8);
         cad.cad_sketch_regions_free(threernd_regions);
     }
+
+    var fourrnd_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 1, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 3, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 4, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 3, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 4, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 3, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 3, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 10, .x = 1, .y = 4, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 0, .y = 3, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 12, .x = 1, .y = 3, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&fourrnd_pts);
+    var fourrnd_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 5, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 8, .end_point_id = 10, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 11, .end_point_id = 1, .is_construction = 0 },
+    };
+    var fourrnd_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 3,
+            .start_point_id = 1,
+            .end_point_id = 2,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 6,
+            .start_point_id = 4,
+            .end_point_id = 5,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 9,
+            .start_point_id = 7,
+            .end_point_id = 8,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 12,
+            .start_point_id = 10,
+            .end_point_id = 11,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var fourrnd_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var fourrnd_count: u32 = 0;
+    const fourrnd_st = cad.cad_sketch_extract_regions(
+        &fourrnd_lines,
+        4,
+        &fourrnd_arcs,
+        4,
+        &fourrnd_regions,
+        &fourrnd_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, fourrnd_st);
+    try testing.expectEqual(@as(u32, 1), fourrnd_count);
+    try testing.expect(fourrnd_regions != null);
+    if (fourrnd_regions) |r| {
+        try testing.expect(@abs(r[0].area - (12.0 + std.math.pi)) < 1e-8);
+        cad.cad_sketch_regions_free(fourrnd_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
