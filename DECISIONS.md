@@ -47,3 +47,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — mesh projection
 
 `cad_hlr_project_view` projects the B-rep mesh. An edge is visible when the two adjacent faces are not on the same side of the view direction, so a face diagonal stays hidden and the outline is kept. Front looks along +Z, top along +Y, right along +X, isometric along (1, -1, 1). Custom uses `camera_dir`. A missing mesh returns `InvalidArguments`. `projectBox` is unchanged. The C ABI header is unchanged.
+
+## 2026-11-30 — auxiliary direction
+
+`cad_hlr_auxiliary_view` builds an orthonormal frame whose look direction is the supplied normal, then projects the mesh with that custom frame. A zero or missing normal returns `InvalidArguments`. The C ABI header is unchanged.

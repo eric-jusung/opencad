@@ -14,6 +14,8 @@ pub const ProjectedCurve2D = hlr.ProjectedCurve2D;
 pub const HlrViewPlane = hlr.HlrViewPlane;
 pub const HlrDrawingView = hlr.HlrDrawingView;
 pub const HlrProjector = hlr.HlrProjector;
+pub const ViewFrame = hlr.ViewFrame;
+pub const auxiliaryFrame = hlr.auxiliaryFrame;
 
 pub const SectionPlane = section.SectionPlane;
 pub const SectionSlicer = section.SectionSlicer;
