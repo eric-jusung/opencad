@@ -128,9 +128,10 @@
 - [x] `cad_sketch_extract_regions` keeps a five-arc chain and a separate lens. The chain has area 12 + pi + pi/8 and the lens has area 2*pi/3 - sqrt(3)/2.
 - [x] `cad_sketch_extract_regions` keeps an eight-arc chain and a separate lens. The chain has area 12 + pi + pi/2 and the lens has area 2*pi/3 - sqrt(3)/2.
 - [x] `cad_sketch_extract_regions` keeps an eight-arc chain and a separate Reuleaux triangle. The chain has area 12 + pi + pi/2 and the triangle has area 0.5 * (pi - sqrt(3)).
+- [x] `cad_sketch_extract_regions` keeps an eight-arc chain and two separate lenses. The chain has area 12 + pi + pi/2 and each lens has area 2*pi/3 - sqrt(3)/2.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps two lenses and drops the separate eight-arc chain beside them. The 4 by 4 outline with four quarter arcs and semicircles through `(2, -0.5)`, `(2, 4.5)`, `(-0.5, 2)`, and `(4.5, 2)` has area 12 + pi + pi/2 alone. Beside lenses centered at `(20, 0)` and `(21, 0)`, and at `(30, 0)` and `(31, 0)`, all three faces should be reported, the chain and two lenses of area 2*pi/3 - sqrt(3)/2. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps three lenses and drops the separate eight-arc chain beside them. The 4 by 4 outline with four quarter arcs and semicircles through `(2, -0.5)`, `(2, 4.5)`, `(-0.5, 2)`, and `(4.5, 2)` has area 12 + pi + pi/2 alone. Beside lenses centered at `(20, 0)` and `(21, 0)`, at `(30, 0)` and `(31, 0)`, and at `(40, 0)` and `(41, 0)`, all four faces should be reported, the chain and three lenses of area 2*pi/3 - sqrt(3)/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
