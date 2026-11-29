@@ -124,9 +124,10 @@
 - [x] `cad_sketch_extract_regions` keeps two lenses that share no point. Both faces have area 2*pi/3 - sqrt(3)/2.
 - [x] `cad_sketch_extract_regions` keeps a lens and a separate Reuleaux triangle. The lens face has area 2*pi/3 - sqrt(3)/2 and the triangle face has area 0.5 * (pi - sqrt(3)).
 - [x] `cad_sketch_extract_regions` keeps three lenses that share no point. Each face has area 2*pi/3 - sqrt(3)/2.
+- [x] `cad_sketch_extract_regions` keeps three Reuleaux triangles that share no point. Each face has area 0.5 * (pi - sqrt(3)).
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps two Reuleaux triangles and drops a third triangle that shares no point with them. The arcs on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, plus the same arcs shifted by 10 in x and by 20 in x, should report three faces of area 0.5 * (pi - sqrt(3)). Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps a lens and drops the separate five-arc chain beside it. The 4 by 4 outline with four quarter arcs and a semicircle through `(2, -0.5)` has area 12 + pi + pi/8 alone. Beside a lens centered at `(20, 0)` and `(21, 0)`, both faces should be reported, the chain and the lens of area 2*pi/3 - sqrt(3)/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

@@ -2122,7 +2122,7 @@ const ReuleauxFace = struct {
     pts: [3][2]f64,
 };
 
-const ReuleauxParts = struct { faces: [2]ReuleauxFace, n: usize };
+const ReuleauxParts = struct { faces: [3]ReuleauxFace, n: usize };
 
 fn arcEndsAt(points: []const CadSketchPoint2D, start_id: u32, end_id: u32, id_a: u32, id_b: u32) bool {
     const forward = samePlace(points, start_id, id_a) and samePlace(points, end_id, id_b);
@@ -2162,19 +2162,19 @@ fn reuleauxOrder(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
 }
 
 fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ReuleauxParts {
-    var partial: [6]usize = undefined;
+    var partial: [9]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 6) return null;
+        if (n == 9) return null;
         partial[n] = i;
         n += 1;
     }
     if (n == 0) return null;
-    var parent: [6]usize = undefined;
+    var parent: [9]usize = undefined;
     var i: usize = 0;
     while (i < n) : (i += 1) parent[i] = i;
     var a: usize = 0;
@@ -2190,21 +2190,21 @@ fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
             while (parent[ra] != ra) {
                 ra = parent[ra];
                 guard += 1;
-                if (guard > 6) return null;
+                if (guard > 9) return null;
             }
             var rb = b;
             guard = 0;
             while (parent[rb] != rb) {
                 rb = parent[rb];
                 guard += 1;
-                if (guard > 6) return null;
+                if (guard > 9) return null;
             }
             if (ra != rb) parent[rb] = ra;
         }
     }
-    var root_id: [6]i32 = @splat(-1);
-    var groups: [2][3]usize = undefined;
-    var gcount: [2]usize = @splat(0);
+    var root_id: [9]i32 = @splat(-1);
+    var groups: [3][3]usize = undefined;
+    var gcount: [3]usize = @splat(0);
     var ng: usize = 0;
     i = 0;
     while (i < n) : (i += 1) {
@@ -2213,10 +2213,10 @@ fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
         while (parent[r] != r) {
             r = parent[r];
             guard += 1;
-            if (guard > 6) return null;
+            if (guard > 9) return null;
         }
         const g: usize = if (root_id[r] < 0) blk: {
-            if (ng == 2) return null;
+            if (ng == 3) return null;
             root_id[r] = @intCast(ng);
             ng += 1;
             break :blk ng - 1;
@@ -2240,6 +2240,7 @@ fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
                 break;
             }
         }
+        if (out.n == 3) return null;
         const face = matched orelse return null;
         out.faces[out.n] = face;
         out.n += 1;
