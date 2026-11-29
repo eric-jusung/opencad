@@ -294,6 +294,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .HoleWizard => {
+                hasher.update(std.mem.asBytes(&node.params.hole_wizard));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -324,9 +329,7 @@ pub export fn cad_dag_evaluate(
                     node.params.extrude.direction.z,
                 );
                 if (axis.length() < 1e-8) axis = surface_brep.Vec3d.init(0, 0, 1);
-                if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
-                const handle: u32 = @intCast(next_handle);
-                next_handle += 1;
+                const handle = surface_brep.allocBrepId();
                 const profile = [_][2]f64{
                     .{ 0, 0 },
                     .{ 2, 0 },
@@ -359,9 +362,7 @@ pub export fn cad_dag_evaluate(
                     node.params.revolve.axis_direction.z,
                 );
                 if (axis.length() < 1e-8) return .InvalidArguments;
-                if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
-                const handle: u32 = @intCast(next_handle);
-                next_handle += 1;
+                const handle = surface_brep.allocBrepId();
                 const profile = [_][2]f64{
                     .{ 5, -2 },
                     .{ 8, -2 },
@@ -414,7 +415,17 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .HoleWizard, .Thread, .DatumPlane, .DatumAxis => {
+            .HoleWizard => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                var drilled: c_abi.CadSolidHandle = 0;
+                const st = cad_op_hole_wizard(parent_h, &node.params.hole_wizard, &drilled);
+                if (st != .Ok) return st;
+                last_solid_handle = drilled;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .Thread, .DatumPlane, .DatumAxis => {
                 // Wave 13 features
             },
             .CustomPlugin, _ => {
