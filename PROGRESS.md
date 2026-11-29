@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-chain`, stacked on `kernel/sketch-region-points`.
+Branch `kernel/sketch-region-chain`. PR: https://github.com/eric-jusung/opencad/pull/67 (base `kernel/sketch-region-points`).
 
 `cad_sketch_extract_regions` chains lines by shared endpoints. A 4 by 6 rectangle listed as bottom `(0, 0)-(4, 0)`, top `(4, 6)-(0, 6)`, right `(4, 0)-(4, 6)`, left `(0, 6)-(0, 0)` reports area 24.
 
