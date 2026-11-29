@@ -231,3 +231,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch boolean disjoint union
 
 `cad_sketch_boolean_2d` union keeps each loop in order when the squares do not overlap and their edges do not cross. A 10 mm square at the origin union a 2 mm square at `(20, 20)` keeps the edge from `(0, 0)` to `(10, 0)` and the edge from `(20, 20)` to `(22, 20)`. Sorting both outlines around one centroid drops those edges. Overlapping unions still use the crossing outline. The C ABI header is unchanged.
+
+## 2026-11-30 — Loft continuity
+
+`cad_op_loft_wires` inserts a ring at z = 0.5 when `continuity` is greater than zero. The ring is the section average, scaled by 1.5 about its centroid. Two identical 2 mm squares then have a vertex at z = 0.5 whose x exceeds 2.2. Continuity 0 stays ruled, so no vertex has z between 0.2 and 0.8. The C ABI header is unchanged.

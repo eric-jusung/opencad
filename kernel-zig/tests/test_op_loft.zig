@@ -74,6 +74,40 @@ test "loft joins the section wires" {
     try testing.expect(axisSpan(frustum, 0) > 8);
 }
 
+fn midWider(handle: u64) bool {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    for (mesh.vertices.items) |p| {
+        if (p.z > 0.4 and p.z < 0.6 and p.x > 2.2) return true;
+    }
+    return false;
+}
+
+fn hasMidVertex(handle: u64) bool {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    for (mesh.vertices.items) |p| {
+        if (p.z > 0.2 and p.z < 0.8) return true;
+    }
+    return false;
+}
+
+test "loft continuity inserts a wider mid ring" {
+    var bottom = square(2);
+    var top = square(2);
+    const bottom_wire = cad.c_abi.CadWire2D{ .segments = &bottom, .segment_count = 4, .is_closed = true };
+    const top_wire = cad.c_abi.CadWire2D{ .segments = &top, .segment_count = 4, .is_closed = true };
+    const pair = [_]? *const cad.c_abi.CadWire2D{ &bottom_wire, &top_wire };
+
+    var ruled: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_loft_wires(&pair, 2, 0, &ruled));
+    defer _ = cad.cad_solid_release(ruled);
+    try testing.expect(!hasMidVertex(ruled));
+
+    var bulged: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_loft_wires(&pair, 2, 1, &bulged));
+    defer _ = cad.cad_solid_release(bulged);
+    try testing.expect(midWider(bulged));
+}
+
 test "loft rejects a single section" {
     var only = square(10);
     const wire = cad.c_abi.CadWire2D{ .segments = &only, .segment_count = 4, .is_closed = true };

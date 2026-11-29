@@ -5750,8 +5750,9 @@ fn loftPoint(loop: []const [2]f64, i: usize, n: usize) [2]f64 {
     return .{ a[0] * (1.0 - t) + b[0] * t, a[1] * (1.0 - t) + b[1] * t };
 }
 
-/// Ruled loft. Section i lies in the plane z = i. A straight join is used between sections.
-pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64) u64 {
+/// Ruled loft. Section i lies in the plane z = i. Continuity above zero inserts a
+/// wider ring halfway between each pair of sections.
+pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64, continuity: u32) u64 {
     if (sections.len < 2) return 0;
     const n = sections[0].len;
     if (n < 3) return 0;
@@ -5761,13 +5762,38 @@ pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64) u64 
     const alloc = memory.persistent_allocator;
     var mesh = BRepSolid.init(alloc, solid_id);
     const stations = sections.len;
+    const bulge = continuity >= 1;
+    const rings: usize = if (bulge) stations * 2 - 1 else stations;
 
-    var k: usize = 0;
-    while (k < stations) : (k += 1) {
-        const z: f64 = @floatFromInt(k);
+    var r: usize = 0;
+    while (r < rings) : (r += 1) {
+        const z: f64 = if (bulge) @as(f64, @floatFromInt(r)) * 0.5 else @as(f64, @floatFromInt(r));
+        const mid = bulge and r % 2 == 1;
+        var cx: f64 = 0;
+        var cy: f64 = 0;
+        if (mid) {
+            const k = r / 2;
+            var s: usize = 0;
+            while (s < n) : (s += 1) {
+                const a = loftPoint(sections[k], s, n);
+                const b = loftPoint(sections[k + 1], s, n);
+                cx += (a[0] + b[0]) * 0.5;
+                cy += (a[1] + b[1]) * 0.5;
+            }
+            const denom: f64 = @floatFromInt(n);
+            cx /= denom;
+            cy /= denom;
+        }
         var i: usize = 0;
         while (i < n) : (i += 1) {
-            const p = loftPoint(sections[k], i, n);
+            const p = if (mid) blk: {
+                const k = r / 2;
+                const a = loftPoint(sections[k], i, n);
+                const b = loftPoint(sections[k + 1], i, n);
+                const mx = (a[0] + b[0]) * 0.5;
+                const my = (a[1] + b[1]) * 0.5;
+                break :blk [2]f64{ cx + 1.5 * (mx - cx), cy + 1.5 * (my - cy) };
+            } else loftPoint(sections[if (bulge) r / 2 else r], i, n);
             mesh.vertices.append(alloc, Vec3d.init(p[0], p[1], z)) catch {
                 mesh.deinit();
                 return 0;
@@ -5779,15 +5805,15 @@ pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64) u64 
         }
     }
 
-    k = 0;
-    while (k + 1 < stations) : (k += 1) {
+    r = 0;
+    while (r + 1 < rings) : (r += 1) {
         var i: usize = 0;
         while (i < n) : (i += 1) {
             const j = (i + 1) % n;
-            const a: u32 = @intCast(k * n + i);
-            const b: u32 = @intCast(k * n + j);
-            const t0: u32 = @intCast((k + 1) * n + i);
-            const t1: u32 = @intCast((k + 1) * n + j);
+            const a: u32 = @intCast(r * n + i);
+            const b: u32 = @intCast(r * n + j);
+            const t0: u32 = @intCast((r + 1) * n + i);
+            const t1: u32 = @intCast((r + 1) * n + j);
             const quad = [_]u32{ a, b, t1, a, t1, t0 };
             mesh.indices.appendSlice(alloc, &quad) catch {
                 mesh.deinit();
@@ -5804,7 +5830,7 @@ pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64) u64 
             return 0;
         };
     }
-    const top0: u32 = @intCast((stations - 1) * n);
+    const top0: u32 = @intCast((rings - 1) * n);
     i = 1;
     while (i + 1 < n) : (i += 1) {
         const tri = [_]u32{ top0, top0 + @as(u32, @intCast(i)), top0 + @as(u32, @intCast(i + 1)) };
