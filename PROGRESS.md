@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-faces`, stacked on `kernel/sketch-region-largest`.
+Branch `kernel/sketch-region-faces`. PR: https://github.com/eric-jusung/opencad/pull/83 (base `kernel/sketch-region-largest`).
 
 `cad_sketch_extract_regions` reports each bounded face. A shortcut from `(4, 0)` to `(0, 6)` splits a 4 by 6 rectangle into two faces, and both report area 12.
 
