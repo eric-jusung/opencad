@@ -479,3 +479,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region two Reuleaux triangles
 
 `cad_sketch_extract_regions` keeps two Reuleaux triangles that share no point. The arcs on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, plus the same arcs shifted by 10 in x, report two faces of area 0.5 * (pi - sqrt(3)). One triangle was kept, so the second triangle reported no region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region two lenses
+
+`cad_sketch_extract_regions` keeps two lenses that share no point. The arcs centered at `(0, 0)` and `(1, 0)` from `(0.5, sqrt(3)/2)` to `(0.5, -sqrt(3)/2)`, plus the same arcs shifted by 10 in x, report two faces of area 2*pi/3 - sqrt(3)/2. One lens was kept, so the second lens reported no region. The C ABI header is unchanged.

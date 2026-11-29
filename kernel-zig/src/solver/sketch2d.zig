@@ -1025,17 +1025,21 @@ pub fn extractRegions(
             };
         }
     }
-    if (lensFace(arcs, lines, points)) |face| {
-        const owned = try allocator.dupe([2]f64, &face.pts);
-        loops.append(allocator, .{
-            .coords = owned,
-            .area = face.area,
-            .perimeter = face.perimeter,
-            .radius = 0,
-        }) catch |err| {
-            allocator.free(owned);
-            return err;
-        };
+    if (lensParts(arcs, lines, points)) |parts| {
+        var pi: usize = 0;
+        while (pi < parts.n) : (pi += 1) {
+            const face = parts.faces[pi];
+            const owned = try allocator.dupe([2]f64, &face.pts);
+            loops.append(allocator, .{
+                .coords = owned,
+                .area = face.area,
+                .perimeter = face.perimeter,
+                .radius = 0,
+            }) catch |err| {
+                allocator.free(owned);
+                return err;
+            };
+        }
     }
     if (arcLoopFace(arcs, lines, points)) |face| {
         const owned = try allocator.dupe([2]f64, &face.pts);
@@ -2251,6 +2255,8 @@ const LensFace = struct {
     pts: [3][2]f64,
 };
 
+const LensParts = struct { faces: [2]LensFace, n: usize };
+
 const MinorSlice = struct { area: f64, mid: [2]f64, sweep: f64 };
 
 fn minorSlice(center: [2]f64, radius: f64, a: [2]f64, b: [2]f64) ?MinorSlice {
@@ -2291,21 +2297,9 @@ fn arcTiedToLines(arc: CadSketchArc2D, lines: []const CadSketchLine2D, points: [
     return start_on and end_on;
 }
 
-fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensFace {
-    var partial: [2]usize = undefined;
-    var n: usize = 0;
-    for (arcs, 0..) |arc, i| {
-        if (arc.is_construction != 0) continue;
-        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
-        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
-        if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 2) return null;
-        partial[n] = i;
-        n += 1;
-    }
-    if (n != 2) return null;
-    const left = arcs[partial[0]];
-    const right = arcs[partial[1]];
+fn lensOrder(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, order: [2]usize) ?LensFace {
+    const left = arcs[order[0]];
+    const right = arcs[order[1]];
     if (samePlace(points, left.center_point_id, right.center_point_id)) return null;
     if (!arcEndsAt(points, left.start_point_id, left.end_point_id, right.start_point_id, right.end_point_id)) return null;
     if (chordJoins(lines, points, left.start_point_id, left.end_point_id)) return null;
@@ -2324,6 +2318,83 @@ fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points
         .perimeter = left.radius * slice0.sweep + right.radius * slice1.sweep,
         .pts = .{ start, end, slice0.mid },
     };
+}
+
+fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensParts {
+    var partial: [4]usize = undefined;
+    var n: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (arcTiedToLines(arc, lines, points)) continue;
+        if (n == 4) return null;
+        partial[n] = i;
+        n += 1;
+    }
+    if (n != 2 and n != 4) return null;
+    var parent: [4]usize = undefined;
+    var i: usize = 0;
+    while (i < n) : (i += 1) parent[i] = i;
+    var a: usize = 0;
+    while (a < n) : (a += 1) {
+        var b: usize = a + 1;
+        while (b < n) : (b += 1) {
+            const left = arcs[partial[a]];
+            const right = arcs[partial[b]];
+            const share = samePlace(points, left.start_point_id, right.start_point_id) or samePlace(points, left.start_point_id, right.end_point_id) or samePlace(points, left.end_point_id, right.start_point_id) or samePlace(points, left.end_point_id, right.end_point_id);
+            if (!share) continue;
+            var ra = a;
+            var guard: usize = 0;
+            while (parent[ra] != ra) {
+                ra = parent[ra];
+                guard += 1;
+                if (guard > 4) return null;
+            }
+            var rb = b;
+            guard = 0;
+            while (parent[rb] != rb) {
+                rb = parent[rb];
+                guard += 1;
+                if (guard > 4) return null;
+            }
+            if (ra != rb) parent[rb] = ra;
+        }
+    }
+    var root_id: [4]i32 = @splat(-1);
+    var groups: [2][2]usize = undefined;
+    var gcount: [2]usize = @splat(0);
+    var ng: usize = 0;
+    i = 0;
+    while (i < n) : (i += 1) {
+        var r = i;
+        var guard: usize = 0;
+        while (parent[r] != r) {
+            r = parent[r];
+            guard += 1;
+            if (guard > 4) return null;
+        }
+        const g: usize = if (root_id[r] < 0) blk: {
+            if (ng == 2) return null;
+            root_id[r] = @intCast(ng);
+            ng += 1;
+            break :blk ng - 1;
+        } else @intCast(root_id[r]);
+        if (gcount[g] == 2) return null;
+        groups[g][gcount[g]] = partial[i];
+        gcount[g] += 1;
+    }
+    if ((n == 2 and ng != 1) or (n == 4 and ng != 2)) return null;
+    var out: LensParts = .{ .faces = undefined, .n = 0 };
+    var g: usize = 0;
+    while (g < ng) : (g += 1) {
+        if (gcount[g] != 2) return null;
+        const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
+        out.faces[out.n] = face;
+        out.n += 1;
+    }
+    if (out.n == 0) return null;
+    return out;
 }
 
 fn arcLoopTriple(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
