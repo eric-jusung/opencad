@@ -382,6 +382,7 @@ pub export fn cad_dag_evaluate(
             .Chamfer => {
                 hasher.update(std.mem.asBytes(&node.params.chamfer.distance));
                 hasher.update(std.mem.asBytes(&node.target_topo_count));
+                hasher.update(std.mem.asBytes(&node.target_topo_ids));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
@@ -569,7 +570,9 @@ pub export fn cad_dag_evaluate(
                 const distance = node.params.chamfer.distance;
                 if (!(distance > 0) or !std.math.isFinite(distance)) return .InvalidArguments;
                 if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
-                const beveled = surface_brep.solid_chamfer_convex(parent_h, distance, node.target_topo_count > 0) catch |err| switch (err) {
+                const one_edge = node.target_topo_count > 0;
+                const max_corner = one_edge and node.target_topo_ids[0].raw != 0;
+                const beveled = surface_brep.solid_chamfer_convex(parent_h, distance, one_edge, max_corner) catch |err| switch (err) {
                     error.RadiusTooLarge => return .InvalidArguments,
                     error.OutOfMemory => return .OutOfMemory,
                 };
