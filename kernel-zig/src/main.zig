@@ -1647,9 +1647,10 @@ pub export fn cad_hlr_project_view(
     params: ?*const c_abi.CadDrawingViewParams,
     out_view: ?*c_abi.CadDrawingView,
 ) callconv(.c) c_abi.CadStatus {
-    _ = solid;
     const p = params orelse return .InvalidArguments;
     const out = out_view orelse return .InvalidArguments;
+    const mesh = tess_export.getSolidMesh(solid) orelse return .InvalidArguments;
+    if (mesh.vertices.items.len < 3 or mesh.indices.items.len < 3) return .InvalidArguments;
     const alloc = memory.getAllocator();
 
     if (cached_drawing_view) |*v| {
@@ -1661,14 +1662,21 @@ pub export fn cad_hlr_project_view(
         cached_c_drawing_curves = null;
     }
 
+    const pts = alloc.alloc([3]f64, mesh.vertices.items.len) catch return .OutOfMemory;
+    defer alloc.free(pts);
+    for (mesh.vertices.items, 0..) |v, i| {
+        pts[i] = .{ v.x, v.y, v.z };
+    }
+
     var proj = CamHlrMod.HlrProjector.init(alloc);
     const view_mode: CamHlrMod.HlrViewPlane = @enumFromInt(@intFromEnum(p.proj_type));
-
-    const dv = proj.projectBox(
-        [_]f64{ 0.0, 0.0, 0.0 },
-        [_]f64{ 50.0, 30.0, 20.0 },
+    const dv = proj.projectMesh(
+        pts,
+        mesh.indices.items,
         view_mode,
         p.include_hidden_lines,
+        p.camera_dir,
+        p.up_dir,
     ) catch return .OutOfMemory;
     cached_drawing_view = dv;
 

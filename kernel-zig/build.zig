@@ -40,6 +40,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_cdml_svg.zig",
         "tests/test_cdml_while.zig",
         "tests/test_cdml_dxf.zig",
+        "tests/test_hlr_project.zig",
     };
 
     inline for (test_files) |test_path| {

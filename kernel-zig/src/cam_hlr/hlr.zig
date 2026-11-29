@@ -333,7 +333,127 @@ pub const HlrProjector = struct {
         base_view.deinit();
         return scaled_view;
     }
+
+    /// Orthographic view of a triangle mesh. Silhouette and boundary edges are visible.
+    /// Edges with both faces on the same side of the view direction are hidden.
+    pub fn projectMesh(
+        self: *HlrProjector,
+        vertices: []const [3]f64,
+        indices: []const u32,
+        view: HlrViewPlane,
+        include_hidden: bool,
+        camera_dir: [3]f64,
+        up_dir: [3]f64,
+    ) !HlrDrawingView {
+        var drawing_view = HlrDrawingView{ .allocator = self.allocator };
+        errdefer drawing_view.deinit();
+
+        const look = viewLook(view, camera_dir);
+        var edges = std.AutoHashMap(u64, ProjectedEdge).init(self.allocator);
+        defer edges.deinit();
+
+        const tri_count = indices.len / 3;
+        var t: usize = 0;
+        while (t < tri_count) : (t += 1) {
+            const ia = indices[t * 3 + 0];
+            const ib = indices[t * 3 + 1];
+            const ic = indices[t * 3 + 2];
+            if (ia >= vertices.len or ib >= vertices.len or ic >= vertices.len) continue;
+            const a = vertices[ia];
+            const b = vertices[ib];
+            const c = vertices[ic];
+            const n = triNormal(a, b, c);
+            if (length3(n) < 1e-12) continue;
+            const face = facingOf(n, look);
+            try noteEdge(&edges, ia, ib, face);
+            try noteEdge(&edges, ib, ic, face);
+            try noteEdge(&edges, ic, ia, face);
+        }
+
+        var it = edges.valueIterator();
+        var edge_i: u64 = 1;
+        while (it.next()) |edge| {
+            if (edge.ia >= vertices.len or edge.ib >= vertices.len) continue;
+            const p0 = self.projectPoint(vertices[edge.ia], view, camera_dir, up_dir);
+            const p1 = self.projectPoint(vertices[edge.ib], view, camera_dir, up_dir);
+            const dx = p0[0] - p1[0];
+            const dy = p0[1] - p1[1];
+            if (dx * dx + dy * dy < 1e-12) continue;
+            const same_side = edge.fa * edge.fb > 0;
+            if (same_side and !include_hidden) continue;
+            const vis: LineVisibility = if (same_side) .Hidden else .Visible;
+            const pts = [_]f32{
+                @floatCast(p0[0]),
+                @floatCast(p0[1]),
+                @floatCast(p1[0]),
+                @floatCast(p1[1]),
+            };
+            try drawing_view.addCurve(vis, &pts, edge_i);
+            edge_i += 1;
+        }
+
+        return drawing_view;
+    }
 };
+
+const ProjectedEdge = struct {
+    ia: u32,
+    ib: u32,
+    fa: i8 = 0,
+    fb: i8 = 0,
+    count: u8 = 0,
+};
+
+fn noteEdge(edges: *std.AutoHashMap(u64, ProjectedEdge), a: u32, b: u32, face: i8) !void {
+    const lo: u32 = if (a < b) a else b;
+    const hi: u32 = if (a < b) b else a;
+    const key: u64 = (@as(u64, lo) << 32) | hi;
+    if (edges.getPtr(key)) |edge| {
+        if (edge.count == 0) {
+            edge.fa = face;
+            edge.count = 1;
+        } else if (edge.count == 1) {
+            edge.fb = face;
+            edge.count = 2;
+        }
+    } else {
+        try edges.put(key, .{ .ia = a, .ib = b, .fa = face, .count = 1 });
+    }
+}
+
+fn triNormal(a: [3]f64, b: [3]f64, c: [3]f64) [3]f64 {
+    const e1 = [3]f64{ b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+    const e2 = [3]f64{ c[0] - a[0], c[1] - a[1], c[2] - a[2] };
+    return .{
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0],
+    };
+}
+
+fn length3(v: [3]f64) f64 {
+    return @sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
+
+fn facingOf(n: [3]f64, look: [3]f64) i8 {
+    const s = (n[0] * look[0] + n[1] * look[1] + n[2] * look[2]) / length3(n);
+    if (s < -1e-8) return 1;
+    if (s > 1e-8) return -1;
+    return 0;
+}
+
+fn viewLook(view: HlrViewPlane, camera_dir: [3]f64) [3]f64 {
+    const raw: [3]f64 = switch (view) {
+        .Front, .Section => .{ 0, 0, 1 },
+        .Top => .{ 0, 1, 0 },
+        .Right => .{ 1, 0, 0 },
+        .Isometric => .{ 1, -1, 1 },
+        .Custom => camera_dir,
+    };
+    const len = length3(raw);
+    if (len < 1e-12) return .{ 0, 0, 1 };
+    return .{ raw[0] / len, raw[1] / len, raw[2] / len };
+}
 
 test "HlrProjector projection and curve classification" {
     var proj = HlrProjector.init(std.testing.allocator);
