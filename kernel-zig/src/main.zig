@@ -320,6 +320,14 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Draft => {
+                hasher.update(std.mem.asBytes(&node.params.draft.draft_angle_rad));
+                hasher.update(std.mem.asBytes(&node.params.draft.pull_direction));
+                hasher.update(std.mem.asBytes(&node.params.draft.neutral_plane_point));
+                hasher.update(std.mem.asBytes(&node.params.draft.neutral_plane_normal));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -455,7 +463,35 @@ pub export fn cad_dag_evaluate(
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .Draft => {
-                // Dress-up ops applied to target topological sub-shapes
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const angle = node.params.draft.draft_angle_rad;
+                if (angle == 0 or !std.math.isFinite(angle) or @abs(angle) > 1.2) return .InvalidArguments;
+                const pull = surface_brep.Vec3d.init(
+                    node.params.draft.pull_direction.x,
+                    node.params.draft.pull_direction.y,
+                    node.params.draft.pull_direction.z,
+                );
+                if (pull.length() < 1e-8) return .InvalidArguments;
+                const neutral = surface_brep.Vec3d.init(
+                    node.params.draft.neutral_plane_point.x,
+                    node.params.draft.neutral_plane_point.y,
+                    node.params.draft.neutral_plane_point.z,
+                );
+                var plane_n = surface_brep.Vec3d.init(
+                    node.params.draft.neutral_plane_normal.x,
+                    node.params.draft.neutral_plane_normal.y,
+                    node.params.draft.neutral_plane_normal.z,
+                );
+                if (plane_n.length() < 1e-8) plane_n = pull;
+                if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
+                const drafted = surface_brep.solid_draft_convex(parent_h, angle, pull, neutral, plane_n) catch |err| switch (err) {
+                    error.RadiusTooLarge => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
+                };
+                last_solid_handle = drafted;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .SplitBody => {
                 if (node.parent_count == 0) return .InvalidArguments;
