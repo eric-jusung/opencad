@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-arc-segment`, stacked on `kernel/sketch-region-flank-chords`.
+Branch `kernel/sketch-region-arc-segment`. PR: https://github.com/eric-jusung/opencad/pull/100 (base `kernel/sketch-region-flank-chords`).
 
 `cad_sketch_extract_regions` keeps a partial arc closed by its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus that chord reports one face of area pi/4 - 1/2.
 
