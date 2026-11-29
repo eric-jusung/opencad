@@ -301,6 +301,8 @@ pub export fn cad_dag_evaluate(
     defer datum_planes.deinit();
     var datum_axes = std.AutoHashMap(u32, DatumRecord).init(alloc);
     defer datum_axes.deinit();
+    var sketch_sides = std.AutoHashMap(u32, f64).init(alloc);
+    defer sketch_sides.deinit();
 
     for (node_slice[0..active_count]) |node| {
         if (node.is_suppressed != 0) continue;
@@ -309,6 +311,9 @@ pub export fn cad_dag_evaluate(
         hasher.update(std.mem.asBytes(&node.feature_id));
         hasher.update(std.mem.asBytes(&node.type));
         switch (node.type) {
+            .Sketch => {
+                hasher.update(std.mem.asBytes(&node.params.extrude.distance));
+            },
             .Revolve => {
                 hasher.update(std.mem.asBytes(&node.params.revolve.angle_rad));
                 hasher.update(std.mem.asBytes(&node.params.revolve.axis_origin));
@@ -398,7 +403,9 @@ pub export fn cad_dag_evaluate(
 
         switch (node.type) {
             .Sketch => {
-                // 2D sketch entity tracked in DAG
+                const side = node.params.extrude.distance;
+                if (!(side > 0) or !std.math.isFinite(side)) return .InvalidArguments;
+                sketch_sides.put(node.feature_id, side) catch return .OutOfMemory;
             },
             .Extrude => {
                 const dist: f64 = node.params.extrude.distance;
@@ -409,12 +416,16 @@ pub export fn cad_dag_evaluate(
                     node.params.extrude.direction.z,
                 );
                 if (axis.length() < 1e-8) axis = surface_brep.Vec3d.init(0, 0, 1);
+                var side: f64 = 2;
+                if (node.parent_count > 0) {
+                    if (sketch_sides.get(node.parent_ids[0])) |sk| side = sk;
+                }
                 const handle = surface_brep.allocBrepId();
                 const profile = [_][2]f64{
                     .{ 0, 0 },
-                    .{ 2, 0 },
-                    .{ 2, 2 },
-                    .{ 0, 2 },
+                    .{ side, 0 },
+                    .{ side, side },
+                    .{ 0, side },
                 };
                 const extruded = surface_brep.solid_extrude_profile(handle, &profile, axis, depth);
                 if (extruded == 0) return .OutOfMemory;
