@@ -389,6 +389,21 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         cad.cad_sketch_regions_free(circle_regions);
     }
 
+    circle_arcs[0].is_construction = 1;
+    var guide_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var guide_count: u32 = 0;
+    const guide_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &circle_arcs,
+        1,
+        &guide_regions,
+        &guide_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, guide_st);
+    try testing.expectEqual(@as(u32, 0), guide_count);
+    cad.cad_sketch_regions_free(guide_regions);
+
     var nested_arcs = [_]cad.c_abi.CadSketchArc2D{
         .{
             .id = 1,

@@ -958,6 +958,7 @@ pub fn extractRegions(
         };
     }
     for (arcs) |arc| {
+        if (arc.is_construction != 0) continue;
         if (arc.start_point_id != arc.end_point_id) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         const center = sketchPointXY(points, arc.center_point_id) orelse continue;
