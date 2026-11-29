@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/op-loft`. PR: https://github.com/eric-jusung/opencad/pull/21 (base `kernel/op-sweep-wire`).
+Branch `kernel/sketch3d-dof`, stacked on `kernel/op-loft`.
 
-`cad_op_loft_wires` joins closed line sections with a ruled surface. Section i lies at z = i. Two 10 mm squares have volume 100 mm³ and are 1 mm tall. A 10 mm square lofted to a 2 mm square has volume about 41 mm³. The old path was a 2×2×3 box.
+`cad_sketch3d_get_dof` counts equations from the constraint type. One point with `AlongX` has 1 degree of freedom, because y and z are removed. A `Distance` or `OnPlane` constraint leaves 2. The old count treated every constraint as one equation, so `AlongX` left 2.
 
-Test: `kernel-zig/tests/test_op_loft.zig` (2 passed).
+Test: `kernel-zig/tests/test_sketch3d_dof.zig` (2 passed). `tests/test_wave13_features.zig` (4 passed).
 
 ## Next action
 
-`cad_sketch3d_get_dof` still counts every constraint as one equation. An `AlongX` constraint on one point should leave 1 degree of freedom, and the current count leaves 2. Count equations from the constraint type, with a test that the single-equation result fails. Keep it on its own branch stacked on `kernel/op-loft`. Do not merge `main`.
+`cad_dag_evaluate` still builds a 2×2×distance box along Z for an extrude and ignores the direction. An extrude of distance 10 along +X should be 10 mm along X and 2 mm along Z. Keep it on its own branch stacked on `kernel/sketch3d-dof`. Do not merge `main`.

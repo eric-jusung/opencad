@@ -1733,13 +1733,14 @@ pub export fn cad_sketch3d_get_dof(
     out_dof: ?*u32,
 ) CadStatus {
     _ = lines;
+    _ = line_count;
     _ = arcs;
     _ = arc_count;
     _ = splines;
     _ = spline_count;
-    _ = constraints;
     const o_dof = out_dof orelse return .InvalidArguments;
-    o_dof.* = sketch3d.getDof3D(point_count, line_count, constraint_count);
+    const cns = if (constraints != null and constraint_count > 0) constraints.?[0..constraint_count] else &[_]c_abi.CadSketchConstraint3D{};
+    o_dof.* = sketch3d.getDof3D(point_count, cns);
     return .Ok;
 }
 

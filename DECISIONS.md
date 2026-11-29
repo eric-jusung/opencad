@@ -95,3 +95,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — loft
 
 `cad_op_loft_wires` builds a ruled solid between closed line sections. Section i lies in the plane z = i. Two 10 mm squares are 100 mm³ and 1 mm tall. A 10 mm square lofted to a 2 mm square is about 41 mm³, so the second section changes the volume. `continuity` is accepted and does not change the ruled surface. Fewer than two sections returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — 3D sketch degrees of freedom
+
+`cad_sketch3d_get_dof` counts equations from the constraint type. A point has 3 coordinates. `AlongX`, `AlongY`, and `AlongZ` each remove the two coordinates perpendicular to that axis, so one point with `AlongX` has 1 degree of freedom. `OnPlane`, `Distance`, `Tangent`, and `Perpendicular` each remove one. The C ABI header is unchanged.
