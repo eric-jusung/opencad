@@ -62,9 +62,10 @@
 - [x] `cad_op_loft_wires` inserts a ring at z = 0.5 when continuity is greater than zero. Two identical 2 mm squares then have a vertex there whose x exceeds 2.2.
 - [x] `cad_op_loft_wires` scales the mid ring by 2 when continuity is 2. The mid-ring x of two identical 2 mm squares exceeds 2.8, and continuity 1 stays under 2.6.
 - [x] `solid_revolve_profile` caps a partial turn. A half turn about +Z has a triangle on x = 0, and a full turn does not.
+- [x] `cad_sketch_trim_curve` shortens a bound line to the click. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` stays one line ending at `(6, 0)`.
 
 ## Next
-- [ ] `cad_sketch_trim_curve` deletes the whole line and ignores the click. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` should keep one line ending at `(6, 0)`. Deleting it leaves the line count at 0.
+- [ ] `cad_sketch_trim_curve` still deletes an arc and ignores the click. An arc of radius 1 about `(0, 0)`, from `(1, 0)` to `(0, 1)`, clicked at `(0.5, sqrt(3)/2)` should keep the arc and move its end to that point. Deleting it leaves the arc count at 0.
 
 ## Not in scope
 

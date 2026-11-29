@@ -37,3 +37,23 @@ test "trim rejects an unknown curve and a non-finite click" {
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_sketch_trim_curve(&lines, &line_count, null, &arc_count, 1, std.math.nan(f64), 0));
     try testing.expectEqual(@as(u32, 1), line_count);
 }
+
+test "trim shortens a line to the click" {
+    var points = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 10, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindTrimPoints(&points);
+    defer cad.sketch2d.bindTrimPoints(null);
+
+    var lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 10, .end_point_id = 11, .is_construction = 0 },
+    };
+    var line_count: u32 = 1;
+    var arc_count: u32 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_sketch_trim_curve(&lines, &line_count, null, &arc_count, 1, 6, 0));
+    try testing.expectEqual(@as(u32, 1), line_count);
+    try testing.expectApproxEqAbs(@as(f64, 6), points[1].x, 1e-6);
+    try testing.expectApproxEqAbs(@as(f64, 0), points[1].y, 1e-6);
+    try testing.expectApproxEqAbs(@as(f64, 0), points[0].x, 1e-6);
+}

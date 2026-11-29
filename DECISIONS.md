@@ -243,3 +243,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Revolve end caps
 
 `solid_revolve_profile` caps both ends of a partial turn. A half turn about +Z of the profile `(5, -2), (8, -2), (8, 2), (5, 2)` has a triangle whose three vertices sit at x = 0. A full turn stays an open-ended tube in the angular sense and has no such triangle. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch trim click
+
+`cad_sketch_trim_curve` shortens a line to the click when a bound point table places that click on the segment. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` stays one line and its end moves to `(6, 0)`. Without the point table the curve is still removed. The C function has no point argument, so the table is bound beside the call. The C ABI header is unchanged.

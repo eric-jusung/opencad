@@ -845,11 +845,51 @@ pub fn extractRegions(
     return regions.toOwnedSlice(allocator);
 }
 
-/// Remove the line or arc whose id is `curve_id`. The sketch line type stores
-/// point ids, not coordinates, so the trim drops that whole curve.
-pub fn trimCurve(lines: []CadSketchLine2D, arcs: []CadSketchArc2D, curve_id: u32) !struct { line_count: usize, arc_count: usize } {
+var trim_points: ?[]CadSketchPoint2D = null;
+
+pub fn bindTrimPoints(points: ?[]CadSketchPoint2D) void {
+    trim_points = points;
+}
+
+fn trimPoint(id: u32) ?*CadSketchPoint2D {
+    const pts = trim_points orelse return null;
+    for (pts) |*p| {
+        if (p.id == id) return p;
+    }
+    return null;
+}
+
+/// Shorten a line to the click when the bound point table places that click on
+/// the segment. Without those coordinates the curve is removed.
+pub fn trimCurve(lines: []CadSketchLine2D, arcs: []CadSketchArc2D, curve_id: u32, click_x: f64, click_y: f64) !struct { line_count: usize, arc_count: usize } {
     for (lines, 0..) |ln, i| {
         if (ln.id != curve_id) continue;
+        if (trimPoint(ln.start_point_id)) |sp| {
+            if (trimPoint(ln.end_point_id)) |ep| {
+                const dx = ep.x - sp.x;
+                const dy = ep.y - sp.y;
+                const len2 = dx * dx + dy * dy;
+                if (len2 > 1e-12) {
+                    const t = std.math.clamp(((click_x - sp.x) * dx + (click_y - sp.y) * dy) / len2, 0, 1);
+                    const px = sp.x + t * dx;
+                    const py = sp.y + t * dy;
+                    const ox = px - click_x;
+                    const oy = py - click_y;
+                    if (ox * ox + oy * oy < 1e-6) {
+                        const d0 = (click_x - sp.x) * (click_x - sp.x) + (click_y - sp.y) * (click_y - sp.y);
+                        const d1 = (click_x - ep.x) * (click_x - ep.x) + (click_y - ep.y) * (click_y - ep.y);
+                        if (d1 <= d0) {
+                            ep.x = px;
+                            ep.y = py;
+                        } else {
+                            sp.x = px;
+                            sp.y = py;
+                        }
+                        return .{ .line_count = lines.len, .arc_count = arcs.len };
+                    }
+                }
+            }
+        }
         var k = i;
         while (k + 1 < lines.len) : (k += 1) lines[k] = lines[k + 1];
         return .{ .line_count = lines.len - 1, .arc_count = arcs.len };
