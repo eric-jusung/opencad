@@ -859,8 +859,45 @@ fn trimPoint(id: u32) ?*CadSketchPoint2D {
     return null;
 }
 
-/// Shorten a line to the click when the bound point table places that click on
-/// the segment. Without those coordinates the curve is removed.
+fn shortenArc(arc: CadSketchArc2D, click_x: f64, click_y: f64) bool {
+    const center = trimPoint(arc.center_point_id) orelse return false;
+    const sp = trimPoint(arc.start_point_id) orelse return false;
+    const ep = trimPoint(arc.end_point_id) orelse return false;
+    if (!(arc.radius > 1e-9)) return false;
+    const vx = click_x - center.x;
+    const vy = click_y - center.y;
+    const dist = @sqrt(vx * vx + vy * vy);
+    if (@abs(dist - arc.radius) > 1e-3) return false;
+    const px = center.x + vx / dist * arc.radius;
+    const py = center.y + vy / dist * arc.radius;
+    const a0 = std.math.atan2(sp.y - center.y, sp.x - center.x);
+    const a1 = std.math.atan2(ep.y - center.y, ep.x - center.x);
+    const ac = std.math.atan2(py - center.y, px - center.x);
+    var sweep = a1 - a0;
+    while (sweep > std.math.pi) sweep -= std.math.tau;
+    while (sweep <= -std.math.pi) sweep += std.math.tau;
+    var delta = ac - a0;
+    while (delta > std.math.pi) delta -= std.math.tau;
+    while (delta <= -std.math.pi) delta += std.math.tau;
+    const on_arc = if (sweep >= 0)
+        delta >= -1e-6 and delta <= sweep + 1e-6
+    else
+        delta <= 1e-6 and delta >= sweep - 1e-6;
+    if (!on_arc) return false;
+    const d0 = (px - sp.x) * (px - sp.x) + (py - sp.y) * (py - sp.y);
+    const d1 = (px - ep.x) * (px - ep.x) + (py - ep.y) * (py - ep.y);
+    if (d1 <= d0) {
+        ep.x = px;
+        ep.y = py;
+    } else {
+        sp.x = px;
+        sp.y = py;
+    }
+    return true;
+}
+
+/// Shorten a line or arc to the click when the bound point table places that
+/// click on the curve. Without those coordinates the curve is removed.
 pub fn trimCurve(lines: []CadSketchLine2D, arcs: []CadSketchArc2D, curve_id: u32, click_x: f64, click_y: f64) !struct { line_count: usize, arc_count: usize } {
     for (lines, 0..) |ln, i| {
         if (ln.id != curve_id) continue;
@@ -896,6 +933,9 @@ pub fn trimCurve(lines: []CadSketchLine2D, arcs: []CadSketchArc2D, curve_id: u32
     }
     for (arcs, 0..) |arc, i| {
         if (arc.id != curve_id) continue;
+        if (shortenArc(arc, click_x, click_y)) {
+            return .{ .line_count = lines.len, .arc_count = arcs.len };
+        }
         var k = i;
         while (k + 1 < arcs.len) : (k += 1) arcs[k] = arcs[k + 1];
         return .{ .line_count = lines.len, .arc_count = arcs.len - 1 };

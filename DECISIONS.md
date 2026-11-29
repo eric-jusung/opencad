@@ -247,3 +247,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch trim click
 
 `cad_sketch_trim_curve` shortens a line to the click when a bound point table places that click on the segment. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` stays one line and its end moves to `(6, 0)`. Without the point table the curve is still removed. The C function has no point argument, so the table is bound beside the call. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch trim arc
+
+`cad_sketch_trim_curve` shortens an arc to the click when the bound points place that click on the minor arc. An arc of radius 1 about `(0, 0)`, from `(1, 0)` to `(0, 1)`, clicked at `(0.5, sqrt(3)/2)` stays one arc and its end moves to that point. A click off the circle still removes the arc. The C ABI header is unchanged.
