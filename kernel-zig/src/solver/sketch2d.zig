@@ -1212,6 +1212,29 @@ pub fn extractRegions(
                 continue;
             }
         }
+        if (chords.len == 2) {
+            if (try crossedPairAreas(allocator, chords[0], chords[1], center, radius)) |pieces| {
+                defer allocator.free(pieces);
+                for (pieces) |piece| {
+                    const tri_pts = [_][2]f64{
+                        center,
+                        .{ center[0] + radius, center[1] },
+                        .{ center[0], center[1] + piece },
+                    };
+                    const owned = try allocator.dupe([2]f64, &tri_pts);
+                    loops.append(allocator, .{
+                        .coords = owned,
+                        .area = piece,
+                        .perimeter = radius,
+                        .radius = 0,
+                    }) catch |err| {
+                        allocator.free(owned);
+                        return err;
+                    };
+                }
+                continue;
+            }
+        }
         if (chords.len >= 1) {
             const ends = chords[0];
             const a0 = std.math.atan2(ends.a[1] - center[1], ends.a[0] - center[0]);
@@ -1582,6 +1605,51 @@ fn crossAreas(
         }
         try areas.append(allocator, upper);
         try areas.append(allocator, lower);
+    }
+    return try areas.toOwnedSlice(allocator);
+}
+
+fn crossedPairAreas(
+    allocator: std.mem.Allocator,
+    left: CircleChord,
+    right: CircleChord,
+    center: [2]f64,
+    radius: f64,
+) !?[]f64 {
+    const at = segmentCross(left.a, left.b, right.a, right.b) orelse return null;
+    var marks = [4]f64{
+        std.math.atan2(left.a[1] - center[1], left.a[0] - center[0]),
+        std.math.atan2(left.b[1] - center[1], left.b[0] - center[0]),
+        std.math.atan2(right.a[1] - center[1], right.a[0] - center[0]),
+        std.math.atan2(right.b[1] - center[1], right.b[0] - center[0]),
+    };
+    std.mem.sort(f64, &marks, {}, lessF64);
+    var gap: usize = 0;
+    while (gap < 4) : (gap += 1) {
+        var sweep = marks[(gap + 1) % 4] - marks[gap];
+        if (gap == 3) sweep += 2.0 * std.math.pi;
+        if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) return null;
+    }
+    var areas: std.ArrayList(f64) = .empty;
+    errdefer areas.deinit(allocator);
+    gap = 0;
+    while (gap < 4) : (gap += 1) {
+        const a0m = marks[gap];
+        var sweep = marks[(gap + 1) % 4] - a0m;
+        if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
+        const p0 = [2]f64{ center[0] + radius * @cos(a0m), center[1] + radius * @sin(a0m) };
+        const p1 = [2]f64{ center[0] + radius * @cos(a0m + sweep), center[1] + radius * @sin(a0m + sweep) };
+        const wedge = 0.5 * radius * radius * (sweep - @sin(sweep));
+        const ex = p0[0] - at[0];
+        const ey = p0[1] - at[1];
+        const fx = p1[0] - at[0];
+        const fy = p1[1] - at[1];
+        const piece = wedge + 0.5 * @abs(ex * fy - ey * fx);
+        if (!(piece > 1e-8)) {
+            areas.deinit(allocator);
+            return null;
+        }
+        try areas.append(allocator, piece);
     }
     return try areas.toOwnedSlice(allocator);
 }
