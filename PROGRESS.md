@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-boolean-hole`, stacked on `kernel/dag-shell-bottom`.
+Branch `kernel/sketch-boolean-hole`. PR: https://github.com/eric-jusung/opencad/pull/55 (base `kernel/dag-shell-bottom`).
 
 `cad_sketch_boolean_2d` subtract keeps the cutter loop when the cutter sits inside the subject. A 10 mm square minus a 2 mm square keeps the edge from `(0, 0)` to `(10, 0)` and the edge from `(4, 4)` to `(6, 4)`. The previous result had only the subject's corners.
 
