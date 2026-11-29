@@ -611,6 +611,150 @@ pub fn boolean2D(
     }
 }
 
+fn pointInsideConvex(poly: []const [2]f64, p: [2]f64, boundary: bool) bool {
+    for (poly, 0..) |a, i| {
+        const b = poly[(i + 1) % poly.len];
+        const cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+        if (boundary) {
+            if (cross < -1e-7) return false;
+        } else if (cross <= 1e-7) return false;
+    }
+    return true;
+}
+
+fn onSegment(a: [2]f64, b: [2]f64, p: [2]f64) bool {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    if (len2 < 1e-18) return false;
+    const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+    if (t < -1e-7 or t > 1.0 + 1e-7) return false;
+    const ox = p[0] - (a[0] + t * dx);
+    const oy = p[1] - (a[1] + t * dy);
+    return ox * ox + oy * oy < 1e-12;
+}
+
+fn edgeCross(a0: [2]f64, a1: [2]f64, b0: [2]f64, b1: [2]f64) ?[2]f64 {
+    const hit = lineLineIntersect(
+        Vec2.init(a0[0], a0[1]),
+        Vec2.init(a1[0], a1[1]),
+        Vec2.init(b0[0], b0[1]),
+        Vec2.init(b1[0], b1[1]),
+    ) orelse return null;
+    const p = [2]f64{ hit.x, hit.y };
+    if (!onSegment(a0, a1, p) or !onSegment(b0, b1, p)) return null;
+    return p;
+}
+
+fn pushUnique(allocator: std.mem.Allocator, list: *std.ArrayList([2]f64), p: [2]f64) !void {
+    for (list.items) |q| {
+        const dx = q[0] - p[0];
+        const dy = q[1] - p[1];
+        if (dx * dx + dy * dy <= 1e-12) return;
+    }
+    try list.append(allocator, p);
+}
+
+fn sortAroundCentroid(pts: [][2]f64) void {
+    if (pts.len < 3) return;
+    var cx: f64 = 0;
+    var cy: f64 = 0;
+    for (pts) |p| {
+        cx += p[0];
+        cy += p[1];
+    }
+    const n: f64 = @floatFromInt(pts.len);
+    cx /= n;
+    cy /= n;
+    var i: usize = 1;
+    while (i < pts.len) : (i += 1) {
+        const key = pts[i];
+        const key_ang = std.math.atan2(key[1] - cy, key[0] - cx);
+        var j = i;
+        while (j > 0) : (j -= 1) {
+            const prev = pts[j - 1];
+            const prev_ang = std.math.atan2(prev[1] - cy, prev[0] - cx);
+            if (prev_ang <= key_ang) break;
+            pts[j] = prev;
+        }
+        pts[j] = key;
+    }
+}
+
+fn collectOutline(allocator: std.mem.Allocator, a: []const [2]f64, b: []const [2]f64, subtract: bool) ![][2]f64 {
+    var list: std.ArrayList([2]f64) = .empty;
+    errdefer list.deinit(allocator);
+    for (a) |p| {
+        if (!pointInsideConvex(b, p, false)) try pushUnique(allocator, &list, p);
+    }
+    if (!subtract) {
+        for (b) |p| {
+            if (!pointInsideConvex(a, p, false)) try pushUnique(allocator, &list, p);
+        }
+    }
+    for (a, 0..) |a0, i| {
+        const a1 = a[(i + 1) % a.len];
+        for (b, 0..) |b0, j| {
+            const b1 = b[(j + 1) % b.len];
+            if (edgeCross(a0, a1, b0, b1)) |p| try pushUnique(allocator, &list, p);
+        }
+    }
+    if (list.items.len < 3) {
+        list.deinit(allocator);
+        return error.InvalidWire;
+    }
+    sortAroundCentroid(list.items);
+    return list.toOwnedSlice(allocator);
+}
+
+fn loopFromWire(allocator: std.mem.Allocator, wire: c_abi.CadWire2D) ![][2]f64 {
+    if (wire.segment_count < 3 or wire.segments == null) return error.InvalidWire;
+    const src = wire.segments.?[0..wire.segment_count];
+    const pts = try allocator.alloc([2]f64, src.len);
+    for (src, 0..) |seg, i| {
+        if (seg.type != .Line) {
+            allocator.free(pts);
+            return error.InvalidWire;
+        }
+        pts[i] = seg.start;
+    }
+    if (computePolygonArea(pts) < 0) std.mem.reverse([2]f64, pts);
+    return pts;
+}
+
+/// Closed-wire boolean. Intersect is the clip of A by B. Union and subtract
+/// keep the outside vertices and the crossing points of two convex loops.
+pub fn booleanWires(allocator: std.mem.Allocator, a: c_abi.CadWire2D, b: c_abi.CadWire2D, op: CadSketchBoolOp) !c_abi.CadWire2D {
+    const pa = try loopFromWire(allocator, a);
+    defer allocator.free(pa);
+    const pb = try loopFromWire(allocator, b);
+    defer allocator.free(pb);
+    const outline = switch (op) {
+        .Intersect => try boolean2D(allocator, pa, pb, .Intersect),
+        .Union => try collectOutline(allocator, pa, pb, false),
+        .Subtract => try collectOutline(allocator, pa, pb, true),
+    };
+    defer allocator.free(outline);
+    if (outline.len < 3) return error.InvalidWire;
+    const copy = try allocator.alloc(c_abi.CadWireSegment2D, outline.len);
+    const seed = a.segments.?[0];
+    for (outline, 0..) |p, i| {
+        const q = outline[(i + 1) % outline.len];
+        var seg = seed;
+        seg.start = p;
+        seg.end = q;
+        seg.type = .Line;
+        seg.control_points_xy = null;
+        seg.control_point_count = 0;
+        copy[i] = seg;
+    }
+    return .{
+        .segments = copy.ptr,
+        .segment_count = @intCast(outline.len),
+        .is_closed = true,
+    };
+}
+
 /// Wave 13: Extract Planar Closed Regions from line and arc graphs
 pub fn extractRegions(
     allocator: std.mem.Allocator,

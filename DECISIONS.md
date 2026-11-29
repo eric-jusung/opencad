@@ -75,3 +75,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — sketch trim
 
 `cad_sketch_trim_curve` removes the line or arc whose id is `curve_id` and compacts that array. A sketch line stores point ids, not coordinates, and this entry does not receive the point array, so the trim cannot clip a segment to the click. The click must still be finite. An unknown id returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — sketch boolean
+
+`cad_sketch_boolean_2d` combines two closed line wires. Intersect clips A by B. Union and subtract keep vertices that lie outside the other loop and add the points where the edges cross, then order them around the centroid. The loops are treated as convex. A cutter that sits fully inside the subject, with no edge crossing, is not cut out as a hole. Fewer than three segments, or a missing wire, returns `InvalidArguments`. The result is released with `cad_sketch_boolean_free`. The C ABI header is unchanged.

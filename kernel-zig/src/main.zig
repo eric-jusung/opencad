@@ -1534,11 +1534,20 @@ pub export fn cad_sketch_boolean_2d(
     op: c_abi.CadSketchBoolOp,
     out_wire: ?*c_abi.CadWire2D,
 ) CadStatus {
-    _ = wire_a;
-    _ = wire_b;
-    _ = op;
-    if (out_wire == null) return .InvalidArguments;
+    const a = wire_a orelse return .InvalidArguments;
+    const b = wire_b orelse return .InvalidArguments;
+    const out = out_wire orelse return .InvalidArguments;
+    const op_int = @intFromEnum(op);
+    if (op_int < 0 or op_int > 2) return .InvalidArguments;
+    if (a.segment_count < 3 or b.segment_count < 3) return .InvalidArguments;
+    ensureInit() catch return .OutOfMemory;
+    const combined = sketch2d.booleanWires(memory.getAllocator(), a.*, b.*, op) catch return .InvalidArguments;
+    out.* = combined;
     return .Ok;
+}
+
+pub fn cad_sketch_boolean_free(wire: *c_abi.CadWire2D) void {
+    cad_sketch_offset_free(wire);
 }
 
 pub export fn cad_sketch_extract_regions(

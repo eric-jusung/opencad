@@ -48,6 +48,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_sketch_pattern.zig",
         "tests/test_sketch_offset.zig",
         "tests/test_sketch_trim.zig",
+        "tests/test_sketch_boolean.zig",
     };
 
     inline for (test_files) |test_path| {
