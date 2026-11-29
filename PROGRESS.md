@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-extrude-dir`. PR: https://github.com/eric-jusung/opencad/pull/23 (base `kernel/sketch3d-dof`).
+Branch `kernel/dag-revolve`. PR: https://github.com/eric-jusung/opencad/pull/24 (base `kernel/dag-extrude-dir`).
 
-`cad_dag_evaluate` extrudes a 2 mm square along the feature direction. Distance 10 along +X is 10 mm in x and 2 mm in z. With `symmetric` set, that length is centered on the origin. A zero direction still extrudes along +Z. The old path was a 2×2×distance box along Z.
+`cad_dag_evaluate` revolves the default profile, from radius 5 to 8 and height -2 to 2, around the feature axis. A full turn about an axis through z = 10 stands from z = 8 to z = 12 and reaches radius 8. The same profile about +X is 4 mm along x and 16 mm across. A half turn leaves the negative-x side open. The old path was a radius-1, height-2 cylinder.
 
-Test: `kernel-zig/tests/test_dag_extrude.zig` (1 passed).
+Test: `kernel-zig/tests/test_dag_revolve.zig` (2 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still builds a cylinder of radius 1 and height 2 for a revolve and ignores the axis and the angle. Revolve the default profile around the supplied axis, with a test that the fixed cylinder fails. Keep it on its own branch stacked on `kernel/dag-extrude-dir`. Do not merge `main`.
+`cad_dag_evaluate` still ignores boolean nodes, so a union leaves the previous solid unchanged. Combine the parent solid and the tool, with a test that the unchanged solid fails. Keep it on its own branch stacked on `kernel/dag-revolve`. Do not merge `main`.

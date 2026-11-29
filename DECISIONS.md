@@ -103,3 +103,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG extrude direction
 
 `cad_dag_evaluate` extrudes a 2 mm square along the feature direction by `distance`. A zero direction is treated as +Z. `symmetric` centers that length on the origin. An extrude of 10 mm along +X is 10 mm in x and 2 mm in z. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG revolve
+
+`cad_dag_evaluate` revolves the default profile, radius 5 to 8 and height -2 to 2, around the feature axis by `angle_rad`. A full turn about an axis through z = 10 stands from z = 8 to z = 12 and reaches radius 8. A half turn does not close the ring. A zero axis or a non-positive angle returns `InvalidArguments`. The C ABI header is unchanged.

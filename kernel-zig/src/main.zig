@@ -275,14 +275,23 @@ pub export fn cad_dag_evaluate(
         var hasher = std.hash.Wyhash.init(0);
         hasher.update(std.mem.asBytes(&node.feature_id));
         hasher.update(std.mem.asBytes(&node.type));
-        hasher.update(std.mem.asBytes(&node.params.extrude.distance));
-        hasher.update(std.mem.asBytes(&node.params.extrude.direction));
-        hasher.update(std.mem.asBytes(&node.params.extrude.symmetric));
+        switch (node.type) {
+            .Revolve => {
+                hasher.update(std.mem.asBytes(&node.params.revolve.angle_rad));
+                hasher.update(std.mem.asBytes(&node.params.revolve.axis_origin));
+                hasher.update(std.mem.asBytes(&node.params.revolve.axis_direction));
+            },
+            else => {
+                hasher.update(std.mem.asBytes(&node.params.extrude.distance));
+                hasher.update(std.mem.asBytes(&node.params.extrude.direction));
+                hasher.update(std.mem.asBytes(&node.params.extrude.symmetric));
+            },
+        }
         hasher.update(std.mem.asBytes(&last_solid_handle));
         const node_key = hasher.final();
 
         if (dag_cache.get(node_key)) |cached_h| {
-            if (solid_store.contains(cached_h)) {
+            if (solid_store.contains(cached_h) or soa_solid_store.contains(cached_h) or surface_brep.solid_brep_store.contains(cached_h)) {
                 last_solid_handle = cached_h;
                 continue;
             }
@@ -322,16 +331,31 @@ pub export fn cad_dag_evaluate(
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .Revolve => {
-                const handle = next_handle;
+                const angle = node.params.revolve.angle_rad;
+                if (!(angle > 0) or !std.math.isFinite(angle)) return .InvalidArguments;
+                const origin = surface_brep.Vec3d.init(
+                    node.params.revolve.axis_origin.x,
+                    node.params.revolve.axis_origin.y,
+                    node.params.revolve.axis_origin.z,
+                );
+                const axis = surface_brep.Vec3d.init(
+                    node.params.revolve.axis_direction.x,
+                    node.params.revolve.axis_direction.y,
+                    node.params.revolve.axis_direction.z,
+                );
+                if (axis.length() < 1e-8) return .InvalidArguments;
+                if (next_handle > std.math.maxInt(u32)) return .OutOfMemory;
+                const handle: u32 = @intCast(next_handle);
                 next_handle += 1;
-                const s = cylinder.createCylinder(alloc, handle, 1.0, 2.0) catch |err| {
-                    return switch (err) {
-                        error.InvalidArguments => .InvalidArguments,
-                        error.OutOfMemory => .OutOfMemory,
-                    };
+                const profile = [_][2]f64{
+                    .{ 5, -2 },
+                    .{ 8, -2 },
+                    .{ 8, 2 },
+                    .{ 5, 2 },
                 };
-                solid_store.put(handle, s) catch return .OutOfMemory;
-                last_solid_handle = handle;
+                const revolved = surface_brep.solid_revolve_profile(handle, &profile, origin, axis, angle);
+                if (revolved == 0) return .OutOfMemory;
+                last_solid_handle = revolved;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
             .BooleanUnion, .BooleanCut, .BooleanIntersect => {
