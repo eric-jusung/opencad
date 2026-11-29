@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-revolve-datum-sketch`, stacked on `kernel/dag-revolve-sketch`.
+Branch `kernel/dag-revolve-datum-sketch`. PR: https://github.com/eric-jusung/opencad/pull/40 (base `kernel/dag-revolve-sketch`).
 
 `cad_dag_evaluate` uses a sketch on any revolve parent. A datum through z = 10 and a 6 mm sketch on the next parent stand from z = 10 to 16 inside radius 6. The old path kept the annulus on that datum, from z = 8 to 12 and out to radius 8.
 
