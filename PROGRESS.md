@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-circle-hole`, stacked on `kernel/sketch-region-circle`.
+Branch `kernel/sketch-region-circle-hole`. PR: https://github.com/eric-jusung/opencad/pull/73 (base `kernel/sketch-region-circle`).
 
 `cad_sketch_extract_regions` marks a smaller concentric circle as a hole. A radius-1 arc inside a radius-2 arc has `is_outer` 0 and area pi. The outer circle stays area `4 * pi` and `is_outer` 1.
 
