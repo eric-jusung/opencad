@@ -1017,6 +1017,79 @@ pub fn extractRegions(
         const angles = try diameterAngles(allocator, lines, points, center, radius);
         defer allocator.free(angles);
         if (angles.len >= 2) {
+            var cut_by_chord = false;
+            if (angles.len == 2) {
+                const alone = try circleChords(allocator, lines, points, center, radius);
+                defer allocator.free(alone);
+                if (alone.len == 1) {
+                    const dia0 = [2]f64{
+                        center[0] + radius * @cos(angles[0]),
+                        center[1] + radius * @sin(angles[0]),
+                    };
+                    const dia1 = [2]f64{
+                        center[0] + radius * @cos(angles[1]),
+                        center[1] + radius * @sin(angles[1]),
+                    };
+                    const cap = segmentOpposite(center, radius, alone[0].a, alone[0].b, center);
+                    const at = chordMid(alone[0]);
+                    const at_ang = std.math.atan2(at[1] - center[1], at[0] - center[0]);
+                    if (segmentCross(dia0, dia1, alone[0].a, alone[0].b) == null and cap.area > 1e-8) {
+                        for (angles, 0..) |a0, i| {
+                            const a1 = angles[(i + 1) % angles.len];
+                            var sweep = a1 - a0;
+                            if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
+                            const sector = 0.5 * radius * radius * sweep;
+                            if (angleInSweep(a0, sweep, at_ang) and sector - cap.area > 1e-8) {
+                                const tri = [_][2]f64{
+                                    alone[0].a,
+                                    alone[0].b,
+                                    .{ center[0] + radius * @cos(cap.mid), center[1] + radius * @sin(cap.mid) },
+                                };
+                                const cap_owned = try allocator.dupe([2]f64, &tri);
+                                loops.append(allocator, .{
+                                    .coords = cap_owned,
+                                    .area = cap.area,
+                                    .perimeter = radius * cap.sweep + pointDist(alone[0].a, alone[0].b),
+                                    .radius = 0,
+                                }) catch |err| {
+                                    allocator.free(cap_owned);
+                                    return err;
+                                };
+                                const quad = [_][2]f64{ dia0, dia1, alone[0].b, alone[0].a };
+                                const band_owned = try allocator.dupe([2]f64, &quad);
+                                loops.append(allocator, .{
+                                    .coords = band_owned,
+                                    .area = sector - cap.area,
+                                    .perimeter = 2.0 * radius + pointDist(alone[0].a, alone[0].b),
+                                    .radius = 0,
+                                }) catch |err| {
+                                    allocator.free(band_owned);
+                                    return err;
+                                };
+                            } else {
+                                const mid = a0 + sweep * 0.5;
+                                const tri = [_][2]f64{
+                                    .{ center[0] + radius * @cos(a0), center[1] + radius * @sin(a0) },
+                                    .{ center[0] + radius * @cos(a1), center[1] + radius * @sin(a1) },
+                                    .{ center[0] + radius * @cos(mid), center[1] + radius * @sin(mid) },
+                                };
+                                const owned = try allocator.dupe([2]f64, &tri);
+                                loops.append(allocator, .{
+                                    .coords = owned,
+                                    .area = sector,
+                                    .perimeter = radius * sweep + 2.0 * radius,
+                                    .radius = 0,
+                                }) catch |err| {
+                                    allocator.free(owned);
+                                    return err;
+                                };
+                            }
+                        }
+                        cut_by_chord = true;
+                    }
+                }
+            }
+            if (cut_by_chord) continue;
             for (angles, 0..) |a0, i| {
                 const a1 = angles[(i + 1) % angles.len];
                 var sweep = a1 - a0;
@@ -1349,6 +1422,13 @@ fn circleChords(
         try chords.append(allocator, .{ .a = hits[0], .b = hits[1] });
     }
     return chords.toOwnedSlice(allocator);
+}
+
+fn angleInSweep(start: f64, sweep: f64, angle: f64) bool {
+    var delta = angle - start;
+    if (delta < 0) delta += 2.0 * std.math.pi;
+    if (delta >= 2.0 * std.math.pi) delta -= 2.0 * std.math.pi;
+    return delta > 1e-8 and delta < sweep - 1e-8;
 }
 
 fn lessF64(_: void, a: f64, b: f64) bool {

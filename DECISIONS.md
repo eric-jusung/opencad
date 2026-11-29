@@ -371,3 +371,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region two chords
 
 `cad_sketch_extract_regions` splits a circle on every non-crossing off-center secant. Lines from `(-2, 0.5)` to `(2, 0.5)` and from `(-2, -0.5)` to `(2, -0.5)` report two faces of area pi/3 - sqrt(3)/4 and one face of area pi/3 + sqrt(3)/2. The first secant was kept, so the second cap stayed inside the larger face. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region diameter and chord
+
+`cad_sketch_extract_regions` keeps a chord that sits beside a diameter. A line from `(-2, 0)` to `(2, 0)` and a line from `(-2, 0.5)` to `(2, 0.5)` report faces of area pi/2, pi/6 + sqrt(3)/4, and pi/3 - sqrt(3)/4. The diameter was applied alone, so both halves stayed area pi/2. The C ABI header is unchanged.
