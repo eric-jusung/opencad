@@ -1124,54 +1124,26 @@ pub fn extractRegions(
                             };
                         }
                         cut_by_chord = true;
-                    } else if (oneCrossing(alone, dia0, dia1)) |hit| {
-                        var marks = [4]f64{
-                            angles[0],
-                            angles[1],
-                            std.math.atan2(hit.chord.a[1] - center[1], hit.chord.a[0] - center[0]),
-                            std.math.atan2(hit.chord.b[1] - center[1], hit.chord.b[0] - center[0]),
-                        };
-                        std.mem.sort(f64, &marks, {}, lessF64);
-                        var narrow = true;
-                        var gap: usize = 0;
-                        while (gap < 4) : (gap += 1) {
-                            var sweep = marks[(gap + 1) % 4] - marks[gap];
-                            if (gap == 3) sweep += 2.0 * std.math.pi;
-                            if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) narrow = false;
+                    } else if (try crossAreas(allocator, alone, center, radius, dia0, dia1)) |pieces| {
+                        defer allocator.free(pieces);
+                        for (pieces) |piece| {
+                            const tri_pts = [_][2]f64{
+                                center,
+                                .{ center[0] + radius, center[1] },
+                                .{ center[0], center[1] + piece },
+                            };
+                            const owned = try allocator.dupe([2]f64, &tri_pts);
+                            loops.append(allocator, .{
+                                .coords = owned,
+                                .area = piece,
+                                .perimeter = radius,
+                                .radius = 0,
+                            }) catch |err| {
+                                allocator.free(owned);
+                                return err;
+                            };
                         }
-                        if (narrow) {
-                            gap = 0;
-                            while (gap < 4) : (gap += 1) {
-                                const a0m = marks[gap];
-                                var sweep = marks[(gap + 1) % 4] - a0m;
-                                if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
-                                const p0 = [2]f64{ center[0] + radius * @cos(a0m), center[1] + radius * @sin(a0m) };
-                                const p1 = [2]f64{ center[0] + radius * @cos(a0m + sweep), center[1] + radius * @sin(a0m + sweep) };
-                                const wedge = 0.5 * radius * radius * (sweep - @sin(sweep));
-                                const ex = p0[0] - hit.at[0];
-                                const ey = p0[1] - hit.at[1];
-                                const fx = p1[0] - hit.at[0];
-                                const fy = p1[1] - hit.at[1];
-                                const piece = wedge + 0.5 * @abs(ex * fy - ey * fx);
-                                const mid = a0m + sweep * 0.5;
-                                const tri_pts = [_][2]f64{
-                                    p0,
-                                    p1,
-                                    .{ center[0] + radius * @cos(mid), center[1] + radius * @sin(mid) },
-                                };
-                                const owned = try allocator.dupe([2]f64, &tri_pts);
-                                loops.append(allocator, .{
-                                    .coords = owned,
-                                    .area = piece,
-                                    .perimeter = radius * sweep + pointDist(p0, hit.at) + pointDist(p1, hit.at),
-                                    .radius = 0,
-                                }) catch |err| {
-                                    allocator.free(owned);
-                                    return err;
-                                };
-                            }
-                            cut_by_chord = true;
-                        }
+                        cut_by_chord = true;
                     }
                 }
             }
@@ -1521,22 +1493,97 @@ fn fartherChord(ctx: ChordOrder, a: usize, b: usize) bool {
     return da > db;
 }
 
-const CrossHit = struct {
-    chord: CircleChord,
-    at: [2]f64,
+const DiaHit = struct {
+    t: f64,
+    foot: [2]f64,
+    pos: [2]f64,
+    neg: [2]f64,
 };
 
-fn oneCrossing(chords: []const CircleChord, dia0: [2]f64, dia1: [2]f64) ?CrossHit {
-    var found: ?CrossHit = null;
-    var count: usize = 0;
+fn lessDiaHit(_: void, a: DiaHit, b: DiaHit) bool {
+    return a.t < b.t;
+}
+
+fn lineSide(a: [2]f64, b: [2]f64, p: [2]f64) f64 {
+    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+}
+
+fn minorSweep(center: [2]f64, a: [2]f64, b: [2]f64) f64 {
+    var sweep = std.math.atan2(b[1] - center[1], b[0] - center[0]) - std.math.atan2(a[1] - center[1], a[0] - center[0]);
+    if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
+    if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
+    return @abs(sweep);
+}
+
+fn sliceArea(center: [2]f64, radius: f64, a: [2]f64, b: [2]f64, foot_a: [2]f64, foot_b: [2]f64) f64 {
+    const sweep = minorSweep(center, a, b);
+    if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) return 0;
+    const seg = 0.5 * radius * radius * (sweep - @sin(sweep));
+    const poly = [_][2]f64{ a, b, foot_b, foot_a };
+    var sum: f64 = 0;
+    for (poly, 0..) |p, i| {
+        const q = poly[(i + 1) % poly.len];
+        sum += p[0] * q[1] - q[0] * p[1];
+    }
+    return seg + @abs(sum) * 0.5;
+}
+
+fn crossAreas(
+    allocator: std.mem.Allocator,
+    chords: []const CircleChord,
+    center: [2]f64,
+    radius: f64,
+    dia0: [2]f64,
+    dia1: [2]f64,
+) !?[]f64 {
+    var hits: std.ArrayList(DiaHit) = .empty;
+    defer hits.deinit(allocator);
     for (chords) |chord| {
-        if (segmentCross(dia0, dia1, chord.a, chord.b)) |pt| {
-            count += 1;
-            found = .{ .chord = chord, .at = pt };
+        const foot = segmentCross(dia0, dia1, chord.a, chord.b) orelse continue;
+        const sa = lineSide(dia0, dia1, chord.a);
+        const sb = lineSide(dia0, dia1, chord.b);
+        if (!(sa * sb < 0)) continue;
+        const abx = dia1[0] - dia0[0];
+        const aby = dia1[1] - dia0[1];
+        const ab2 = abx * abx + aby * aby;
+        if (!(ab2 > 1e-18)) continue;
+        const t = ((foot[0] - dia0[0]) * abx + (foot[1] - dia0[1]) * aby) / ab2;
+        try hits.append(allocator, .{
+            .t = t,
+            .foot = foot,
+            .pos = if (sa > 0) chord.a else chord.b,
+            .neg = if (sa > 0) chord.b else chord.a,
+        });
+    }
+    if (hits.items.len == 0) return null;
+    var i: usize = 0;
+    while (i < chords.len) : (i += 1) {
+        var j: usize = i + 1;
+        while (j < chords.len) : (j += 1) {
+            if (segmentCross(chords[i].a, chords[i].b, chords[j].a, chords[j].b) != null) return null;
         }
     }
-    if (count == 1) return found;
-    return null;
+    std.mem.sort(DiaHit, hits.items, {}, lessDiaHit);
+    var areas: std.ArrayList(f64) = .empty;
+    errdefer areas.deinit(allocator);
+    var idx: usize = 0;
+    while (idx <= hits.items.len) : (idx += 1) {
+        const a_pos = if (idx == 0) dia0 else hits.items[idx - 1].pos;
+        const b_pos = if (idx == hits.items.len) dia1 else hits.items[idx].pos;
+        const a_neg = if (idx == 0) dia0 else hits.items[idx - 1].neg;
+        const b_neg = if (idx == hits.items.len) dia1 else hits.items[idx].neg;
+        const a_foot = if (idx == 0) dia0 else hits.items[idx - 1].foot;
+        const b_foot = if (idx == hits.items.len) dia1 else hits.items[idx].foot;
+        const upper = sliceArea(center, radius, a_pos, b_pos, a_foot, b_foot);
+        const lower = sliceArea(center, radius, a_neg, b_neg, a_foot, b_foot);
+        if (!(upper > 1e-8 and lower > 1e-8)) {
+            areas.deinit(allocator);
+            return null;
+        }
+        try areas.append(allocator, upper);
+        try areas.append(allocator, lower);
+    }
+    return try areas.toOwnedSlice(allocator);
 }
 
 fn chordsInSector(
