@@ -304,6 +304,11 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
+            .Fillet => {
+                hasher.update(std.mem.asBytes(&node.params.fillet.radius));
+                hasher.update(std.mem.asBytes(&node.parent_count));
+                hasher.update(std.mem.asBytes(&node.parent_ids));
+            },
             else => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
                 hasher.update(std.mem.asBytes(&node.params.extrude.direction));
@@ -396,7 +401,21 @@ pub export fn cad_dag_evaluate(
                 feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
                 dag_cache.put(node_key, last_solid_handle) catch {};
             },
-            .Fillet, .Chamfer, .Shell, .Draft => {
+            .Fillet => {
+                if (node.parent_count == 0) return .InvalidArguments;
+                const parent_h = feature_handles.get(node.parent_ids[0]) orelse return .InvalidArguments;
+                const radius = node.params.fillet.radius;
+                if (!(radius > 0) or !std.math.isFinite(radius)) return .InvalidArguments;
+                if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
+                const rounded = surface_brep.solid_fillet_convex(parent_h, radius) catch |err| switch (err) {
+                    error.RadiusTooLarge => return .InvalidArguments,
+                    error.OutOfMemory => return .OutOfMemory,
+                };
+                last_solid_handle = rounded;
+                feature_handles.put(node.feature_id, last_solid_handle) catch return .OutOfMemory;
+                dag_cache.put(node_key, last_solid_handle) catch {};
+            },
+            .Chamfer, .Shell, .Draft => {
                 // Dress-up ops applied to target topological sub-shapes
             },
             .SplitBody => {
