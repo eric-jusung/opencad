@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-split-chord`, stacked on `kernel/sketch-region-long-chord`.
+Branch `kernel/sketch-region-split-chord`. PR: https://github.com/eric-jusung/opencad/pull/104 (base `kernel/sketch-region-long-chord`).
 
 `cad_sketch_extract_regions` keeps a partial arc when collinear lines together contain its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)`, a line from `(2, -1)` to `(0.5, 0.5)`, and a line from `(0.5, 0.5)` to `(-1, 2)` report one face of area pi/4 - 1/2.
 
