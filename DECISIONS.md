@@ -191,3 +191,7 @@ A datum plane of type Tangent sits on the parent bounding box's far corner along
 ## 2026-11-30 — DAG open shell
 
 `cad_dag_evaluate` leaves a face open when `open_face_count` is greater than zero. The omitted face is the one whose outward normal is closest to +Z, on both the copied skin and the offset skin. An inward 0.3 mm shell of the bar then has no triangle on z = 10. The side walls still meet at `(0, -2, 10)`. A closed shell, with the count at zero, keeps that top cap. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG shell rim
+
+An open shell joins the outer loop of the omitted face to the offset loop. For an inward 0.3 mm opening of the bar, a rim triangle has one vertex at z = 10 and another at z = 9.7. Removing the caps alone leaves no such triangle. The top cap stays absent. The C ABI header is unchanged.

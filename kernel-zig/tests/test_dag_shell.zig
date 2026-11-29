@@ -135,3 +135,42 @@ test "dag shell opens the face nearest +Z" {
     try testing.expectEqual(@as(usize, 0), topCapCount(handle));
     try testing.expect(nearest(handle, 0, -2, 10) < 0.02);
 }
+
+fn openingRimCount(handle: u64) usize {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var count: usize = 0;
+    var t: usize = 0;
+    while (t + 2 < mesh.indices.items.len) : (t += 3) {
+        const zs = [_]f64{
+            mesh.vertices.items[mesh.indices.items[t]].z,
+            mesh.vertices.items[mesh.indices.items[t + 1]].z,
+            mesh.vertices.items[mesh.indices.items[t + 2]].z,
+        };
+        var outer = false;
+        var inner = false;
+        for (zs) |z| {
+            if (z > 9.9) outer = true;
+            if (z > 9.6 and z < 9.8) inner = true;
+        }
+        if (outer and inner) count += 1;
+    }
+    return count;
+}
+
+test "dag open shell connects the outer and inner loops" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // The rim joins z = 10 to the inner edge at z = 9.7. Caps alone never do that.
+    var open = shellNode(2, 1, 0.3, 1);
+    open.params.shell.open_face_count = 1;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        open,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(openingRimCount(handle) > 0);
+    try testing.expectEqual(@as(usize, 0), topCapCount(handle));
+}
