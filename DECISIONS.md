@@ -219,3 +219,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — DAG draft face id
 
 `cad_dag_evaluate` tilts the face closest to -Y when the first `draft_face_ids` entry is non-zero. A 0.1 rad draft, neutral at z = 0 and pull +Z, moves that face's top past y = -2.5 and leaves the top's x at 2 and its max y at 0. A zero id still tilts the face closest to +Y, which moves the top past y = 0.5 and leaves y = -2. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG shell bottom
+
+`cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell then has no triangle with all three vertices below z = 0.1, and still has a triangle on z = 10. A zero id still opens the face closest to +Z, which removes the top and keeps the bottom. The C ABI header is unchanged.

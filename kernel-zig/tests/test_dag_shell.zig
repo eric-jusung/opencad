@@ -136,6 +136,38 @@ test "dag shell opens the face nearest +Z" {
     try testing.expect(nearest(handle, 0, -2, 10) < 0.02);
 }
 
+fn bottomCapCount(handle: u64) usize {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var count: usize = 0;
+    var t: usize = 0;
+    while (t + 2 < mesh.indices.items.len) : (t += 3) {
+        const a = mesh.vertices.items[mesh.indices.items[t]];
+        const b = mesh.vertices.items[mesh.indices.items[t + 1]];
+        const c = mesh.vertices.items[mesh.indices.items[t + 2]];
+        if (a.z < 0.1 and b.z < 0.1 and c.z < 0.1) count += 1;
+    }
+    return count;
+}
+
+test "dag shell opens the face nearest -Z" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // A non-zero id drops the bottom. Opening +Z drops the top and keeps the bottom.
+    var open = shellNode(2, 1, 0.3, 1);
+    open.params.shell.open_face_count = 1;
+    open.params.shell.open_face_ids[0] = .{ .raw = 1 };
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        open,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expectEqual(@as(usize, 0), bottomCapCount(handle));
+    try testing.expect(topCapCount(handle) > 0);
+}
+
 fn openingRimCount(handle: u64) usize {
     const mesh = cad.tess_export.getSolidMesh(handle).?;
     var count: usize = 0;

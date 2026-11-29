@@ -5130,6 +5130,7 @@ fn shellCopySource(
     alloc: std.mem.Allocator,
     reverse: bool,
     skip_up: bool,
+    open_bottom: bool,
     flip: f64,
 ) FilletSolidError!void {
     const base: u32 = @intCast(mesh.vertices.items.len);
@@ -5149,7 +5150,12 @@ fn shellCopySource(
         const sc = src.indices.items[t * 3 + 2];
         if (skip_up and sa < src.vertices.items.len and sb < src.vertices.items.len and sc < src.vertices.items.len) {
             const raw = src.vertices.items[sb].sub(src.vertices.items[sa]).cross(src.vertices.items[sc].sub(src.vertices.items[sa]));
-            if (raw.length() > 1e-12 and raw.normalize().scale(flip).z > 0.9) continue;
+            if (raw.length() > 1e-12) {
+                const nz = raw.normalize().scale(flip).z;
+                if (open_bottom) {
+                    if (nz < -0.9) continue;
+                } else if (nz > 0.9) continue;
+            }
         }
         const ia = sa + base;
         const ib = sb + base;
@@ -5210,7 +5216,7 @@ fn shellStitchRim(
 
 /// Hollow a convex solid by `thickness`. Inward keeps the outer skin and removes a smaller
 /// copy inside. Outward grows a new skin and leaves the original as the cavity.
-pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bool) FilletSolidError!u64 {
+pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bool, open_bottom: bool) FilletSolidError!u64 {
     if (!(thickness > 0) or !std.math.isFinite(thickness)) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
     if (src.indices.items.len < 12 or src.vertices.items.len < 4) return error.RadiusTooLarge;
@@ -5295,14 +5301,15 @@ pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bo
     var mesh = BRepSolid.init(alloc, solid_id);
     errdefer mesh.deinit();
 
-    if (inward) try shellCopySource(&mesh, src, alloc, false, open_top, flip);
+    if (inward) try shellCopySource(&mesh, src, alloc, false, open_top, open_bottom, flip);
     const reverse_offset = inward and signed >= 0;
     var open_plane: ?usize = null;
     if (open_top) {
-        var best: f64 = -2;
+        var best: f64 = if (open_bottom) 2 else -2;
         for (planes.items, 0..) |plane, plane_i| {
             const score = plane.n.z;
-            if (score > best) {
+            const better = if (open_bottom) score < best else score > best;
+            if (better) {
                 best = score;
                 open_plane = plane_i;
             }
@@ -5354,7 +5361,7 @@ pub fn solid_shell_convex(src_h: u64, thickness: f64, inward: bool, open_top: bo
         }
     }
 
-    if (!inward) try shellCopySource(&mesh, src, alloc, signed >= 0, open_top, flip);
+    if (!inward) try shellCopySource(&mesh, src, alloc, signed >= 0, open_top, open_bottom, flip);
 
     if (open_plane) |open_i| {
         const plane = planes.items[open_i];
