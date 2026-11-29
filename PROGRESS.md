@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-quadrants`, stacked on `kernel/sketch-region-diameter`.
+Branch `kernel/sketch-region-quadrants`. PR: https://github.com/eric-jusung/opencad/pull/87 (base `kernel/sketch-region-diameter`).
 
 `cad_sketch_extract_regions` splits a circle along every diameter. A radius-1 circle at the origin with diameters from `(0, -1)` to `(0, 1)` and from `(-1, 0)` to `(1, 0)` reports four faces of area pi/4.
 
