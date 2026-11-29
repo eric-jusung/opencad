@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-extrude-dir`, stacked on `kernel/sketch3d-dof`.
+Branch `kernel/dag-extrude-dir`. PR: https://github.com/eric-jusung/opencad/pull/23 (base `kernel/sketch3d-dof`).
 
 `cad_dag_evaluate` extrudes a 2 mm square along the feature direction. Distance 10 along +X is 10 mm in x and 2 mm in z. With `symmetric` set, that length is centered on the origin. A zero direction still extrudes along +Z. The old path was a 2×2×distance box along Z.
 
