@@ -4210,6 +4210,95 @@ pub fn solid_transform_rigid(src_h: u64, axis: Vec3d, angle_rad: f64, translatio
     return handle;
 }
 
+/// Closed cylinder. The base is centered at `origin` and the axis points toward the top.
+pub fn solid_cylinder(origin: Vec3d, axis: Vec3d, radius: f64, length: f64) u64 {
+    return solid_frustum(origin, axis, radius, radius, length);
+}
+
+/// Closed frustum. `radius0` is at `origin` and `radius1` is at `origin + axis * length`.
+pub fn solid_frustum(origin: Vec3d, axis: Vec3d, radius0: f64, radius1: f64, length: f64) u64 {
+    if (!(radius0 > 1e-9 and radius1 > 1e-9 and length > 1e-9)) return 0;
+    const axis_n = axis.normalize();
+    if (axis_n.length() < 0.5) return 0;
+    const helper = if (@abs(axis_n.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const u = axis_n.cross(helper).normalize();
+    const v = axis_n.cross(u).normalize();
+    if (u.length() < 0.5 or v.length() < 0.5) return 0;
+
+    const n: u32 = 24;
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+    const top = origin.add(axis_n.scale(length));
+
+    mesh.vertices.append(alloc, origin) catch {
+        mesh.deinit();
+        return 0;
+    };
+    mesh.normals.append(alloc, axis_n.scale(-1)) catch {
+        mesh.deinit();
+        return 0;
+    };
+    mesh.vertices.append(alloc, top) catch {
+        mesh.deinit();
+        return 0;
+    };
+    mesh.normals.append(alloc, axis_n) catch {
+        mesh.deinit();
+        return 0;
+    };
+
+    var i: u32 = 0;
+    while (i < n) : (i += 1) {
+        const theta = @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(n)) * std.math.tau;
+        const radial = u.scale(@cos(theta)).add(v.scale(@sin(theta)));
+        mesh.vertices.append(alloc, origin.add(radial.scale(radius0))) catch {
+            mesh.deinit();
+            return 0;
+        };
+        mesh.normals.append(alloc, radial) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+    i = 0;
+    while (i < n) : (i += 1) {
+        const theta = @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(n)) * std.math.tau;
+        const radial = u.scale(@cos(theta)).add(v.scale(@sin(theta)));
+        mesh.vertices.append(alloc, top.add(radial.scale(radius1))) catch {
+            mesh.deinit();
+            return 0;
+        };
+        mesh.normals.append(alloc, radial) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+
+    const base: u32 = 2;
+    const top_ring: u32 = 2 + n;
+    i = 0;
+    while (i < n) : (i += 1) {
+        const inext = (i + 1) % n;
+        const b0 = base + i;
+        const b1 = base + inext;
+        const t0 = top_ring + i;
+        const t1 = top_ring + inext;
+        mesh.indices.appendSlice(alloc, &[_]u32{ b0, b1, t1, b0, t1, t0, 0, b1, b0, 1, t0, t1 }) catch {
+            mesh.deinit();
+            return 0;
+        };
+    }
+
+    const handle: u64 = solid_id;
+    solid_brep_store.put(handle, mesh) catch {
+        mesh.deinit();
+        return 0;
+    };
+    return handle;
+}
+
 /// Closed helical prism. The centerline has the given radius, pitch, and length about `axis`.
 pub fn solid_helical_groove(origin: Vec3d, axis: Vec3d, radius: f64, pitch: f64, length: f64) u64 {
     if (!(radius > 1e-9 and pitch > 1e-9 and length > 1e-9)) return 0;

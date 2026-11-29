@@ -14,9 +14,10 @@
 - [x] `cad_hlr_project_view` projects the solid's silhouette. A 10×10×4 box at x = 40 is not the fixed 50×30×20 view.
 - [x] `cad_hlr_auxiliary_view` projects along the supplied direction. Along +X the x = 40 offset disappears; along +Z it stays.
 - [x] `cad_hlr_detail_view` keeps curves that meet the circle and scales them about its center.
+- [x] `cad_op_hole_wizard` cuts a cylinder. A counterbore and a countersink remove more than the plain hole.
 
 ## Next
-- [ ] `cad_op_hole_wizard` cuts a hole. A volume test has to fail on the pass-through stub and pass on the cut.
+- [ ] `cad_op_split_body` splits the solid with the supplied plane. Both outputs are the same handle today.
 
 ## Not in scope
 
