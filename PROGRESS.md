@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-shell-rim`, stacked on `kernel/dag-shell-open`.
+Branch `kernel/dag-shell-rim`. PR: https://github.com/eric-jusung/opencad/pull/47 (base `kernel/dag-shell-open`).
 
 `cad_dag_evaluate` joins the outer loop of an open shell to the offset loop. An inward 0.3 mm opening of the bar has a rim triangle with one vertex at z = 10 and another at z = 9.7. The top cap stays absent. Removing the caps alone left no such triangle.
 
