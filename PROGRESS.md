@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-two-crossings`, stacked on `kernel/sketch-region-cross-chord`.
+Branch `kernel/sketch-region-two-crossings`. PR: https://github.com/eric-jusung/opencad/pull/96 (base `kernel/sketch-region-cross-chord`).
 
 `cad_sketch_extract_regions` keeps every chord that crosses one diameter. A diameter on `y = 0` plus chords on `x = 0.5` and `x = -0.5` reports four faces of area pi/6 - sqrt(3)/8 and two faces of area pi/6 + sqrt(3)/4.
 
