@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-two-chains`, stacked on `kernel/sketch-region-eight-arcs`.
+Branch `kernel/sketch-region-two-chains`. PR: https://github.com/eric-jusung/opencad/pull/115 (base `kernel/sketch-region-eight-arcs`).
 
 `cad_sketch_extract_regions` keeps two line chains that do not touch. A 2 by 2 square with a quarter arc from `(1, 0)` to `(2, 1)`, and a copy shifted by 10 in x, reports two faces of area 3 + pi/4.
 
