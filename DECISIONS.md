@@ -167,3 +167,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG revolve of a sketch
 
 `cad_dag_evaluate` revolves a parent sketch when the revolve already names an axis. Profile x is the radius and y is the height, so a 6 mm square becomes a cylinder 6 mm tall inside radius 6. The fixed annulus is 4 mm tall and reaches radius 8. A zero axis still uses the first parent as a datum, not as a sketch. A later parent that is a sketch is still the profile, so a datum through z = 10 and a 6 mm sketch stand from z = 10 to 16 inside radius 6. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG extrude of a later sketch
+
+An extrude reads a sketch from any parent, not only the first. `Add` still combines with the first parent, which is the solid. A 6 mm sketch on the second parent, extruded 10 mm and unioned with the 2 mm bar, encloses more than 300 mm³ and spans more than 5 mm in x. The old path kept the 2 mm square, so the union stayed near 40 mm³. The C ABI header is unchanged.

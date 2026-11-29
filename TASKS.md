@@ -43,9 +43,10 @@
 - [x] `cad_dag_evaluate` records a sketch square. An extrude whose parent is that sketch uses it. A 6 mm sketch extruded 10 mm encloses 360 mm³.
 - [x] `cad_dag_evaluate` revolves a parent sketch when the revolve names an axis. A 6 mm square is 6 mm tall and stays inside radius 6.
 - [x] A revolve whose axis is a datum uses a sketch on a later parent. A datum through z = 10 and a 6 mm sketch stand from z = 10 to 16.
+- [x] An extrude reads a sketch from any parent. `Add` with a solid first and a 6 mm sketch second encloses more than 300 mm³.
 
 ## Next
-- [ ] An extrude still reads a sketch only from the first parent. An `Add` extrude whose first parent is a solid and whose second parent is a 6 mm sketch should extrude that square. The old path keeps the 2 mm square, so the union stays near 40 mm³ instead of the 6 mm square's 360 mm³.
+- [ ] A sketch square still starts at the origin. The unused direction field on a sketch is the profile origin. A side-2 sketch with direction `(0, 4, 0)`, extruded along +Z, starts at x = 4. The old path starts at x = 0.
 
 ## Not in scope
 

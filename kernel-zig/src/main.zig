@@ -417,8 +417,12 @@ pub export fn cad_dag_evaluate(
                 );
                 if (axis.length() < 1e-8) axis = surface_brep.Vec3d.init(0, 0, 1);
                 var side: f64 = 2;
-                if (node.parent_count > 0) {
-                    if (sketch_sides.get(node.parent_ids[0])) |sk| side = sk;
+                var parent_index: u32 = 0;
+                while (parent_index < node.parent_count) : (parent_index += 1) {
+                    if (sketch_sides.get(node.parent_ids[parent_index])) |sk| {
+                        side = sk;
+                        break;
+                    }
                 }
                 const handle = surface_brep.allocBrepId();
                 const profile = [_][2]f64{
