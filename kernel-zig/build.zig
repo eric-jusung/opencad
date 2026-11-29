@@ -46,6 +46,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_op_hole.zig",
         "tests/test_op_split.zig",
         "tests/test_sketch_pattern.zig",
+        "tests/test_sketch_offset.zig",
     };
 
     inline for (test_files) |test_path| {

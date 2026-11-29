@@ -180,6 +180,159 @@ pub fn offsetWire(allocator: std.mem.Allocator, in_pts: []const [2]f64, distance
     return out;
 }
 
+fn leftNormal(a: [2]f64, b: [2]f64) ?[2]f64 {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = @sqrt(dx * dx + dy * dy);
+    if (len < 1e-12) return null;
+    return .{ -dy / len, dx / len };
+}
+
+fn shift(p: [2]f64, n: [2]f64, distance: f64) [2]f64 {
+    return .{ p[0] + n[0] * distance, p[1] + n[1] * distance };
+}
+
+/// Offset a polyline. A positive distance moves each vertex to the left of the
+/// travel direction. Closed loops use the corner bisector so the result stays joined.
+pub fn offsetPolyline(allocator: std.mem.Allocator, pts: []const [2]f64, closed: bool, distance: f64) ![][2]f64 {
+    if (pts.len < 2) return error.InvalidWire;
+    var out = try allocator.alloc([2]f64, pts.len);
+    for (pts, 0..) |p, i| {
+        const has_prev = closed or i > 0;
+        const has_next = closed or i + 1 < pts.len;
+        if (has_prev and has_next) {
+            const prev = pts[(i + pts.len - 1) % pts.len];
+            const next = pts[(i + 1) % pts.len];
+            const d1 = Vec2.init(p[0] - prev[0], p[1] - prev[1]).normalize();
+            const d2 = Vec2.init(next[0] - p[0], next[1] - p[1]).normalize();
+            if (d1.norm() < 0.5 or d2.norm() < 0.5) {
+                allocator.free(out);
+                return error.InvalidWire;
+            }
+            const n1 = Vec2.init(-d1.y, d1.x);
+            const n2 = Vec2.init(-d2.y, d2.x);
+            const bisector = n1.add(n2).normalize();
+            const scale = distance / @max(0.1, 1.0 + n1.dot(n2));
+            out[i] = .{ p[0] + bisector.x * scale, p[1] + bisector.y * scale };
+        } else if (has_next) {
+            const n = leftNormal(p, pts[i + 1]) orelse {
+                allocator.free(out);
+                return error.InvalidWire;
+            };
+            out[i] = shift(p, n, distance);
+        } else {
+            const n = leftNormal(pts[i - 1], p) orelse {
+                allocator.free(out);
+                return error.InvalidWire;
+            };
+            out[i] = shift(p, n, distance);
+        }
+    }
+    return out;
+}
+
+fn nearPoint(a: [2]f64, b: [2]f64) bool {
+    const dx = a[0] - b[0];
+    const dy = a[1] - b[1];
+    return dx * dx + dy * dy <= 1e-12;
+}
+
+fn copyShiftedSegment(allocator: std.mem.Allocator, seg: c_abi.CadWireSegment2D, distance: f64) !c_abi.CadWireSegment2D {
+    var next = seg;
+    next.control_points_xy = null;
+    const chord = leftNormal(seg.start, seg.end);
+    if (chord) |n| {
+        next.start = shift(seg.start, n, distance);
+        next.end = shift(seg.end, n, distance);
+        next.center = shift(seg.center, n, distance);
+        if (seg.control_point_count > 0 and seg.control_points_xy != null) {
+            const count = seg.control_point_count * 2;
+            const pts = try allocator.alloc(f64, count);
+            const raw = seg.control_points_xy.?[0..count];
+            var k: usize = 0;
+            while (k < count) : (k += 2) {
+                const moved = shift(.{ raw[k], raw[k + 1] }, n, distance);
+                pts[k] = moved[0];
+                pts[k + 1] = moved[1];
+            }
+            next.control_points_xy = pts.ptr;
+        }
+        return next;
+    }
+    if (seg.type == .Circle or seg.radius > 0) {
+        next.radius = seg.radius + distance;
+        if (next.radius <= 0) return error.InvalidWire;
+        return next;
+    }
+    return error.InvalidWire;
+}
+
+/// Offset every segment of a wire to the left of its direction.
+pub fn offsetWireSegments(allocator: std.mem.Allocator, base: c_abi.CadWire2D, distance: f64) !c_abi.CadWire2D {
+    if (base.segment_count == 0 or base.segments == null) return error.InvalidWire;
+    const src = base.segments.?[0..base.segment_count];
+
+    var chained = true;
+    for (src) |seg| {
+        if (seg.type != .Line) chained = false;
+    }
+    if (chained and src.len > 1) {
+        var i: usize = 1;
+        while (i < src.len) : (i += 1) {
+            if (!nearPoint(src[i - 1].end, src[i].start)) chained = false;
+        }
+    }
+    const closed = base.is_closed or (src.len > 2 and nearPoint(src[src.len - 1].end, src[0].start));
+    if (chained and closed and src.len > 2 and !nearPoint(src[src.len - 1].end, src[0].start)) chained = false;
+
+    if (chained) {
+        var pts: std.ArrayList([2]f64) = .empty;
+        defer pts.deinit(allocator);
+        try pts.append(allocator, src[0].start);
+        for (src) |seg| try pts.append(allocator, seg.end);
+        if (closed and pts.items.len > 1 and nearPoint(pts.items[pts.items.len - 1], pts.items[0])) {
+            _ = pts.pop();
+        }
+        const moved = try offsetPolyline(allocator, pts.items, closed and pts.items.len >= 3, distance);
+        defer allocator.free(moved);
+        const seg_count: usize = if (closed) moved.len else moved.len - 1;
+        const copy = try allocator.alloc(c_abi.CadWireSegment2D, seg_count);
+        var built: usize = 0;
+        errdefer allocator.free(copy);
+        while (built < seg_count) : (built += 1) {
+            const a = moved[built];
+            const b = moved[(built + 1) % moved.len];
+            var seg = src[0];
+            seg.start = a;
+            seg.end = b;
+            seg.control_points_xy = null;
+            seg.control_point_count = 0;
+            copy[built] = seg;
+        }
+        return .{
+            .segments = copy.ptr,
+            .segment_count = @intCast(seg_count),
+            .is_closed = closed,
+        };
+    }
+
+    const copy = try allocator.alloc(c_abi.CadWireSegment2D, src.len);
+    var built: usize = 0;
+    errdefer {
+        freeSegmentControls(allocator, copy[0..built]);
+        allocator.free(copy);
+    }
+    for (src) |seg| {
+        copy[built] = try copyShiftedSegment(allocator, seg, distance);
+        built += 1;
+    }
+    return .{
+        .segments = copy.ptr,
+        .segment_count = base.segment_count,
+        .is_closed = base.is_closed,
+    };
+}
+
 /// Wave 13: 2D Wire Pattern repetition (Linear or Circular)
 pub fn pattern2D(
     allocator: std.mem.Allocator,

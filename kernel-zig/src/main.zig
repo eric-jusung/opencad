@@ -1438,10 +1438,21 @@ pub export fn cad_sketch_offset_wire(
     distance: f64,
     out_wire: ?*c_abi.CadWire2D,
 ) CadStatus {
-    _ = in_wire;
-    _ = distance;
-    if (out_wire == null) return .InvalidArguments;
+    const src = in_wire orelse return .InvalidArguments;
+    const out = out_wire orelse return .InvalidArguments;
+    if (!std.math.isFinite(distance)) return .InvalidArguments;
+    if (src.segment_count == 0 or src.segments == null) return .InvalidArguments;
+    ensureInit() catch return .OutOfMemory;
+    const moved = sketch2d.offsetWireSegments(memory.getAllocator(), src.*, distance) catch return .InvalidArguments;
+    out.* = moved;
     return .Ok;
+}
+
+pub fn cad_sketch_offset_free(wire: *c_abi.CadWire2D) void {
+    var tmp = [1]c_abi.CadWire2D{wire.*};
+    sketch2d.patternWireFree(memory.getAllocator(), &tmp);
+    wire.segments = null;
+    wire.segment_count = 0;
 }
 
 pub export fn cad_sketch_trim_curve(
