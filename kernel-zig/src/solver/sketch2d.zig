@@ -1035,6 +1035,29 @@ pub fn extractRegions(
                         if (segmentCross(dia0, dia1, chord.a, chord.b) == null) usable += 1;
                     }
                     if (usable > 0) {
+                        var mixed = false;
+                        if (try mixedAreas(allocator, alone, center, radius, dia0, dia1, angles[0], angles[1])) |pieces| {
+                            defer allocator.free(pieces);
+                            for (pieces) |piece| {
+                                const tri_pts = [_][2]f64{
+                                    center,
+                                    .{ center[0] + radius, center[1] },
+                                    .{ center[0], center[1] + piece },
+                                };
+                                const owned = try allocator.dupe([2]f64, &tri_pts);
+                                loops.append(allocator, .{
+                                    .coords = owned,
+                                    .area = piece,
+                                    .perimeter = radius,
+                                    .radius = 0,
+                                }) catch |err| {
+                                    allocator.free(owned);
+                                    return err;
+                                };
+                            }
+                            mixed = true;
+                        }
+                        if (!mixed) {
                         for (angles, 0..) |a0, i| {
                             const a1 = angles[(i + 1) % angles.len];
                             var sweep = a1 - a0;
@@ -1122,6 +1145,7 @@ pub fn extractRegions(
                                 allocator.free(owned);
                                 return err;
                             };
+                        }
                         }
                         cut_by_chord = true;
                     } else if (try crossAreas(allocator, alone, center, radius, dia0, dia1)) |pieces| {
@@ -1650,6 +1674,131 @@ fn crossedPairAreas(
             return null;
         }
         try areas.append(allocator, piece);
+    }
+    return try areas.toOwnedSlice(allocator);
+}
+
+const GateMark = struct {
+    ang: f64,
+    kind: u8,
+    pt: [2]f64,
+};
+
+fn lessGate(_: void, a: GateMark, b: GateMark) bool {
+    return a.ang < b.ang;
+}
+
+fn gateMeet(ka: u8, kb: u8, pd: [2]f64, ps: [2]f64) ?[2]f64 {
+    const lo = if (ka < kb) ka else kb;
+    const hi = if (ka < kb) kb else ka;
+    if (lo == 0 and hi == 2) return pd;
+    if (lo == 1 and hi == 2) return ps;
+    return null;
+}
+
+fn triArea(a: [2]f64, b: [2]f64, c: [2]f64) f64 {
+    return @abs(a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])) * 0.5;
+}
+
+fn quadArea(a: [2]f64, b: [2]f64, c: [2]f64, d: [2]f64) f64 {
+    const poly = [_][2]f64{ a, b, c, d };
+    var sum: f64 = 0;
+    for (poly, 0..) |p, i| {
+        const q = poly[(i + 1) % poly.len];
+        sum += p[0] * q[1] - q[0] * p[1];
+    }
+    return @abs(sum) * 0.5;
+}
+
+fn strictBetween(a: [2]f64, b: [2]f64, p: [2]f64) bool {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const ab2 = abx * abx + aby * aby;
+    if (!(ab2 > 1e-18)) return false;
+    const t = ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby) / ab2;
+    if (!(t > 1e-8 and t < 1.0 - 1e-8)) return false;
+    const dx = p[0] - (a[0] + t * abx);
+    const dy = p[1] - (a[1] + t * aby);
+    return dx * dx + dy * dy <= 1e-16;
+}
+
+fn gateCut(from: GateMark, meet: [2]f64, third: u8, pd: [2]f64, ps: [2]f64) bool {
+    const hit = gateMeet(from.kind, third, pd, ps) orelse return false;
+    return strictBetween(from.pt, meet, hit);
+}
+
+fn mixedAreas(
+    allocator: std.mem.Allocator,
+    chords: []const CircleChord,
+    center: [2]f64,
+    radius: f64,
+    dia0: [2]f64,
+    dia1: [2]f64,
+    ang0: f64,
+    ang1: f64,
+) !?[]f64 {
+    var side: ?CircleChord = null;
+    var cross: ?CircleChord = null;
+    var side_n: usize = 0;
+    var cross_n: usize = 0;
+    for (chords) |chord| {
+        if (segmentCross(dia0, dia1, chord.a, chord.b) == null) {
+            side_n += 1;
+            side = chord;
+        } else {
+            cross_n += 1;
+            cross = chord;
+        }
+    }
+    if (side_n != 1 or cross_n != 1) return null;
+    const beside = side.?;
+    const across = cross.?;
+    const ps = segmentCross(beside.a, beside.b, across.a, across.b) orelse return null;
+    const pd = segmentCross(dia0, dia1, across.a, across.b) orelse return null;
+    var marks = [6]GateMark{
+        .{ .ang = ang0, .kind = 0, .pt = dia0 },
+        .{ .ang = ang1, .kind = 0, .pt = dia1 },
+        .{ .ang = std.math.atan2(beside.a[1] - center[1], beside.a[0] - center[0]), .kind = 1, .pt = beside.a },
+        .{ .ang = std.math.atan2(beside.b[1] - center[1], beside.b[0] - center[0]), .kind = 1, .pt = beside.b },
+        .{ .ang = std.math.atan2(across.a[1] - center[1], across.a[0] - center[0]), .kind = 2, .pt = across.a },
+        .{ .ang = std.math.atan2(across.b[1] - center[1], across.b[0] - center[0]), .kind = 2, .pt = across.b },
+    };
+    std.mem.sort(GateMark, &marks, {}, lessGate);
+    var gap: usize = 0;
+    while (gap < 6) : (gap += 1) {
+        var sweep = marks[(gap + 1) % 6].ang - marks[gap].ang;
+        if (gap == 5) sweep += 2.0 * std.math.pi;
+        if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) return null;
+        if (marks[gap].kind == marks[(gap + 1) % 6].kind) return null;
+    }
+    var areas: std.ArrayList(f64) = .empty;
+    errdefer areas.deinit(allocator);
+    gap = 0;
+    while (gap < 6) : (gap += 1) {
+        const a = marks[gap];
+        const b = marks[(gap + 1) % 6];
+        var sweep = b.ang - a.ang;
+        if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
+        const seg = 0.5 * radius * radius * (sweep - @sin(sweep));
+        const piece = if (gateMeet(a.kind, b.kind, pd, ps)) |meet| blk: {
+            const third: u8 = 3 - a.kind - b.kind;
+            if (gateCut(a, meet, third, pd, ps) or gateCut(b, meet, third, pd, ps)) break :blk null;
+            break :blk seg + triArea(a.pt, b.pt, meet);
+        } else blk: {
+            const third: u8 = 3 - a.kind - b.kind;
+            const pa = gateMeet(a.kind, third, pd, ps) orelse break :blk null;
+            const pb = gateMeet(b.kind, third, pd, ps) orelse break :blk null;
+            break :blk seg + quadArea(a.pt, pa, pb, b.pt);
+        };
+        const area = piece orelse {
+            areas.deinit(allocator);
+            return null;
+        };
+        if (!(area > 1e-8)) {
+            areas.deinit(allocator);
+            return null;
+        }
+        try areas.append(allocator, area);
     }
     return try areas.toOwnedSlice(allocator);
 }
