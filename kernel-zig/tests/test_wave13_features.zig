@@ -1436,6 +1436,70 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         for (seen) |flag| try testing.expect(flag);
         cad.cad_sketch_regions_free(gate_regions);
     }
+
+    var flank_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = -2, .y = -0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 2, .y = -0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 0.5, .y = -2, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 0.5, .y = 2, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&flank_pts);
+    var flank_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 6, .end_point_id = 7, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 8, .end_point_id = 9, .is_construction = 0 },
+    };
+    var flank_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var flank_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var flank_count: u32 = 0;
+    const flank_st = cad.cad_sketch_extract_regions(
+        &flank_lines,
+        4,
+        &flank_arcs,
+        1,
+        &flank_regions,
+        &flank_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, flank_st);
+    try testing.expectEqual(@as(u32, 8), flank_count);
+    try testing.expect(flank_regions != null);
+    if (flank_regions) |r| {
+        const corner = std.math.pi / 12.0 + 0.25 - @sqrt(3.0) / 4.0;
+        const cap = std.math.pi / 4.0 - 0.25;
+        const near = std.math.pi / 12.0 - 0.25 + @sqrt(3.0) / 8.0;
+        const far = std.math.pi / 12.0 + 0.25 + @sqrt(3.0) / 8.0;
+        var corners: usize = 0;
+        var caps: usize = 0;
+        var nears: usize = 0;
+        var fars: usize = 0;
+        var face: usize = 0;
+        while (face < 8) : (face += 1) {
+            if (@abs(r[face].area - corner) < 1e-8) corners += 1;
+            if (@abs(r[face].area - cap) < 1e-8) caps += 1;
+            if (@abs(r[face].area - near) < 1e-8) nears += 1;
+            if (@abs(r[face].area - far) < 1e-8) fars += 1;
+        }
+        try testing.expectEqual(@as(usize, 2), corners);
+        try testing.expectEqual(@as(usize, 2), caps);
+        try testing.expectEqual(@as(usize, 2), nears);
+        try testing.expectEqual(@as(usize, 2), fars);
+        cad.cad_sketch_regions_free(flank_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
