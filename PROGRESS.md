@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-shell-open`, stacked on `kernel/dag-datum-tangent`.
+Branch `kernel/dag-shell-open`. PR: https://github.com/eric-jusung/opencad/pull/46 (base `kernel/dag-datum-tangent`).
 
 `cad_dag_evaluate` leaves a face open when `open_face_count` is greater than zero. The omitted face is the one closest to +Z. An inward 0.3 mm shell of the bar has no triangle on z = 10. The side walls still meet at `(0, -2, 10)`. A closed shell keeps the top cap.
 
