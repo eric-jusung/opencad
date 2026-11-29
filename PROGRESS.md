@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-mixed-chords`, stacked on `kernel/sketch-region-cross-chords`.
+Branch `kernel/sketch-region-mixed-chords`. PR: https://github.com/eric-jusung/opencad/pull/98 (base `kernel/sketch-region-cross-chords`).
 
 `cad_sketch_extract_regions` keeps a chord that crosses a diameter when another chord sits beside that diameter. A diameter on `y = 0`, a chord on `y = 0.5`, and a chord on `x = 0.5` report six faces: pi/6 - sqrt(3)/8, pi/3 + sqrt(3)/8, pi/12 + 1/4 - sqrt(3)/4, pi/4 - 1/4, pi/12 - 1/4 + sqrt(3)/8, and pi/12 + 1/4 + sqrt(3)/8.
 
