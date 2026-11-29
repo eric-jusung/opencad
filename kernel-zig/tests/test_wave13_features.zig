@@ -2,6 +2,13 @@ const std = @import("std");
 const testing = std.testing;
 const cad = @import("cad_kernel");
 
+fn nearPoint(points: []const cad.c_abi.CadSketchPoint2D, x: f64, y: f64) bool {
+    for (points) |p| {
+        if (@abs(p.x - x) < 1e-4 and @abs(p.y - y) < 1e-4) return true;
+    }
+    return false;
+}
+
 test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     _ = cad.cad_kernel_init();
     defer _ = cad.cad_kernel_deinit();
@@ -11,6 +18,7 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         .{ .id = 1, .x = 0, .y = 10, .is_fixed = 0, .is_construction = 0 },
         .{ .id = 2, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
         .{ .id = 3, .x = 10, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 0, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
     };
     var pt_count: u32 = 3;
     var lines = [_]cad.c_abi.CadSketchLine2D{
@@ -34,6 +42,9 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
     try testing.expectEqual(cad.CadStatus.Ok, f_st);
     try testing.expectEqual(@as(u32, 1), arc_count);
     try testing.expectApproxEqAbs(@as(f64, 2.0), out_arcs[0].radius, 1e-4);
+    try testing.expectEqual(@as(u32, 4), pt_count);
+    try testing.expect(nearPoint(&pts, 0, 2));
+    try testing.expect(nearPoint(&pts, 2, 0));
 
     // Test 2D Chamfer
     var chamfer_lines = [_]cad.c_abi.CadSketchLine2D{
