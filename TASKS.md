@@ -61,9 +61,10 @@
 - [x] `cad_sketch_boolean_2d` union of two disjoint squares keeps each loop. A 10 mm square union a 2 mm square at `(20, 20)` keeps `(0, 0)`–`(10, 0)` and `(20, 20)`–`(22, 20)`.
 - [x] `cad_op_loft_wires` inserts a ring at z = 0.5 when continuity is greater than zero. Two identical 2 mm squares then have a vertex there whose x exceeds 2.2.
 - [x] `cad_op_loft_wires` scales the mid ring by 2 when continuity is 2. The mid-ring x of two identical 2 mm squares exceeds 2.8, and continuity 1 stays under 2.6.
+- [x] `solid_revolve_profile` caps a partial turn. A half turn about +Z has a triangle on x = 0, and a full turn does not.
 
 ## Next
-- [ ] `solid_revolve_profile` leaves a partial turn open. A half turn about +Z of the profile `(5, -2), (8, -2), (8, 2), (5, 2)` has no triangle whose three vertices all sit at x = 0. Capping both ends adds that triangle. A full turn stays a closed tube and does not add those caps.
+- [ ] `cad_sketch_trim_curve` deletes the whole line and ignores the click. A line from `(0, 0)` to `(10, 0)` clicked at `(6, 0)` should keep one line ending at `(6, 0)`. Deleting it leaves the line count at 0.
 
 ## Not in scope
 
