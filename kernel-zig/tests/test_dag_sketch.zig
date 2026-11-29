@@ -71,6 +71,37 @@ test "dag extrude uses the parent sketch square" {
     try testing.expectApproxEqAbs(@as(f64, 10), span(handle, 2), 1e-6);
 }
 
+test "dag extrude add uses a sketch on a later parent" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // The solid parent is first. The 6 mm sketch is second. Adding that square
+    // encloses 360 mm³. Adding the fixed 2 mm square stays near 40 mm³.
+    var bar = std.mem.zeroes(cad.c_abi.CadFeatureNode);
+    bar.feature_id = 1;
+    bar.type = .Extrude;
+    bar.params.extrude = .{
+        .distance = 10,
+        .direction = .{ .x = 0, .y = 0, .z = 1 },
+        .symmetric = 0,
+    };
+    var added = extrudeOf(3, 1, 10);
+    added.bool_mode = .Add;
+    added.parent_count = 2;
+    added.parent_ids[1] = 2;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        bar,
+        sketchNode(2, 6),
+        added,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 3, 2, &handle));
+    const vol = cad.tess_export.getSolidMesh(handle).?.computeEnclosedVolume();
+    try testing.expect(vol > 300);
+    try testing.expect(span(handle, 0) > 5);
+}
+
 test "dag sketch rejects a non-positive side" {
     _ = cad.cad_kernel_init();
     defer _ = cad.cad_kernel_deinit();
