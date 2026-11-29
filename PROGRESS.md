@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-cross`, stacked on `kernel/sketch-region-junction`.
+Branch `kernel/sketch-region-cross`. PR: https://github.com/eric-jusung/opencad/pull/85 (base `kernel/sketch-region-junction`).
 
 `cad_sketch_extract_regions` splits two lines where they cross. Two diagonals of a 4 by 6 rectangle meet at `(2, 3)`, and the four faces each report area 6.
 
