@@ -239,3 +239,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Loft continuity 2
 
 `cad_op_loft_wires` scales the mid ring by 2 when `continuity` is 2 or more. Two identical 2 mm squares then have a mid-ring x greater than 2.8. Continuity 1 still scales by 1.5, so that x stays under 2.6. The C ABI header is unchanged.
+
+## 2026-11-30 — Revolve end caps
+
+`solid_revolve_profile` caps both ends of a partial turn. A half turn about +Z of the profile `(5, -2), (8, -2), (8, 2), (5, 2)` has a triangle whose three vertices sit at x = 0. A full turn stays an open-ended tube in the angular sense and has no such triangle. The C ABI header is unchanged.

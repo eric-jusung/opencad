@@ -81,6 +81,45 @@ test "revolve sweeps the profile around the axis" {
     try testing.expect(y.hi - y.lo > 7);
 }
 
+fn annulus() [4]cad.c_abi.CadWireSegment2D {
+    return .{
+        line(.{ 5, -2 }, .{ 8, -2 }),
+        line(.{ 8, -2 }, .{ 8, 2 }),
+        line(.{ 8, 2 }, .{ 5, 2 }),
+        line(.{ 5, 2 }, .{ 5, -2 }),
+    };
+}
+
+fn onPlaneCount(handle: u64) usize {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var count: usize = 0;
+    var t: usize = 0;
+    while (t + 2 < mesh.indices.items.len) : (t += 3) {
+        const a = mesh.vertices.items[mesh.indices.items[t]];
+        const b = mesh.vertices.items[mesh.indices.items[t + 1]];
+        const c = mesh.vertices.items[mesh.indices.items[t + 2]];
+        if (@abs(a.x) < 0.05 and @abs(b.x) < 0.05 and @abs(c.x) < 0.05) count += 1;
+    }
+    return count;
+}
+
+test "revolve caps a partial turn" {
+    var segs = annulus();
+    const wire = cad.c_abi.CadWire2D{ .segments = &segs, .segment_count = 4, .is_closed = true };
+    const origin = [3]f64{ 0, 0, 0 };
+    const up = [3]f64{ 0, 0, 1 };
+
+    var half: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_revolve_wire(&wire, &origin, &up, std.math.pi, &half));
+    defer _ = cad.cad_solid_release(half);
+    try testing.expect(onPlaneCount(half) > 0);
+
+    var full: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_op_revolve_wire(&wire, &origin, &up, std.math.tau, &full));
+    defer _ = cad.cad_solid_release(full);
+    try testing.expectEqual(@as(usize, 0), onPlaneCount(full));
+}
+
 test "revolve rejects a zero axis" {
     var segs = tubeProfile();
     const wire = cad.c_abi.CadWire2D{ .segments = &segs, .segment_count = 4, .is_closed = true };

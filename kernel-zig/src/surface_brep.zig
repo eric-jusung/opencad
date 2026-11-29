@@ -5641,7 +5641,37 @@ pub fn solid_revolve_profile(solid_id: u32, pts: []const [2]f64, origin: Vec3d, 
             };
         }
     }
+
+    if (!full) {
+        const start_out = up.scale(-1);
+        var fi: usize = 1;
+        while (fi + 1 < n) : (fi += 1) {
+            if (!pushRevolveCap(&mesh, alloc, 0, @intCast(fi), @intCast(fi + 1), start_out)) {
+                mesh.deinit();
+                return 0;
+            }
+        }
+        const end_out = right.scale(-@sin(sweep)).add(up.scale(@cos(sweep)));
+        const base: u32 = @intCast((rings - 1) * n);
+        fi = 1;
+        while (fi + 1 < n) : (fi += 1) {
+            if (!pushRevolveCap(&mesh, alloc, base, base + @as(u32, @intCast(fi)), base + @as(u32, @intCast(fi + 1)), end_out)) {
+                mesh.deinit();
+                return 0;
+            }
+        }
+    }
     return putNewSolid(mesh);
+}
+
+fn pushRevolveCap(mesh: *BRepSolid, alloc: std.mem.Allocator, ia: u32, ib: u32, ic: u32, outward: Vec3d) bool {
+    const pa = mesh.vertices.items[ia];
+    const pb = mesh.vertices.items[ib];
+    const pc = mesh.vertices.items[ic];
+    const wind = pb.sub(pa).cross(pc.sub(pa));
+    const tri = if (wind.dot(outward) >= 0) [_]u32{ ia, ib, ic } else [_]u32{ ia, ic, ib };
+    mesh.indices.appendSlice(alloc, &tri) catch return false;
+    return true;
 }
 
 fn sweepFrame(tangent: Vec3d, previous_right: ?Vec3d) ?struct { right: Vec3d, up: Vec3d } {
