@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-two-lenses`, stacked on `kernel/sketch-region-two-rounds`.
+Branch `kernel/sketch-region-two-lenses`. PR: https://github.com/eric-jusung/opencad/pull/119 (base `kernel/sketch-region-two-rounds`).
 
 `cad_sketch_extract_regions` keeps two lenses that share no point. The arcs centered at `(0, 0)` and `(1, 0)` from `(0.5, sqrt(3)/2)` to `(0.5, -sqrt(3)/2)`, plus the same arcs shifted by 10 in x, report two faces of area 2*pi/3 - sqrt(3)/2.
 
