@@ -88,6 +88,31 @@ test "sketch boolean keeps the overlap, the union, and the difference" {
     try testing.expect(saw_notch);
 }
 
+fn hasEdge(wire: cad.c_abi.CadWire2D, a: [2]f64, b: [2]f64) bool {
+    var i: u32 = 0;
+    while (i < wire.segment_count) : (i += 1) {
+        const s = wire.segments.?[i].start;
+        const e = wire.segments.?[i].end;
+        const forward = @abs(s[0] - a[0]) < 1e-6 and @abs(s[1] - a[1]) < 1e-6 and @abs(e[0] - b[0]) < 1e-6 and @abs(e[1] - b[1]) < 1e-6;
+        const back = @abs(s[0] - b[0]) < 1e-6 and @abs(s[1] - b[1]) < 1e-6 and @abs(e[0] - a[0]) < 1e-6 and @abs(e[1] - a[1]) < 1e-6;
+        if (forward or back) return true;
+    }
+    return false;
+}
+
+test "sketch boolean cuts a hole out of a containing square" {
+    var a_segs = square(0, 0, 10);
+    var b_segs = square(4, 4, 2);
+    const a = cad.c_abi.CadWire2D{ .segments = &a_segs, .segment_count = 4, .is_closed = true };
+    const b = cad.c_abi.CadWire2D{ .segments = &b_segs, .segment_count = 4, .is_closed = true };
+    var diff = cad.c_abi.CadWire2D{ .segments = null, .segment_count = 0, .is_closed = false };
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_sketch_boolean_2d(&a, &b, .Subtract, &diff));
+    defer cad.cad_sketch_boolean_free(&diff);
+    // The hole keeps the cutter edge. Leaving the subject unchanged has only the outer corners.
+    try testing.expect(hasEdge(diff, .{ 0, 0 }, .{ 10, 0 }));
+    try testing.expect(hasEdge(diff, .{ 4, 4 }, .{ 6, 4 }));
+}
+
 test "sketch boolean rejects a missing wire" {
     var out = cad.c_abi.CadWire2D{ .segments = null, .segment_count = 0, .is_closed = false };
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_sketch_boolean_2d(null, null, .Union, &out));

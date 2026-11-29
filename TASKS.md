@@ -57,9 +57,10 @@
 - [x] `cad_dag_evaluate` fillets the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm fillet leaves `(0, -2, 0)` and moves `(2, 0, 0)`.
 - [x] `cad_dag_evaluate` drafts the face closest to -Y when the first `draft_face_ids` entry is non-zero. A 0.1 rad draft moves that face's top past y = -2.5 and leaves the top's x at 2 and its max y at 0.
 - [x] `cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell keeps the top and drops the bottom.
+- [x] `cad_sketch_boolean_2d` subtract of a cutter inside the subject keeps the cutter edge. A 10 mm square minus a 2 mm square keeps `(0, 0)`–`(10, 0)` and `(4, 4)`–`(6, 4)`.
 
 ## Next
-- [ ] `cad_sketch_boolean_2d` subtract of a cutter that lies entirely inside the subject keeps the subject, because the loops do not cross. A 10 mm square minus a 2 mm square at its center should include the cutter corner `(4, 4)` in the result and still include `(0, 0)`. The current result has only the subject's corners.
+- [ ] `cad_sketch_boolean_2d` union of two disjoint squares sorts both outlines around one centroid and drops the original edges. A 10 mm square at the origin union a 2 mm square at `(20, 20)` should keep the edge from `(0, 0)` to `(10, 0)` and the edge from `(20, 20)` to `(22, 20)`.
 
 ## Not in scope
 

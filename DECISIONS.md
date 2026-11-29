@@ -223,3 +223,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — DAG shell bottom
 
 `cad_dag_evaluate` opens the shell face closest to -Z when the first `open_face_ids` entry is non-zero. An inward 0.3 mm shell then has no triangle with all three vertices below z = 0.1, and still has a triangle on z = 10. A zero id still opens the face closest to +Z, which removes the top and keeps the bottom. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch boolean hole
+
+`cad_sketch_boolean_2d` subtract keeps the cutter loop when every cutter vertex is inside the subject and the edges do not cross. A 10 mm square minus a 2 mm square at its center keeps the edge from `(0, 0)` to `(10, 0)` and the edge from `(4, 4)` to `(6, 4)`. The previous result had only the subject's corners. Crossing loops still use the outline of outside vertices. The C ABI header is unchanged.
