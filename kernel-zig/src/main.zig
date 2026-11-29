@@ -404,6 +404,7 @@ pub export fn cad_dag_evaluate(
                 hasher.update(std.mem.asBytes(&node.params.draft.pull_direction));
                 hasher.update(std.mem.asBytes(&node.params.draft.neutral_plane_point));
                 hasher.update(std.mem.asBytes(&node.params.draft.neutral_plane_normal));
+                hasher.update(std.mem.asBytes(&node.params.draft.draft_face_count));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
@@ -621,7 +622,14 @@ pub export fn cad_dag_evaluate(
                     plane_n = datum.normal;
                 }
                 if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
-                const drafted = surface_brep.solid_draft_convex(parent_h, angle, pull, neutral, plane_n) catch |err| switch (err) {
+                const drafted = surface_brep.solid_draft_convex(
+                    parent_h,
+                    angle,
+                    pull,
+                    neutral,
+                    plane_n,
+                    node.params.draft.draft_face_count > 0,
+                ) catch |err| switch (err) {
                     error.RadiusTooLarge => return .InvalidArguments,
                     error.OutOfMemory => return .OutOfMemory,
                 };

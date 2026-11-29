@@ -49,6 +49,16 @@ fn maxX(handle: u64, z_lo: f64, z_hi: f64) f64 {
     return best;
 }
 
+fn maxY(handle: u64, z_lo: f64, z_hi: f64) f64 {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var best: f64 = -1e300;
+    for (mesh.vertices.items) |p| {
+        if (p.z < z_lo or p.z > z_hi) continue;
+        best = @max(best, p.y);
+    }
+    return best;
+}
+
 test "dag draft tilts the sides about the neutral plane" {
     _ = cad.cad_kernel_init();
     defer _ = cad.cad_kernel_deinit();
@@ -93,4 +103,23 @@ test "dag draft rejects a zero angle" {
     nodes[1].params.draft.draft_angle_rad = 0.1;
     nodes[1].params.draft.pull_direction = .{ .x = 0, .y = 0, .z = 0 };
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+}
+
+test "dag draft tilts only the face nearest +Y" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // One face moves the y = 0 side past y = 0.5 and leaves x at 2.
+    // Drafting every side pushes the top to about x = 3.
+    var face = draftNode(2, 1, 0.1);
+    face.params.draft.draft_face_count = 1;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        face,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(maxY(handle, 9, 11) > 0.5);
+    try testing.expect(maxX(handle, 9, 11) < 2.2);
 }
