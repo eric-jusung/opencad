@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-two-arcs`, stacked on `kernel/sketch-region-arc-loop`.
+Branch `kernel/sketch-region-two-arcs`. PR: https://github.com/eric-jusung/opencad/pull/108 (base `kernel/sketch-region-arc-loop`).
 
 `cad_sketch_extract_regions` keeps two arcs on one line chain. A 3 by 3 square with quarter arcs of radius 1 from `(0, 1)` to `(1, 0)` and from `(2, 0)` to `(3, 1)` reports one face of area 7 + pi/2.
 
