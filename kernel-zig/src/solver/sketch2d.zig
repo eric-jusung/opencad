@@ -1014,34 +1014,31 @@ pub fn extractRegions(
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         const center = sketchPointXY(points, arc.center_point_id) orelse continue;
         const radius = arc.radius;
-        if (diameterEnds(lines, points, center, radius)) |ends| {
-            const dx = ends[1][0] - ends[0][0];
-            const dy = ends[1][1] - ends[0][1];
-            const len = @sqrt(dx * dx + dy * dy);
-            if (len > 1e-12) {
-                const px = -dy / len * radius;
-                const py = dx / len * radius;
-                const tips = [2][2]f64{
-                    .{ center[0] + px, center[1] + py },
-                    .{ center[0] - px, center[1] - py },
+        const angles = try diameterAngles(allocator, lines, points, center, radius);
+        defer allocator.free(angles);
+        if (angles.len >= 2) {
+            for (angles, 0..) |a0, i| {
+                const a1 = angles[(i + 1) % angles.len];
+                var sweep = a1 - a0;
+                if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
+                const mid = a0 + sweep * 0.5;
+                const tri = [_][2]f64{
+                    .{ center[0] + radius * @cos(a0), center[1] + radius * @sin(a0) },
+                    .{ center[0] + radius * @cos(a1), center[1] + radius * @sin(a1) },
+                    .{ center[0] + radius * @cos(mid), center[1] + radius * @sin(mid) },
                 };
-                const half_area = 0.5 * std.math.pi * radius * radius;
-                const half_perim = std.math.pi * radius + 2.0 * radius;
-                for (tips) |tip| {
-                    const tri = [_][2]f64{ ends[0], ends[1], tip };
-                    const owned = try allocator.dupe([2]f64, &tri);
-                    loops.append(allocator, .{
-                        .coords = owned,
-                        .area = half_area,
-                        .perimeter = half_perim,
-                        .radius = 0,
-                    }) catch |err| {
-                        allocator.free(owned);
-                        return err;
-                    };
-                }
-                continue;
+                const owned = try allocator.dupe([2]f64, &tri);
+                loops.append(allocator, .{
+                    .coords = owned,
+                    .area = 0.5 * radius * radius * sweep,
+                    .perimeter = radius * sweep + 2.0 * radius,
+                    .radius = 0,
+                }) catch |err| {
+                    allocator.free(owned);
+                    return err;
+                };
             }
+            continue;
         }
         const ring = [_][2]f64{center};
         const owned = try allocator.dupe([2]f64, &ring);
@@ -1150,12 +1147,25 @@ const EdgeHit = struct {
     at: usize,
 };
 
-fn diameterEnds(
+fn noteAngle(allocator: std.mem.Allocator, angles: *std.ArrayList(f64), angle: f64) !void {
+    for (angles.items) |existing| {
+        var delta = angle - existing;
+        if (delta > std.math.pi) delta -= 2.0 * std.math.pi;
+        if (delta < -std.math.pi) delta += 2.0 * std.math.pi;
+        if (@abs(delta) <= 1e-8) return;
+    }
+    try angles.append(allocator, angle);
+}
+
+fn diameterAngles(
+    allocator: std.mem.Allocator,
     lines: []const CadSketchLine2D,
     points: []const CadSketchPoint2D,
     center: [2]f64,
     radius: f64,
-) ?[2][2]f64 {
+) ![]f64 {
+    var angles: std.ArrayList(f64) = .empty;
+    errdefer angles.deinit(allocator);
     for (lines) |line| {
         if (line.is_construction != 0) continue;
         const a = sketchPointXY(points, line.start_point_id) orelse continue;
@@ -1163,9 +1173,15 @@ fn diameterEnds(
         if (@abs(pointDist(a, center) - radius) > 1e-8) continue;
         if (@abs(pointDist(b, center) - radius) > 1e-8) continue;
         if (distPointSeg(center, a, b) > 1e-8) continue;
-        return .{ a, b };
+        try noteAngle(allocator, &angles, std.math.atan2(a[1] - center[1], a[0] - center[0]));
+        try noteAngle(allocator, &angles, std.math.atan2(b[1] - center[1], b[0] - center[0]));
     }
-    return null;
+    std.mem.sort(f64, angles.items, {}, lessF64);
+    return angles.toOwnedSlice(allocator);
+}
+
+fn lessF64(_: void, a: f64, b: f64) bool {
+    return a < b;
 }
 
 fn segmentCross(a: [2]f64, b: [2]f64, c: [2]f64, d: [2]f64) ?[2]f64 {

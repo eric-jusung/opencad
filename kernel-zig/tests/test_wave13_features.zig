@@ -834,6 +834,49 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectApproxEqAbs(std.math.pi * 0.5, r[1].area, 1e-9);
         cad.cad_sketch_regions_free(diam_regions);
     }
+
+    var quad_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 0, .y = -1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0, .y = 1, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = -1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&quad_pts);
+    var quad_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+    };
+    var quad_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var quad_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var quad_count: u32 = 0;
+    const quad_st = cad.cad_sketch_extract_regions(
+        &quad_lines,
+        2,
+        &quad_arcs,
+        1,
+        &quad_regions,
+        &quad_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, quad_st);
+    try testing.expectEqual(@as(u32, 4), quad_count);
+    try testing.expect(quad_regions != null);
+    if (quad_regions) |r| {
+        var face: usize = 0;
+        while (face < 4) : (face += 1) {
+            try testing.expectApproxEqAbs(std.math.pi * 0.25, r[face].area, 1e-9);
+        }
+        cad.cad_sketch_regions_free(quad_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
