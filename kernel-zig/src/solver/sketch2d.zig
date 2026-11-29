@@ -891,13 +891,6 @@ pub fn extractRegions(
     var regions: std.ArrayList(CadSketchRegion) = .empty;
     errdefer regions.deinit(allocator);
 
-    // Each disjoint chain is its own region. A reversed edge still closes.
-    var used = try allocator.alloc(bool, lines.len);
-    defer allocator.free(used);
-    @memset(used, false);
-    for (lines, 0..) |l, i| {
-        if (l.is_construction != 0) used[i] = true;
-    }
     const Loop = struct {
         coords: [][2]f64,
         area: f64,
@@ -909,31 +902,70 @@ pub fn extractRegions(
         for (loops.items) |lp| allocator.free(lp.coords);
         loops.deinit(allocator);
     }
-    var seed: usize = 0;
-    while (seed < lines.len) : (seed += 1) {
-        if (used[seed]) continue;
-        const origin = lines[seed].start_point_id;
-        var blocked = try allocator.alloc(bool, lines.len);
-        defer allocator.free(blocked);
-        for (used, 0..) |flag, i| blocked[i] = flag;
-        blocked[seed] = true;
-        var path: std.ArrayList(usize) = .empty;
-        defer path.deinit(allocator);
-        try path.append(allocator, seed);
-        var best: std.ArrayList(usize) = .empty;
-        defer best.deinit(allocator);
-        var best_area: f64 = -1;
-        searchBest(allocator, lines, points, blocked, &path, &best, &best_area, origin, lines[seed].end_point_id);
-        if (best.items.len == 0) continue;
-        for (best.items) |idx| used[idx] = true;
-        const owned = chainCoords(allocator, lines, points, best.items) catch |err| return err;
-        if (owned.len < 3) {
-            allocator.free(owned);
-            continue;
+    var verts: std.ArrayList([2]f64) = .empty;
+    defer verts.deinit(allocator);
+    var halves: std.ArrayList(FaceHalf) = .empty;
+    defer halves.deinit(allocator);
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        if (pointDist(a, b) <= 1e-9) continue;
+        const ia = try internVertex(allocator, &verts, a);
+        const ib = try internVertex(allocator, &verts, b);
+        const base = halves.items.len;
+        try halves.append(allocator, .{
+            .from = ia,
+            .to = ib,
+            .twin = base + 1,
+            .angle = std.math.atan2(b[1] - a[1], b[0] - a[0]),
+        });
+        try halves.append(allocator, .{
+            .from = ib,
+            .to = ia,
+            .twin = base,
+            .angle = std.math.atan2(a[1] - b[1], a[0] - b[0]),
+        });
+    }
+    var outs = try allocator.alloc(std.ArrayList(FaceOut), verts.items.len);
+    defer {
+        for (outs) |*list| list.deinit(allocator);
+        allocator.free(outs);
+    }
+    for (outs) |*list| list.* = .empty;
+    for (halves.items, 0..) |h, i| {
+        try outs[h.from].append(allocator, .{ .half = i, .angle = h.angle });
+    }
+    for (outs) |*list| std.mem.sort(FaceOut, list.items, {}, lessFaceOut);
+    var walked = try allocator.alloc(bool, halves.items.len);
+    defer allocator.free(walked);
+    @memset(walked, false);
+    for (halves.items, 0..) |_, start| {
+        if (walked[start]) continue;
+        var coords: std.ArrayList([2]f64) = .empty;
+        defer coords.deinit(allocator);
+        var cursor = start;
+        var guard: usize = 0;
+        var closed = false;
+        while (guard <= halves.items.len) : (guard += 1) {
+            if (walked[cursor]) break;
+            walked[cursor] = true;
+            try coords.append(allocator, verts.items[halves.items[cursor].from]);
+            const arrived = halves.items[cursor];
+            const nxt = nextFaceHalf(outs[arrived.to].items, arrived.twin);
+            if (nxt == start) {
+                closed = true;
+                break;
+            }
+            cursor = nxt;
         }
+        if (!closed or coords.items.len < 3) continue;
+        const area = computePolygonArea(coords.items);
+        if (!(area > 1e-8)) continue;
+        const owned = try coords.toOwnedSlice(allocator);
         loops.append(allocator, .{
             .coords = owned,
-            .area = @abs(computePolygonArea(owned)),
+            .area = area,
             .perimeter = computePolygonPerimeter(owned),
             .radius = 0,
         }) catch |err| {
@@ -1049,72 +1081,40 @@ fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
     return true;
 }
 
-fn chainCoords(
-    allocator: std.mem.Allocator,
-    lines: []const CadSketchLine2D,
-    points: []const CadSketchPoint2D,
-    path: []const usize,
-) ![][2]f64 {
-    var coords: std.ArrayList([2]f64) = .empty;
-    errdefer coords.deinit(allocator);
-    if (path.len == 0) return coords.toOwnedSlice(allocator);
-    if (sketchPointXY(points, lines[path[0]].start_point_id)) |xy| {
-        try coords.append(allocator, xy);
-    }
-    var tip = lines[path[0]].end_point_id;
-    for (path[1..]) |idx| {
-        if (sketchPointXY(points, tip)) |xy| {
-            try coords.append(allocator, xy);
-        }
-        const far = lines[idx];
-        const forward = far.start_point_id == tip or samePlace(points, far.start_point_id, tip);
-        tip = if (forward) far.end_point_id else far.start_point_id;
-    }
-    return coords.toOwnedSlice(allocator);
+const FaceHalf = struct {
+    from: usize,
+    to: usize,
+    twin: usize,
+    angle: f64,
+};
+
+const FaceOut = struct {
+    half: usize,
+    angle: f64,
+};
+
+fn lessFaceOut(_: void, a: FaceOut, b: FaceOut) bool {
+    return a.angle < b.angle;
 }
 
-fn searchBest(
-    allocator: std.mem.Allocator,
-    lines: []const CadSketchLine2D,
-    points: []const CadSketchPoint2D,
-    blocked: []bool,
-    path: *std.ArrayList(usize),
-    best: *std.ArrayList(usize),
-    best_area: *f64,
-    origin: u32,
-    tip: u32,
-) void {
-    if (path.items.len >= 3 and samePlace(points, tip, origin)) {
-        const coords = chainCoords(allocator, lines, points, path.items) catch return;
-        defer allocator.free(coords);
-        const area = @abs(computePolygonArea(coords));
-        if (area > best_area.*) {
-            var copy: std.ArrayList(usize) = .empty;
-            copy.appendSlice(allocator, path.items) catch {
-                copy.deinit(allocator);
-                return;
-            };
-            best.deinit(allocator);
-            best.* = copy;
-            best_area.* = area;
+fn internVertex(allocator: std.mem.Allocator, verts: *std.ArrayList([2]f64), xy: [2]f64) !usize {
+    for (verts.items, 0..) |v, i| {
+        if (pointDist(v, xy) <= 1e-9) return i;
+    }
+    try verts.append(allocator, xy);
+    return verts.items.len - 1;
+}
+
+fn nextFaceHalf(outs: []const FaceOut, twin: usize) usize {
+    var at: usize = 0;
+    for (outs, 0..) |o, i| {
+        if (o.half == twin) {
+            at = i;
+            break;
         }
-        return;
     }
-    if (path.items.len >= lines.len) return;
-    var i: usize = 0;
-    while (i < lines.len) : (i += 1) {
-        if (blocked[i]) continue;
-        const line = lines[i];
-        const start_hit = line.start_point_id == tip or samePlace(points, line.start_point_id, tip);
-        const end_hit = line.end_point_id == tip or samePlace(points, line.end_point_id, tip);
-        if (!start_hit and !end_hit) continue;
-        const next_tip = if (start_hit) line.end_point_id else line.start_point_id;
-        blocked[i] = true;
-        path.append(allocator, i) catch return;
-        searchBest(allocator, lines, points, blocked, path, best, best_area, origin, next_tip);
-        _ = path.pop();
-        blocked[i] = false;
-    }
+    if (outs.len == 0) return twin;
+    return outs[if (at == 0) outs.len - 1 else at - 1].half;
 }
 
 fn samePlace(points: []const CadSketchPoint2D, a: u32, b: u32) bool {

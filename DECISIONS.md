@@ -335,3 +335,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region largest loop
 
 `cad_sketch_extract_regions` keeps the closed path with the larger area. A shortcut from `(4, 0)` to `(0, 6)` and then back to `(0, 0)`, listed before the right side, closes a triangle of area 12. The 4 by 6 rectangle is also closed, so the region is area 24. The first closed path was kept, so the triangle replaced the rectangle. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region faces
+
+`cad_sketch_extract_regions` reports each bounded face. A shortcut from `(4, 0)` to `(0, 6)` splits a 4 by 6 rectangle into two faces, and both report area 12. The outer path of area 24 is the unbounded side of the same edges, so it is not a third region. The C ABI header is unchanged.

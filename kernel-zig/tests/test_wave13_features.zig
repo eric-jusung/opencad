@@ -718,10 +718,11 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         &short_count,
     );
     try testing.expectEqual(cad.CadStatus.Ok, short_st);
-    try testing.expectEqual(@as(u32, 1), short_count);
+    try testing.expectEqual(@as(u32, 2), short_count);
     try testing.expect(short_regions != null);
     if (short_regions) |r| {
-        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        try testing.expectApproxEqAbs(@as(f64, 12.0), r[0].area, 1e-4);
+        try testing.expectApproxEqAbs(@as(f64, 12.0), r[1].area, 1e-4);
         cad.cad_sketch_regions_free(short_regions);
     }
 }
