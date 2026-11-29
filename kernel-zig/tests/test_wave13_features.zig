@@ -4205,6 +4205,129 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expect(@abs(r[3].area - lens_area) < 1e-8);
         cad.cad_sketch_regions_free(fourchain_regions);
     }
+
+    var fivechain_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 1, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 0.5, .y = @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0.5, .y = -@sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0, .y = @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 6, .x = 1, .y = @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 7, .x = 0.5, .y = 3.0 * @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 8, .x = 0, .y = 2.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 9, .x = 1, .y = 2.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 10, .x = 0.5, .y = 5.0 * @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 11, .x = 0, .y = 3.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 12, .x = 1, .y = 3.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 13, .x = 0.5, .y = 7.0 * @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 14, .x = 0, .y = 4.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 15, .x = 1, .y = 4.0 * @sqrt(3.0), .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 16, .x = 0.5, .y = 9.0 * @sqrt(3.0) / 2.0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&fivechain_pts);
+    var fivechain_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 3,
+            .end_point_id = 4,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 2,
+            .start_point_id = 3,
+            .end_point_id = 4,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 3,
+            .center_point_id = 5,
+            .start_point_id = 3,
+            .end_point_id = 7,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 4,
+            .center_point_id = 6,
+            .start_point_id = 3,
+            .end_point_id = 7,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 5,
+            .center_point_id = 8,
+            .start_point_id = 7,
+            .end_point_id = 10,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 6,
+            .center_point_id = 9,
+            .start_point_id = 7,
+            .end_point_id = 10,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 7,
+            .center_point_id = 11,
+            .start_point_id = 10,
+            .end_point_id = 13,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 8,
+            .center_point_id = 12,
+            .start_point_id = 10,
+            .end_point_id = 13,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 9,
+            .center_point_id = 14,
+            .start_point_id = 13,
+            .end_point_id = 16,
+            .radius = 1,
+            .is_construction = 0,
+        },
+        .{
+            .id = 10,
+            .center_point_id = 15,
+            .start_point_id = 13,
+            .end_point_id = 16,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var fivechain_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var fivechain_count: u32 = 0;
+    const fivechain_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &fivechain_arcs,
+        10,
+        &fivechain_regions,
+        &fivechain_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, fivechain_st);
+    try testing.expectEqual(@as(u32, 5), fivechain_count);
+    try testing.expect(fivechain_regions != null);
+    if (fivechain_regions) |r| {
+        const lens_area = 2.0 * std.math.pi / 3.0 - @sqrt(3.0) / 2.0;
+        var fivechain_slot: u32 = 0;
+        while (fivechain_slot < 5) : (fivechain_slot += 1) {
+            try testing.expect(@abs(r[fivechain_slot].area - lens_area) < 1e-8);
+        }
+        cad.cad_sketch_regions_free(fivechain_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
