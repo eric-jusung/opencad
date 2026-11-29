@@ -1033,6 +1033,18 @@ pub fn extractRegions(
             return err;
         };
     }
+    if (arcLoopFace(arcs, lines, points)) |face| {
+        const owned = try allocator.dupe([2]f64, &face.pts);
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = face.area,
+            .perimeter = face.perimeter,
+            .radius = 0,
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
         if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
@@ -2142,6 +2154,138 @@ fn lensFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points
         .area = slice0.area + slice1.area,
         .perimeter = left.radius * slice0.sweep + right.radius * slice1.sweep,
         .pts = .{ start, end, slice0.mid },
+    };
+}
+
+const ArcLoopFace = struct {
+    area: f64,
+    perimeter: f64,
+    pts: [3][2]f64,
+};
+
+fn arcLoopFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
+    var lone: ?usize = null;
+    var extras: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
+        const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
+        if (radii) continue;
+        extras += 1;
+        lone = i;
+    }
+    if (extras != 1) return null;
+    const arc = arcs[lone.?];
+    const start = sketchPointXY(points, arc.start_point_id) orelse return null;
+    const end = sketchPointXY(points, arc.end_point_id) orelse return null;
+    const center = sketchPointXY(points, arc.center_point_id) orelse return null;
+    const slice = minorSlice(center, arc.radius, start, end) orelse return null;
+    var verts: [32][2]f64 = undefined;
+    var nv: usize = 0;
+    var adj: [32][8]usize = undefined;
+    var deg: [32]u8 = @splat(0);
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        const ia = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, a) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = a;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        const ib = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, b) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = b;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        if (ia == ib) continue;
+        if (deg[ia] == 8 or deg[ib] == 8) return null;
+        adj[ia][deg[ia]] = ib;
+        deg[ia] += 1;
+        adj[ib][deg[ib]] = ia;
+        deg[ib] += 1;
+    }
+    const start_i: usize = blk: {
+        for (verts[0..nv], 0..) |v, k| if (pointDist(v, start) <= 1e-9) break :blk k;
+        return null;
+    };
+    const end_i: usize = blk: {
+        for (verts[0..nv], 0..) |v, k| if (pointDist(v, end) <= 1e-9) break :blk k;
+        return null;
+    };
+    var seen: [32]bool = @splat(false);
+    var parent: [32]i32 = @splat(-1);
+    var queue: [32]usize = undefined;
+    seen[start_i] = true;
+    queue[0] = start_i;
+    var qh: usize = 0;
+    var qt: usize = 1;
+    while (qh < qt) {
+        const cur = queue[qh];
+        qh += 1;
+        if (cur == end_i) break;
+        var e: usize = 0;
+        while (e < deg[cur]) : (e += 1) {
+            const nxt = adj[cur][e];
+            if (seen[nxt]) continue;
+            seen[nxt] = true;
+            parent[nxt] = @intCast(cur);
+            if (qt == queue.len) return null;
+            queue[qt] = nxt;
+            qt += 1;
+        }
+    }
+    if (!seen[end_i]) return null;
+    var rev: [32]usize = undefined;
+    var rn: usize = 0;
+    var cur: i32 = @intCast(end_i);
+    while (cur >= 0) {
+        if (rn == rev.len) return null;
+        rev[rn] = @intCast(cur);
+        rn += 1;
+        if (cur == @as(i32, @intCast(start_i))) break;
+        cur = parent[@intCast(cur)];
+    }
+    if (rn < 3) return null;
+    var path: [32][2]f64 = undefined;
+    var pi: usize = 0;
+    while (pi < rn) : (pi += 1) path[pi] = verts[rev[rn - 1 - pi]];
+    var sum: f64 = 0;
+    var perim: f64 = arc.radius * slice.sweep;
+    pi = 0;
+    while (pi < rn) : (pi += 1) {
+        const p = path[pi];
+        const q = path[(pi + 1) % rn];
+        sum += p[0] * q[1] - q[0] * p[1];
+        if (pi + 1 < rn) perim += pointDist(p, q);
+    }
+    const poly = @abs(sum) * 0.5;
+    var poly_side: f64 = 0;
+    var sided = false;
+    pi = 1;
+    while (pi + 1 < rn) : (pi += 1) {
+        const side = lineSide(start, end, path[pi]);
+        if (@abs(side) > 1e-8) {
+            poly_side = side;
+            sided = true;
+            break;
+        }
+    }
+    if (!sided) return null;
+    const arc_side = lineSide(start, end, slice.mid);
+    if (!(@abs(arc_side) > 1e-8)) return null;
+    const area = if (arc_side * poly_side < 0) poly + slice.area else poly - slice.area;
+    if (!(area > 1e-8)) return null;
+    return .{
+        .area = area,
+        .perimeter = perim,
+        .pts = .{ start, end, slice.mid },
     };
 }
 
