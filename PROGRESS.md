@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-junction`, stacked on `kernel/sketch-region-faces`.
+Branch `kernel/sketch-region-junction`. PR: https://github.com/eric-jusung/opencad/pull/84 (base `kernel/sketch-region-faces`).
 
 `cad_sketch_extract_regions` splits an edge where another line ends in its interior. A line from `(2, 0)` to `(2, 6)` meets the middle of a 4 by 6 rectangle, and the two faces each report area 12.
 
