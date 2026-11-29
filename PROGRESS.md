@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-two-chords`, stacked on `kernel/sketch-region-offset-secant`.
+Branch `kernel/sketch-region-two-chords`. PR: https://github.com/eric-jusung/opencad/pull/91 (base `kernel/sketch-region-offset-secant`).
 
 `cad_sketch_extract_regions` splits a circle on every non-crossing off-center secant. Lines from `(-2, 0.5)` to `(2, 0.5)` and from `(-2, -0.5)` to `(2, -0.5)` report two faces of area pi/3 - sqrt(3)/4 and one face of area pi/3 + sqrt(3)/2.
 
