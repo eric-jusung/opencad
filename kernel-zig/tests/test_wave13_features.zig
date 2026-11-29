@@ -591,6 +591,38 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u8, 1), r[0].is_outer);
         cad.cad_sketch_regions_free(meet_regions);
     }
+
+    var chain_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = 4, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 4, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 4, .x = 0, .y = 6, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 5, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&chain_pts);
+    var chain_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 1, .end_point_id = 2, .is_construction = 0 },
+        .{ .id = 2, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+        .{ .id = 3, .start_point_id = 3, .end_point_id = 4, .is_construction = 0 },
+        .{ .id = 4, .start_point_id = 4, .end_point_id = 5, .is_construction = 0 },
+    };
+    var chain_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var chain_count: u32 = 0;
+    const chain_st = cad.cad_sketch_extract_regions(
+        &chain_lines,
+        4,
+        null,
+        0,
+        &chain_regions,
+        &chain_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, chain_st);
+    try testing.expectEqual(@as(u32, 1), chain_count);
+    try testing.expect(chain_regions != null);
+    if (chain_regions) |r| {
+        try testing.expectApproxEqAbs(@as(f64, 24.0), r[0].area, 1e-4);
+        cad.cad_sketch_regions_free(chain_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {

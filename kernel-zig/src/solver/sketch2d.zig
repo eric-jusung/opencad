@@ -949,7 +949,7 @@ pub fn extractRegions(
             const far = lines[next];
             tip = if (backward) far.start_point_id else far.end_point_id;
         }
-        if (coords.items.len < 3 or tip != origin) continue;
+        if (coords.items.len < 3 or !samePlace(points, tip, origin)) continue;
         const owned = try allocator.dupe([2]f64, coords.items);
         loops.append(allocator, .{
             .coords = owned,

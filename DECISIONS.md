@@ -319,3 +319,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region circle meet
 
 `cad_sketch_extract_regions` treats an arc as a full circle when its ends occupy the same place. An arc of radius 1 from point id 1 at `(0, 0)` to point id 2 at `(0, 0)` is one outer region of area pi. Matching ids only left that arc out. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region chain meet
+
+`cad_sketch_extract_regions` closes a line chain when the free end occupies the start's place. A 4 by 6 rectangle whose last line ends at point id 5 at `(0, 0)`, while the first line starts at point id 1 at `(0, 0)`, reports area 24. Matching ids only left that chain open. The C ABI header is unchanged.
