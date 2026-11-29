@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-stacked-chords`, stacked on `kernel/sketch-region-both-chords`.
+Branch `kernel/sketch-region-stacked-chords`. PR: https://github.com/eric-jusung/opencad/pull/94 (base `kernel/sketch-region-both-chords`).
 
 `cad_sketch_extract_regions` cuts a semicircle that holds more than one chord. A diameter on `y = 0` plus chords on `y = 0.5` and `y = sqrt(3)/2` reports faces of area pi/2, pi/6 + sqrt(3)/4, pi/6, and pi/6 - sqrt(3)/4.
 
