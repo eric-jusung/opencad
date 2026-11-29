@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-fillet-id`, stacked on `kernel/dag-chamfer-id`.
+Branch `kernel/dag-fillet-id`. PR: https://github.com/eric-jusung/opencad/pull/52 (base `kernel/dag-chamfer-id`).
 
 `cad_dag_evaluate` fillets the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm fillet leaves `(0, -2, 0)` and moves `(2, 0, 0)`. A zero id still fillets the minimum corner.
 
