@@ -351,3 +351,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region diameter
 
 `cad_sketch_extract_regions` splits a circle along a diameter. A radius-1 circle at the origin plus a line from `(0, -1)` to `(0, 1)` reports two faces of area pi/2. The circle was one region of area pi. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region quadrants
+
+`cad_sketch_extract_regions` splits a circle along every diameter. A radius-1 circle at the origin with diameters from `(0, -1)` to `(0, 1)` and from `(-1, 0)` to `(1, 0)` reports four faces of area pi/4. The first diameter alone left two faces of area pi/2. The C ABI header is unchanged.
