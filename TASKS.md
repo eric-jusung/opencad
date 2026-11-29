@@ -213,9 +213,10 @@
 - [x] `cad_sketch_extract_regions` keeps a chain of eighty-one lenses. Each face has area 2*pi/3 - sqrt(3)/2.
 - [x] `cad_sketch_extract_regions` keeps a chain of eighty-two lenses. Each face has area 2*pi/3 - sqrt(3)/2.
 - [x] `cad_sketch_extract_regions` keeps a chain of eighty-three lenses. Each face has area 2*pi/3 - sqrt(3)/2.
+- [x] `cad_sketch_extract_regions` keeps a chain of eighty-four lenses. Each face has area 2*pi/3 - sqrt(3)/2.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` drops a chain of eighty-four lenses. Add the arcs centered at `(0, 83*sqrt(3))` and `(1, 83*sqrt(3))`, from `(0.5, 165*sqrt(3)/2)` to `(0.5, 167*sqrt(3)/2)`, to the chain of eighty-three. All eighty-four faces should have area 2*pi/3 - sqrt(3)/2. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` drops a chain of eighty-five lenses. Add the arcs centered at `(0, 84*sqrt(3))` and `(1, 84*sqrt(3))`, from `(0.5, 167*sqrt(3)/2)` to `(0.5, 169*sqrt(3)/2)`, to the chain of eighty-four. All eighty-five faces should have area 2*pi/3 - sqrt(3)/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
