@@ -523,3 +523,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region lenses that share an endpoint
 
 `cad_sketch_extract_regions` keeps two lenses that share one endpoint. The arcs centered at `(0, 0)` and `(1, 0)`, from `(0.5, sqrt(3)/2)` to `(0.5, -sqrt(3)/2)`, plus the arcs centered at `(0, sqrt(3))` and `(1, sqrt(3))`, from `(0.5, sqrt(3)/2)` to `(0.5, 3*sqrt(3)/2)`, report two faces of area 2*pi/3 - sqrt(3)/2. The shared endpoint put both lenses in one group, so neither face was reported. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region chain of three lenses
+
+`cad_sketch_extract_regions` keeps a chain of three lenses. The arcs centered at `(0, 0)` and `(1, 0)`, from `(0.5, sqrt(3)/2)` to `(0.5, -sqrt(3)/2)`, the arcs centered at `(0, sqrt(3))` and `(1, sqrt(3))`, from `(0.5, sqrt(3)/2)` to `(0.5, 3*sqrt(3)/2)`, and the arcs centered at `(0, 2*sqrt(3))` and `(1, 2*sqrt(3))`, from `(0.5, 3*sqrt(3)/2)` to `(0.5, 5*sqrt(3)/2)`, report three faces of area 2*pi/3 - sqrt(3)/2. The third lens made the shared group too large, so no face was reported. The C ABI header is unchanged.
