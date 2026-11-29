@@ -1688,11 +1688,16 @@ fn lessGate(_: void, a: GateMark, b: GateMark) bool {
     return a.ang < b.ang;
 }
 
-fn gateMeet(ka: u8, kb: u8, pd: [2]f64, ps: [2]f64) ?[2]f64 {
+fn lineMeet(ka: u8, kb: u8, pd: [2]f64, feet: []const [2]f64) ?[2]f64 {
+    if (ka == kb) return null;
     const lo = if (ka < kb) ka else kb;
     const hi = if (ka < kb) kb else ka;
-    if (lo == 0 and hi == 2) return pd;
-    if (lo == 1 and hi == 2) return ps;
+    if (lo == 0 and hi == 1) return pd;
+    if (lo == 1 and hi >= 2) {
+        const slot: usize = hi - 2;
+        if (slot >= feet.len) return null;
+        return feet[slot];
+    }
     return null;
 }
 
@@ -1722,9 +1727,16 @@ fn strictBetween(a: [2]f64, b: [2]f64, p: [2]f64) bool {
     return dx * dx + dy * dy <= 1e-16;
 }
 
-fn gateCut(from: GateMark, meet: [2]f64, third: u8, pd: [2]f64, ps: [2]f64) bool {
-    const hit = gateMeet(from.kind, third, pd, ps) orelse return false;
-    return strictBetween(from.pt, meet, hit);
+fn lineBlocked(from: GateMark, meet: [2]f64, pd: [2]f64, feet: []const [2]f64) bool {
+    const lines: u8 = @intCast(2 + feet.len);
+    var k: u8 = 0;
+    while (k < lines) : (k += 1) {
+        if (k == from.kind) continue;
+        if (lineMeet(from.kind, k, pd, feet)) |hit| {
+            if (strictBetween(from.pt, meet, hit)) return true;
+        }
+    }
+    return false;
 }
 
 fn mixedAreas(
@@ -1737,57 +1749,85 @@ fn mixedAreas(
     ang0: f64,
     ang1: f64,
 ) !?[]f64 {
-    var side: ?CircleChord = null;
-    var cross: ?CircleChord = null;
+    var sides: [4]CircleChord = undefined;
+    var feet: [4][2]f64 = undefined;
     var side_n: usize = 0;
+    var cross: ?CircleChord = null;
     var cross_n: usize = 0;
     for (chords) |chord| {
         if (segmentCross(dia0, dia1, chord.a, chord.b) == null) {
+            if (side_n == sides.len) return null;
+            sides[side_n] = chord;
             side_n += 1;
-            side = chord;
         } else {
             cross_n += 1;
             cross = chord;
         }
     }
-    if (side_n != 1 or cross_n != 1) return null;
-    const beside = side.?;
+    if (side_n == 0 or cross_n != 1) return null;
     const across = cross.?;
-    const ps = segmentCross(beside.a, beside.b, across.a, across.b) orelse return null;
     const pd = segmentCross(dia0, dia1, across.a, across.b) orelse return null;
-    var marks = [6]GateMark{
-        .{ .ang = ang0, .kind = 0, .pt = dia0 },
-        .{ .ang = ang1, .kind = 0, .pt = dia1 },
-        .{ .ang = std.math.atan2(beside.a[1] - center[1], beside.a[0] - center[0]), .kind = 1, .pt = beside.a },
-        .{ .ang = std.math.atan2(beside.b[1] - center[1], beside.b[0] - center[0]), .kind = 1, .pt = beside.b },
-        .{ .ang = std.math.atan2(across.a[1] - center[1], across.a[0] - center[0]), .kind = 2, .pt = across.a },
-        .{ .ang = std.math.atan2(across.b[1] - center[1], across.b[0] - center[0]), .kind = 2, .pt = across.b },
-    };
-    std.mem.sort(GateMark, &marks, {}, lessGate);
+    var s: usize = 0;
+    while (s < side_n) : (s += 1) {
+        var t: usize = s + 1;
+        while (t < side_n) : (t += 1) {
+            if (segmentCross(sides[s].a, sides[s].b, sides[t].a, sides[t].b) != null) return null;
+        }
+        feet[s] = segmentCross(sides[s].a, sides[s].b, across.a, across.b) orelse return null;
+    }
+    const foot = feet[0..side_n];
+    var marks: std.ArrayList(GateMark) = .empty;
+    defer marks.deinit(allocator);
+    try marks.append(allocator, .{ .ang = ang0, .kind = 0, .pt = dia0 });
+    try marks.append(allocator, .{ .ang = ang1, .kind = 0, .pt = dia1 });
+    try marks.append(allocator, .{
+        .ang = std.math.atan2(across.a[1] - center[1], across.a[0] - center[0]),
+        .kind = 1,
+        .pt = across.a,
+    });
+    try marks.append(allocator, .{
+        .ang = std.math.atan2(across.b[1] - center[1], across.b[0] - center[0]),
+        .kind = 1,
+        .pt = across.b,
+    });
+    s = 0;
+    while (s < side_n) : (s += 1) {
+        const kind: u8 = @intCast(2 + s);
+        try marks.append(allocator, .{
+            .ang = std.math.atan2(sides[s].a[1] - center[1], sides[s].a[0] - center[0]),
+            .kind = kind,
+            .pt = sides[s].a,
+        });
+        try marks.append(allocator, .{
+            .ang = std.math.atan2(sides[s].b[1] - center[1], sides[s].b[0] - center[0]),
+            .kind = kind,
+            .pt = sides[s].b,
+        });
+    }
+    std.mem.sort(GateMark, marks.items, {}, lessGate);
+    const n = marks.items.len;
     var gap: usize = 0;
-    while (gap < 6) : (gap += 1) {
-        var sweep = marks[(gap + 1) % 6].ang - marks[gap].ang;
-        if (gap == 5) sweep += 2.0 * std.math.pi;
+    while (gap < n) : (gap += 1) {
+        var sweep = marks.items[(gap + 1) % n].ang - marks.items[gap].ang;
+        if (gap + 1 == n) sweep += 2.0 * std.math.pi;
         if (!(sweep > 1e-8 and sweep < std.math.pi - 1e-8)) return null;
-        if (marks[gap].kind == marks[(gap + 1) % 6].kind) return null;
+        if (marks.items[gap].kind == marks.items[(gap + 1) % n].kind) return null;
     }
     var areas: std.ArrayList(f64) = .empty;
     errdefer areas.deinit(allocator);
     gap = 0;
-    while (gap < 6) : (gap += 1) {
-        const a = marks[gap];
-        const b = marks[(gap + 1) % 6];
+    while (gap < n) : (gap += 1) {
+        const a = marks.items[gap];
+        const b = marks.items[(gap + 1) % n];
         var sweep = b.ang - a.ang;
         if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
         const seg = 0.5 * radius * radius * (sweep - @sin(sweep));
-        const piece = if (gateMeet(a.kind, b.kind, pd, ps)) |meet| blk: {
-            const third: u8 = 3 - a.kind - b.kind;
-            if (gateCut(a, meet, third, pd, ps) or gateCut(b, meet, third, pd, ps)) break :blk null;
+        const piece = if (lineMeet(a.kind, b.kind, pd, foot)) |meet| blk: {
+            if (lineBlocked(a, meet, pd, foot) or lineBlocked(b, meet, pd, foot)) break :blk null;
             break :blk seg + triArea(a.pt, b.pt, meet);
         } else blk: {
-            const third: u8 = 3 - a.kind - b.kind;
-            const pa = gateMeet(a.kind, third, pd, ps) orelse break :blk null;
-            const pb = gateMeet(b.kind, third, pd, ps) orelse break :blk null;
+            const pa = lineMeet(a.kind, 1, pd, foot) orelse break :blk null;
+            const pb = lineMeet(b.kind, 1, pd, foot) orelse break :blk null;
             break :blk seg + quadArea(a.pt, pa, pb, b.pt);
         };
         const area = piece orelse {
