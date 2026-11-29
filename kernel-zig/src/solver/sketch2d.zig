@@ -1093,6 +1093,21 @@ pub fn extractRegions(
             return err;
         };
     }
+    if (arcLoopSplit(arcs, lines, points)) |parts| {
+        var pi: usize = 0;
+        while (pi < parts.n) : (pi += 1) {
+            const owned = try allocator.dupe([2]f64, &parts.faces[pi].pts);
+            loops.append(allocator, .{
+                .coords = owned,
+                .area = parts.faces[pi].area,
+                .perimeter = parts.faces[pi].perimeter,
+                .radius = 0,
+            }) catch |err| {
+                allocator.free(owned);
+                return err;
+            };
+        }
+    }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
         if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
@@ -2532,6 +2547,139 @@ fn arcLoopQuad(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, poi
         }
     }
     return null;
+}
+
+const ArcLoopSplit = struct { faces: [8]ArcLoopFace, n: usize };
+
+fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopSplit {
+    var found: [8]usize = undefined;
+    var nopen: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
+        const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
+        if (radii) continue;
+        if (nopen == 8) return null;
+        found[nopen] = i;
+        nopen += 1;
+    }
+    if (nopen < 2) return null;
+    var verts: [32][2]f64 = undefined;
+    var nv: usize = 0;
+    var parent: [32]usize = undefined;
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const pa = sketchPointXY(points, line.start_point_id) orelse continue;
+        const pb = sketchPointXY(points, line.end_point_id) orelse continue;
+        const ia = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, pa) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = pa;
+            parent[nv] = nv;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        const ib = blk: {
+            for (verts[0..nv], 0..) |v, k| if (pointDist(v, pb) <= 1e-9) break :blk k;
+            if (nv == verts.len) return null;
+            verts[nv] = pb;
+            parent[nv] = nv;
+            nv += 1;
+            break :blk nv - 1;
+        };
+        if (ia == ib) continue;
+        var ra = ia;
+        var guard: usize = 0;
+        while (parent[ra] != ra) {
+            ra = parent[ra];
+            guard += 1;
+            if (guard > 32) return null;
+        }
+        var rb = ib;
+        guard = 0;
+        while (parent[rb] != rb) {
+            rb = parent[rb];
+            guard += 1;
+            if (guard > 32) return null;
+        }
+        if (ra != rb) parent[rb] = ra;
+    }
+    const locate = struct {
+        fn at(verts_in: []const [2]f64, p: [2]f64) ?usize {
+            for (verts_in, 0..) |v, k| if (pointDist(v, p) <= 1e-9) return k;
+            return null;
+        }
+    }.at;
+    const rootOf = struct {
+        fn at(parent_in: *const [32]usize, start: usize) usize {
+            var v = start;
+            var guard: usize = 0;
+            while (parent_in[v] != v) {
+                v = parent_in[v];
+                guard += 1;
+                if (guard > 32) return start;
+            }
+            return v;
+        }
+    }.at;
+    var attached: [8]usize = undefined;
+    var na: usize = 0;
+    var k: usize = 0;
+    while (k < nopen) : (k += 1) {
+        const arc = arcs[found[k]];
+        const start = sketchPointXY(points, arc.start_point_id) orelse continue;
+        const end = sketchPointXY(points, arc.end_point_id) orelse continue;
+        if (locate(verts[0..nv], start) == null or locate(verts[0..nv], end) == null) continue;
+        attached[na] = k;
+        na += 1;
+    }
+    if (na < 2) return null;
+    var root_id: [32]i32 = @splat(-1);
+    var groups: [8][8]usize = undefined;
+    var gcount: [8]usize = @splat(0);
+    var ng: usize = 0;
+    k = 0;
+    while (k < na) : (k += 1) {
+        const slot = attached[k];
+        const arc = arcs[found[slot]];
+        const start = sketchPointXY(points, arc.start_point_id) orelse return null;
+        const vi = locate(verts[0..nv], start) orelse return null;
+        const root = rootOf(&parent, vi);
+        const g: usize = if (root_id[root] < 0) blk: {
+            if (ng == 8) return null;
+            root_id[root] = @intCast(ng);
+            ng += 1;
+            break :blk ng - 1;
+        } else @intCast(root_id[root]);
+        if (gcount[g] == 8) return null;
+        groups[g][gcount[g]] = found[slot];
+        gcount[g] += 1;
+    }
+    if (ng < 2) return null;
+    var out: ArcLoopSplit = .{ .faces = undefined, .n = 0 };
+    var g: usize = 0;
+    while (g < ng) : (g += 1) {
+        var subset: [8]CadSketchArc2D = undefined;
+        var s: usize = 0;
+        while (s < gcount[g]) : (s += 1) subset[s] = arcs[groups[g][s]];
+        const count = gcount[g];
+        const face: ?ArcLoopFace = switch (count) {
+            1 => arcLoopFace(subset[0..count], lines, points),
+            2 => arcLoopPair(subset[0..count], lines, points),
+            3 => arcLoopTriple(subset[0..count], lines, points),
+            4 => arcLoopQuad(subset[0..count], lines, points),
+            5...8 => arcLoopSpan(subset[0..count], lines, points),
+            else => null,
+        };
+        const closed = face orelse return null;
+        if (out.n == 8) return null;
+        out.faces[out.n] = closed;
+        out.n += 1;
+    }
+    if (out.n < 2) return null;
+    return out;
 }
 
 fn arcLoopSpan(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ArcLoopFace {
