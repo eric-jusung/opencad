@@ -423,3 +423,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region split chord
 
 `cad_sketch_extract_regions` keeps a partial arc when collinear lines together contain its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)`, a line from `(2, -1)` to `(0.5, 0.5)`, and a line from `(0.5, 0.5)` to `(-1, 2)` report one face of area pi/4 - 1/2. Neither line contained both ends, so no region was reported. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region round triangle
+
+`cad_sketch_extract_regions` keeps three arcs that meet only each other. Arcs of radius 1 on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, each centered at one point and ending at the other two, report one face of area 0.5 * (pi - sqrt(3)). The arcs were skipped, so no region was reported. The C ABI header is unchanged.

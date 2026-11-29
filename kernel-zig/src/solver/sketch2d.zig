@@ -1008,6 +1008,19 @@ pub fn extractRegions(
             return err;
         };
     }
+    if (reuleauxFace(arcs, lines, points)) |face| {
+        const owned = try allocator.dupe([2]f64, &face.pts);
+        const side = pointDist(face.pts[0], face.pts[1]);
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = face.area,
+            .perimeter = std.math.pi * side,
+            .radius = 0,
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
         if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
@@ -2007,6 +2020,59 @@ fn nextFaceHalf(outs: []const FaceOut, twin: usize) usize {
     }
     if (outs.len == 0) return twin;
     return outs[if (at == 0) outs.len - 1 else at - 1].half;
+}
+
+const ReuleauxFace = struct {
+    area: f64,
+    pts: [3][2]f64,
+};
+
+fn arcEndsAt(points: []const CadSketchPoint2D, start_id: u32, end_id: u32, id_a: u32, id_b: u32) bool {
+    const forward = samePlace(points, start_id, id_a) and samePlace(points, end_id, id_b);
+    const back = samePlace(points, start_id, id_b) and samePlace(points, end_id, id_a);
+    return forward or back;
+}
+
+fn reuleauxFace(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?ReuleauxFace {
+    var partial: [3]usize = undefined;
+    var n: usize = 0;
+    for (arcs, 0..) |arc, i| {
+        if (arc.is_construction != 0) continue;
+        if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+        if (n == 3) return null;
+        partial[n] = i;
+        n += 1;
+    }
+    if (n != 3) return null;
+    const ids = [3]u32{
+        arcs[partial[0]].center_point_id,
+        arcs[partial[1]].center_point_id,
+        arcs[partial[2]].center_point_id,
+    };
+    if (samePlace(points, ids[0], ids[1]) or samePlace(points, ids[0], ids[2]) or samePlace(points, ids[1], ids[2])) return null;
+    var k: usize = 0;
+    while (k < 3) : (k += 1) {
+        const arc = arcs[partial[k]];
+        if (!arcEndsAt(points, arc.start_point_id, arc.end_point_id, ids[(k + 1) % 3], ids[(k + 2) % 3])) return null;
+        if (chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) return null;
+        const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
+        if (radii) return null;
+        const center = sketchPointXY(points, arc.center_point_id) orelse return null;
+        const start = sketchPointXY(points, arc.start_point_id) orelse return null;
+        const end = sketchPointXY(points, arc.end_point_id) orelse return null;
+        if (@abs(pointDist(center, start) - arc.radius) > 1e-6) return null;
+        if (@abs(pointDist(center, end) - arc.radius) > 1e-6) return null;
+    }
+    const p0 = sketchPointXY(points, ids[0]) orelse return null;
+    const p1 = sketchPointXY(points, ids[1]) orelse return null;
+    const p2 = sketchPointXY(points, ids[2]) orelse return null;
+    const side = pointDist(p0, p1);
+    if (@abs(side - pointDist(p0, p2)) > 1e-6 or @abs(side - pointDist(p1, p2)) > 1e-6) return null;
+    if (!(side > 1e-8) or @abs(arcs[partial[0]].radius - side) > 1e-6) return null;
+    const area = 0.5 * (std.math.pi - @sqrt(3.0)) * side * side;
+    if (!(area > 1e-8)) return null;
+    return .{ .area = area, .pts = .{ p0, p1, p2 } };
 }
 
 fn chordJoins(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, start_id: u32, end_id: u32) bool {
