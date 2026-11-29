@@ -2255,7 +2255,7 @@ const LensFace = struct {
     pts: [3][2]f64,
 };
 
-const LensParts = struct { faces: [6]LensFace, n: usize };
+const LensParts = struct { faces: [7]LensFace, n: usize };
 
 const MinorSlice = struct { area: f64, mid: [2]f64, sweep: f64 };
 
@@ -2320,20 +2320,59 @@ fn lensOrder(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
     };
 }
 
+fn matchLensChain(
+    arcs: []const CadSketchArc2D,
+    lines: []const CadSketchLine2D,
+    points: []const CadSketchPoint2D,
+    ids: []const usize,
+    used: []bool,
+    built: []LensFace,
+    saved: []LensFace,
+    hits: *usize,
+    depth: usize,
+) void {
+    if (hits.* == 2) return;
+    if (depth * 2 == used.len) {
+        if (hits.* == 1) {
+            hits.* = 2;
+            return;
+        }
+        var i: usize = 0;
+        while (i < built.len) : (i += 1) saved[i] = built[i];
+        hits.* = 1;
+        return;
+    }
+    var start: usize = 0;
+    while (start < used.len and used[start]) start += 1;
+    if (start == used.len) return;
+    used[start] = true;
+    var other = start + 1;
+    while (other < used.len) : (other += 1) {
+        if (used[other]) continue;
+        const face = lensOrder(arcs, lines, points, .{ ids[start], ids[other] }) orelse continue;
+        used[other] = true;
+        built[depth] = face;
+        matchLensChain(arcs, lines, points, ids, used, built, saved, hits, depth + 1);
+        used[other] = false;
+        if (hits.* == 2) break;
+    }
+    used[start] = false;
+}
+
 fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensParts {
-    var partial: [12]usize = undefined;
+    var partial: [14]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 12) return null;
+        if (n == 14) return null;
         partial[n] = i;
         n += 1;
     }
     if (n == 0) return null;
-    var parent: [12]usize = undefined;
+    var parent: [14]usize = undefined;
     var i: usize = 0;
     while (i < n) : (i += 1) parent[i] = i;
     var a: usize = 0;
@@ -2349,20 +2388,20 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
             while (parent[ra] != ra) {
                 ra = parent[ra];
                 guard += 1;
-                if (guard > 12) return null;
+                if (guard > 14) return null;
             }
             var rb = b;
             guard = 0;
             while (parent[rb] != rb) {
                 rb = parent[rb];
                 guard += 1;
-                if (guard > 12) return null;
+                if (guard > 14) return null;
             }
             if (ra != rb) parent[rb] = ra;
         }
     }
-    var root_id: [12]i32 = @splat(-1);
-    var groups: [4][12]usize = undefined;
+    var root_id: [14]i32 = @splat(-1);
+    var groups: [4][14]usize = undefined;
     var gcount: [4]usize = @splat(0);
     var ng: usize = 0;
     i = 0;
@@ -2372,7 +2411,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
         while (parent[r] != r) {
             r = parent[r];
             guard += 1;
-            if (guard > 12) return null;
+            if (guard > 14) return null;
         }
         const g: usize = if (root_id[r] < 0) blk: {
             if (ng == 4) return null;
@@ -2380,317 +2419,44 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
             ng += 1;
             break :blk ng - 1;
         } else @intCast(root_id[r]);
-        if (gcount[g] == 12) return null;
+        if (gcount[g] == 14) return null;
         groups[g][gcount[g]] = partial[i];
         gcount[g] += 1;
     }
     var out: LensParts = .{ .faces = undefined, .n = 0 };
     var g: usize = 0;
     while (g < ng) : (g += 1) {
-        if (gcount[g] == 12) {
-            const ids = groups[g];
-            const last_split = [3][4]usize{
-                .{ 0, 1, 2, 3 },
-                .{ 0, 2, 1, 3 },
-                .{ 0, 3, 1, 2 },
-            };
-            var matched: [6]LensFace = undefined;
-            var hits: usize = 0;
-            var partner: usize = 1;
-            while (partner < 12) : (partner += 1) {
-                const face0 = lensOrder(arcs, lines, points, .{ ids[0], ids[partner] }) orelse continue;
-                var rest10: [10]usize = undefined;
-                var n10: usize = 0;
-                var other: usize = 1;
-                while (other < 12) : (other += 1) {
-                    if (other == partner) continue;
-                    rest10[n10] = other;
-                    n10 += 1;
-                }
-                if (n10 != 10) continue;
-                var second: usize = 1;
-                while (second < 10) : (second += 1) {
-                    const face1 = lensOrder(arcs, lines, points, .{ ids[rest10[0]], ids[rest10[second]] }) orelse continue;
-                    var rest8: [8]usize = undefined;
-                    var n8: usize = 0;
-                    var mid: usize = 1;
-                    while (mid < 10) : (mid += 1) {
-                        if (mid == second) continue;
-                        rest8[n8] = rest10[mid];
-                        n8 += 1;
-                    }
-                    if (n8 != 8) continue;
-                    var third: usize = 1;
-                    while (third < 8) : (third += 1) {
-                        const face2 = lensOrder(arcs, lines, points, .{ ids[rest8[0]], ids[rest8[third]] }) orelse continue;
-                        var rest6: [6]usize = undefined;
-                        var n6: usize = 0;
-                        var late: usize = 1;
-                        while (late < 8) : (late += 1) {
-                            if (late == third) continue;
-                            rest6[n6] = rest8[late];
-                            n6 += 1;
-                        }
-                        if (n6 != 6) continue;
-                        var fourth: usize = 1;
-                        while (fourth < 6) : (fourth += 1) {
-                            const face3 = lensOrder(arcs, lines, points, .{ ids[rest6[0]], ids[rest6[fourth]] }) orelse continue;
-                            var rest4: [4]usize = undefined;
-                            var n4: usize = 0;
-                            var tail: usize = 1;
-                            while (tail < 6) : (tail += 1) {
-                                if (tail == fourth) continue;
-                                rest4[n4] = rest6[tail];
-                                n4 += 1;
-                            }
-                            if (n4 != 4) continue;
-                            for (last_split) |ord| {
-                                const face4 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[0]]], ids[rest4[ord[1]]] }) orelse continue;
-                                const face5 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[2]]], ids[rest4[ord[3]]] }) orelse continue;
-                                if (hits == 1) {
-                                    hits = 2;
-                                    break;
-                                }
-                                matched[0] = face0;
-                                matched[1] = face1;
-                                matched[2] = face2;
-                                matched[3] = face3;
-                                matched[4] = face4;
-                                matched[5] = face5;
-                                hits = 1;
-                            }
-                            if (hits == 2) break;
-                        }
-                        if (hits == 2) break;
-                    }
-                    if (hits == 2) break;
-                }
-                if (hits == 2) break;
-            }
-            if (hits == 1) {
-                var slot: usize = 0;
-                while (slot < 6) : (slot += 1) {
-                    if (out.n == 6) return null;
-                    out.faces[out.n] = matched[slot];
-                    out.n += 1;
-                }
-            }
+        if (gcount[g] == 2) {
+            if (out.n == 7) return null;
+            const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
+            out.faces[out.n] = face;
+            out.n += 1;
             continue;
         }
-        if (gcount[g] == 10) {
-            const ids = groups[g];
-            const last_split = [3][4]usize{
-                .{ 0, 1, 2, 3 },
-                .{ 0, 2, 1, 3 },
-                .{ 0, 3, 1, 2 },
-            };
-            var matched: [5]LensFace = undefined;
-            var hits: usize = 0;
-            var partner: usize = 1;
-            while (partner < 10) : (partner += 1) {
-                const face0 = lensOrder(arcs, lines, points, .{ ids[0], ids[partner] }) orelse continue;
-                var rest8: [8]usize = undefined;
-                var n8: usize = 0;
-                var other: usize = 1;
-                while (other < 10) : (other += 1) {
-                    if (other == partner) continue;
-                    rest8[n8] = other;
-                    n8 += 1;
-                }
-                if (n8 != 8) continue;
-                var second: usize = 1;
-                while (second < 8) : (second += 1) {
-                    const face1 = lensOrder(arcs, lines, points, .{ ids[rest8[0]], ids[rest8[second]] }) orelse continue;
-                    var rest6: [6]usize = undefined;
-                    var n6: usize = 0;
-                    var mid: usize = 1;
-                    while (mid < 8) : (mid += 1) {
-                        if (mid == second) continue;
-                        rest6[n6] = rest8[mid];
-                        n6 += 1;
-                    }
-                    if (n6 != 6) continue;
-                    var third: usize = 1;
-                    while (third < 6) : (third += 1) {
-                        const face2 = lensOrder(arcs, lines, points, .{ ids[rest6[0]], ids[rest6[third]] }) orelse continue;
-                        var rest4: [4]usize = undefined;
-                        var n4: usize = 0;
-                        var tail: usize = 1;
-                        while (tail < 6) : (tail += 1) {
-                            if (tail == third) continue;
-                            rest4[n4] = rest6[tail];
-                            n4 += 1;
-                        }
-                        if (n4 != 4) continue;
-                        for (last_split) |ord| {
-                            const face3 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[0]]], ids[rest4[ord[1]]] }) orelse continue;
-                            const face4 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[2]]], ids[rest4[ord[3]]] }) orelse continue;
-                            if (hits == 1) {
-                                hits = 2;
-                                break;
-                            }
-                            matched[0] = face0;
-                            matched[1] = face1;
-                            matched[2] = face2;
-                            matched[3] = face3;
-                            matched[4] = face4;
-                            hits = 1;
-                        }
-                        if (hits == 2) break;
-                    }
-                    if (hits == 2) break;
-                }
-                if (hits == 2) break;
-            }
-            if (hits == 1) {
-                var slot: usize = 0;
-                while (slot < 5) : (slot += 1) {
-                    if (out.n == 6) return null;
-                    out.faces[out.n] = matched[slot];
-                    out.n += 1;
-                }
-            }
-            continue;
+        if (gcount[g] < 4 or gcount[g] % 2 != 0) continue;
+        const count = gcount[g];
+        var used_buf: [14]bool = @splat(false);
+        var built_buf: [7]LensFace = undefined;
+        var saved_buf: [7]LensFace = undefined;
+        var hits: usize = 0;
+        matchLensChain(
+            arcs,
+            lines,
+            points,
+            groups[g][0..count],
+            used_buf[0..count],
+            built_buf[0 .. count / 2],
+            saved_buf[0 .. count / 2],
+            &hits,
+            0,
+        );
+        if (hits != 1) continue;
+        var slot: usize = 0;
+        while (slot < count / 2) : (slot += 1) {
+            if (out.n == 7) return null;
+            out.faces[out.n] = saved_buf[slot];
+            out.n += 1;
         }
-        if (gcount[g] == 8) {
-            const ids = groups[g];
-            const tail_split = [3][4]usize{
-                .{ 0, 1, 2, 3 },
-                .{ 0, 2, 1, 3 },
-                .{ 0, 3, 1, 2 },
-            };
-            var matched: [4]LensFace = undefined;
-            var hits: usize = 0;
-            var partner: usize = 1;
-            while (partner < 8) : (partner += 1) {
-                const face0 = lensOrder(arcs, lines, points, .{ ids[0], ids[partner] }) orelse continue;
-                var rest6: [6]usize = undefined;
-                var n6: usize = 0;
-                var other: usize = 1;
-                while (other < 8) : (other += 1) {
-                    if (other == partner) continue;
-                    rest6[n6] = other;
-                    n6 += 1;
-                }
-                if (n6 != 6) continue;
-                var second: usize = 1;
-                while (second < 6) : (second += 1) {
-                    const face1 = lensOrder(arcs, lines, points, .{ ids[rest6[0]], ids[rest6[second]] }) orelse continue;
-                    var rest4: [4]usize = undefined;
-                    var n4: usize = 0;
-                    var tail: usize = 1;
-                    while (tail < 6) : (tail += 1) {
-                        if (tail == second) continue;
-                        rest4[n4] = rest6[tail];
-                        n4 += 1;
-                    }
-                    if (n4 != 4) continue;
-                    for (tail_split) |ord| {
-                        const face2 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[0]]], ids[rest4[ord[1]]] }) orelse continue;
-                        const face3 = lensOrder(arcs, lines, points, .{ ids[rest4[ord[2]]], ids[rest4[ord[3]]] }) orelse continue;
-                        if (hits == 1) {
-                            hits = 2;
-                            break;
-                        }
-                        matched[0] = face0;
-                        matched[1] = face1;
-                        matched[2] = face2;
-                        matched[3] = face3;
-                        hits = 1;
-                    }
-                    if (hits == 2) break;
-                }
-                if (hits == 2) break;
-            }
-            if (hits == 1) {
-                var slot: usize = 0;
-                while (slot < 4) : (slot += 1) {
-                    if (out.n == 6) return null;
-                    out.faces[out.n] = matched[slot];
-                    out.n += 1;
-                }
-            }
-            continue;
-        }
-        if (gcount[g] == 6) {
-            const ids = groups[g];
-            const rest_split = [3][4]usize{
-                .{ 0, 1, 2, 3 },
-                .{ 0, 2, 1, 3 },
-                .{ 0, 3, 1, 2 },
-            };
-            var matched: [3]LensFace = undefined;
-            var hits: usize = 0;
-            var partner: usize = 1;
-            while (partner < 6) : (partner += 1) {
-                const face0 = lensOrder(arcs, lines, points, .{ ids[0], ids[partner] }) orelse continue;
-                var rest: [4]usize = undefined;
-                var nrest: usize = 0;
-                var other: usize = 1;
-                while (other < 6) : (other += 1) {
-                    if (other == partner) continue;
-                    rest[nrest] = other;
-                    nrest += 1;
-                }
-                for (rest_split) |ord| {
-                    const face1 = lensOrder(arcs, lines, points, .{ ids[rest[ord[0]]], ids[rest[ord[1]]] }) orelse continue;
-                    const face2 = lensOrder(arcs, lines, points, .{ ids[rest[ord[2]]], ids[rest[ord[3]]] }) orelse continue;
-                    if (hits == 1) {
-                        hits = 2;
-                        break;
-                    }
-                    matched[0] = face0;
-                    matched[1] = face1;
-                    matched[2] = face2;
-                    hits = 1;
-                }
-                if (hits == 2) break;
-            }
-            if (hits == 1) {
-                var slot: usize = 0;
-                while (slot < 3) : (slot += 1) {
-                    if (out.n == 6) return null;
-                    out.faces[out.n] = matched[slot];
-                    out.n += 1;
-                }
-            }
-            continue;
-        }
-        if (gcount[g] == 4) {
-            const ids = groups[g];
-            const split = [3][4]usize{
-                .{ 0, 1, 2, 3 },
-                .{ 0, 2, 1, 3 },
-                .{ 0, 3, 1, 2 },
-            };
-            var matched: [2]LensFace = undefined;
-            var hits: usize = 0;
-            for (split) |ord| {
-                const face0 = lensOrder(arcs, lines, points, .{ ids[ord[0]], ids[ord[1]] }) orelse continue;
-                const face1 = lensOrder(arcs, lines, points, .{ ids[ord[2]], ids[ord[3]] }) orelse continue;
-                if (hits == 1) {
-                    hits = 2;
-                    break;
-                }
-                matched[0] = face0;
-                matched[1] = face1;
-                hits = 1;
-            }
-            if (hits == 1) {
-                if (out.n == 6) return null;
-                out.faces[out.n] = matched[0];
-                out.n += 1;
-                if (out.n == 6) return null;
-                out.faces[out.n] = matched[1];
-                out.n += 1;
-            }
-            continue;
-        }
-        if (gcount[g] != 2) continue;
-        if (out.n == 6) return null;
-        const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
-        out.faces[out.n] = face;
-        out.n += 1;
     }
     if (out.n == 0) return null;
     return out;
