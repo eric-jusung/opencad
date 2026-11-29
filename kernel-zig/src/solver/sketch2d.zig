@@ -1015,7 +1015,9 @@ pub fn extractRegions(
             const center = sketchPointXY(points, arc.center_point_id) orelse continue;
             const start = sketchPointXY(points, arc.start_point_id) orelse continue;
             const end = sketchPointXY(points, arc.end_point_id) orelse continue;
-            if (!chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
+            const joined = chordJoins(lines, points, arc.start_point_id, arc.end_point_id);
+            const radii = chordJoins(lines, points, arc.center_point_id, arc.start_point_id) and chordJoins(lines, points, arc.center_point_id, arc.end_point_id);
+            if (!joined and !radii) continue;
             if (@abs(pointDist(center, start) - arc.radius) > 1e-6) continue;
             if (@abs(pointDist(center, end) - arc.radius) > 1e-6) continue;
             const a0 = std.math.atan2(start[1] - center[1], start[0] - center[0]);
@@ -1024,19 +1026,25 @@ pub fn extractRegions(
             if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
             const minor = @abs(sweep);
             if (!(minor > 1e-8)) continue;
-            const area = 0.5 * arc.radius * arc.radius * (minor - @sin(minor));
+            const area = if (joined)
+                0.5 * arc.radius * arc.radius * (minor - @sin(minor))
+            else
+                0.5 * arc.radius * arc.radius * minor;
             if (!(area > 1e-8)) continue;
             const mid = a0 + sweep * 0.5;
             const tri = [_][2]f64{
                 start,
                 end,
-                .{ center[0] + arc.radius * @cos(mid), center[1] + arc.radius * @sin(mid) },
+                if (joined)
+                    .{ center[0] + arc.radius * @cos(mid), center[1] + arc.radius * @sin(mid) }
+                else
+                    center,
             };
             const owned = try allocator.dupe([2]f64, &tri);
             loops.append(allocator, .{
                 .coords = owned,
                 .area = area,
-                .perimeter = arc.radius * minor + pointDist(start, end),
+                .perimeter = if (joined) arc.radius * minor + pointDist(start, end) else arc.radius * minor + 2.0 * arc.radius,
                 .radius = 0,
             }) catch |err| {
                 allocator.free(owned);

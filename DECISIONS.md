@@ -407,3 +407,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region arc segment
 
 `cad_sketch_extract_regions` keeps a partial arc closed by its chord. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus that chord reports one face of area pi/4 - 1/2. The arc was skipped, so the chord alone reported no region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region arc sector
+
+`cad_sketch_extract_regions` keeps a partial arc closed by two radii. An arc of radius 1 from `(1, 0)` to `(0, 1)` plus the lines from the center to each end reports one face of area pi/4. The radii were ignored, so the arc reported no region. The C ABI header is unchanged.
