@@ -2255,7 +2255,7 @@ const LensFace = struct {
     pts: [3][2]f64,
 };
 
-const LensParts = struct { faces: [24]LensFace, n: usize };
+const LensParts = struct { faces: [25]LensFace, n: usize };
 
 const MinorSlice = struct { area: f64, mid: [2]f64, sweep: f64 };
 
@@ -2360,19 +2360,19 @@ fn matchLensChain(
 }
 
 fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensParts {
-    var partial: [48]usize = undefined;
+    var partial: [50]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 48) return null;
+        if (n == 50) return null;
         partial[n] = i;
         n += 1;
     }
     if (n == 0) return null;
-    var parent: [48]usize = undefined;
+    var parent: [50]usize = undefined;
     var i: usize = 0;
     while (i < n) : (i += 1) parent[i] = i;
     var a: usize = 0;
@@ -2388,20 +2388,20 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
             while (parent[ra] != ra) {
                 ra = parent[ra];
                 guard += 1;
-                if (guard > 48) return null;
+                if (guard > 50) return null;
             }
             var rb = b;
             guard = 0;
             while (parent[rb] != rb) {
                 rb = parent[rb];
                 guard += 1;
-                if (guard > 48) return null;
+                if (guard > 50) return null;
             }
             if (ra != rb) parent[rb] = ra;
         }
     }
-    var root_id: [48]i32 = @splat(-1);
-    var groups: [4][48]usize = undefined;
+    var root_id: [50]i32 = @splat(-1);
+    var groups: [4][50]usize = undefined;
     var gcount: [4]usize = @splat(0);
     var ng: usize = 0;
     i = 0;
@@ -2411,7 +2411,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
         while (parent[r] != r) {
             r = parent[r];
             guard += 1;
-            if (guard > 48) return null;
+            if (guard > 50) return null;
         }
         const g: usize = if (root_id[r] < 0) blk: {
             if (ng == 4) return null;
@@ -2419,7 +2419,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
             ng += 1;
             break :blk ng - 1;
         } else @intCast(root_id[r]);
-        if (gcount[g] == 48) return null;
+        if (gcount[g] == 50) return null;
         groups[g][gcount[g]] = partial[i];
         gcount[g] += 1;
     }
@@ -2427,7 +2427,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
     var g: usize = 0;
     while (g < ng) : (g += 1) {
         if (gcount[g] == 2) {
-            if (out.n == 24) return null;
+            if (out.n == 25) return null;
             const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
             out.faces[out.n] = face;
             out.n += 1;
@@ -2435,9 +2435,9 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
         }
         if (gcount[g] < 4 or gcount[g] % 2 != 0) continue;
         const count = gcount[g];
-        var used_buf: [48]bool = @splat(false);
-        var built_buf: [24]LensFace = undefined;
-        var saved_buf: [24]LensFace = undefined;
+        var used_buf: [50]bool = @splat(false);
+        var built_buf: [25]LensFace = undefined;
+        var saved_buf: [25]LensFace = undefined;
         var hits: usize = 0;
         matchLensChain(
             arcs,
@@ -2453,7 +2453,7 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
         if (hits != 1) continue;
         var slot: usize = 0;
         while (slot < count / 2) : (slot += 1) {
-            if (out.n == 24) return null;
+            if (out.n == 25) return null;
             out.faces[out.n] = saved_buf[slot];
             out.n += 1;
         }
