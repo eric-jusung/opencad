@@ -40,9 +40,10 @@
 - [x] `cad_dag_evaluate` returns invalid arguments when no feature produces a solid. A datum-only graph does not become a 2×2×2 box.
 - [x] `cad_dag_evaluate` honors `bool_mode` on an extrude. `Add` unions with the parent.
 - [x] `cad_dag_evaluate` honors `bool_mode` on a revolve. `Add` unions the tube with the parent.
+- [x] `cad_dag_evaluate` records a sketch square. An extrude whose parent is that sketch uses it. A 6 mm sketch extruded 10 mm encloses 360 mm³.
 
 ## Next
-- [ ] `cad_dag_evaluate` ignores a sketch node. An extrude whose parent is a sketch should use that sketch's square. The side length is the distance field in the params union. A 6 mm sketch extruded 10 mm encloses 360 mm³, not the fixed 2 mm square's 40 mm³.
+- [ ] `cad_dag_evaluate` still revolves the fixed annulus when the parent is a sketch. A revolve should use that square, with profile x as radius and y as height. A 6 mm sketch revolved a full turn spans 6 mm along the axis and stays inside radius 7. The fixed annulus spans 4 mm and reaches radius 8.
 
 ## Not in scope
 

@@ -159,3 +159,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG revolve bool mode
 
 `cad_dag_evaluate` honors `bool_mode` on a revolve through the same parent combine as an extrude. `Add` unions the tube with the parent, `Cut` subtracts it, and `Intersect` keeps the overlap. `NewBody` still replaces the parent. The default tube sits on z = -2..2. Union with the upright 40 mm³ bar reaches z = 10 and encloses more than 400 mm³. The old path kept only the tube. A revolve that already names an axis does not treat that parent as a datum. A missing parent returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG sketch profile
+
+`cad_dag_evaluate` records a sketch as a square. The side length is `params.extrude.distance`, which shares the feature-params union, so the C ABI header stays unchanged. An extrude whose first parent is that sketch uses the square instead of the fixed 2 mm profile. A 6 mm sketch extruded 10 mm encloses 360 mm³ and spans 6 mm in x and y. A non-positive side returns `InvalidArguments`. An extrude with no sketch parent keeps the 2 mm square.
