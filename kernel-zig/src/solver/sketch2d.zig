@@ -898,7 +898,16 @@ pub fn extractRegions(
     var used = try allocator.alloc(bool, lines.len);
     defer allocator.free(used);
     @memset(used, false);
-    var next_id: u32 = 1;
+    const Loop = struct {
+        coords: [][2]f64,
+        area: f64,
+        perimeter: f64,
+    };
+    var loops: std.ArrayList(Loop) = .empty;
+    defer {
+        for (loops.items) |lp| allocator.free(lp.coords);
+        loops.deinit(allocator);
+    }
     var seed: usize = 0;
     while (seed < lines.len) : (seed += 1) {
         if (used[seed]) continue;
@@ -939,17 +948,57 @@ pub fn extractRegions(
             tip = if (backward) far.start_point_id else far.end_point_id;
         }
         if (coords.items.len < 3) continue;
+        const owned = try allocator.dupe([2]f64, coords.items);
+        loops.append(allocator, .{
+            .coords = owned,
+            .area = @abs(computePolygonArea(owned)),
+            .perimeter = computePolygonPerimeter(owned),
+        }) catch |err| {
+            allocator.free(owned);
+            return err;
+        };
+    }
+    for (loops.items, 0..) |lp, idx| {
+        var hole: u8 = 0;
+        for (loops.items, 0..) |other, j| {
+            if (j == idx) continue;
+            if (loopInside(lp.coords, other.coords)) {
+                hole = 1;
+                break;
+            }
+        }
         try regions.append(allocator, .{
-            .region_id = next_id,
-            .area = @abs(computePolygonArea(coords.items)),
-            .perimeter = computePolygonPerimeter(coords.items),
+            .region_id = @intCast(idx + 1),
+            .area = lp.area,
+            .perimeter = lp.perimeter,
             .loop_count = 1,
-            .is_outer = 1,
+            .is_outer = 1 - hole,
         });
-        next_id += 1;
     }
 
     return regions.toOwnedSlice(allocator);
+}
+
+fn pointStrictlyInPoly(pt: [2]f64, poly: []const [2]f64) bool {
+    var inside = false;
+    var i: usize = 0;
+    while (i < poly.len) : (i += 1) {
+        const a = poly[i];
+        const b = poly[(i + 1) % poly.len];
+        if ((a[1] > pt[1]) != (b[1] > pt[1])) {
+            const xint = (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0];
+            if (pt[0] < xint) inside = !inside;
+        }
+    }
+    return inside;
+}
+
+fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
+    if (inner.len == 0 or outer.len < 3) return false;
+    for (inner) |p| {
+        if (!pointStrictlyInPoly(p, outer)) return false;
+    }
+    return true;
 }
 
 fn sketchPointXY(points: []const CadSketchPoint2D, id: u32) ?[2]f64 {
