@@ -51,3 +51,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — auxiliary direction
 
 `cad_hlr_auxiliary_view` builds an orthonormal frame whose look direction is the supplied normal, then projects the mesh with that custom frame. A zero or missing normal returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — detail circle
+
+`cad_hlr_detail_view` projects the mesh, keeps every curve whose segment comes within `radius` of `center`, and scales those curves about the center by `scale`. A missing center, or a radius or scale that is not positive, returns `InvalidArguments`. The C ABI header is unchanged.

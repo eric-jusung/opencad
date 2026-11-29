@@ -13,9 +13,10 @@
 - [x] CDML `<dxf>` writes that same section. A missed plane has a header and no LINE entities.
 - [x] `cad_hlr_project_view` projects the solid's silhouette. A 10×10×4 box at x = 40 is not the fixed 50×30×20 view.
 - [x] `cad_hlr_auxiliary_view` projects along the supplied direction. Along +X the x = 40 offset disappears; along +Z it stays.
+- [x] `cad_hlr_detail_view` keeps curves that meet the circle and scales them about its center.
 
 ## Next
-- [ ] `cad_hlr_detail_view` uses the supplied center, radius, and scale instead of ignoring them.
+- [ ] `cad_op_hole_wizard` cuts a hole. A volume test has to fail on the pass-through stub and pass on the cut.
 
 ## Not in scope
 
