@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-arc-loop`, stacked on `kernel/sketch-region-lens`.
+Branch `kernel/sketch-region-arc-loop`. PR: https://github.com/eric-jusung/opencad/pull/107 (base `kernel/sketch-region-lens`).
 
 `cad_sketch_extract_regions` keeps a line chain closed by one arc. Lines `(0, 0)-(1, 0)`, `(2, 1)-(2, 2)`, `(2, 2)-(0, 2)`, and `(0, 2)-(0, 0)`, plus an arc of radius 1 centered at `(1, 1)` from `(1, 0)` to `(2, 1)`, report one face of area 3 + pi/4.
 
