@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-corner-meet`, stacked on `kernel/sketch-region-chain-meet`.
+Branch `kernel/sketch-region-corner-meet`. PR: https://github.com/eric-jusung/opencad/pull/80 (base `kernel/sketch-region-chain-meet`).
 
 `cad_sketch_extract_regions` joins the next line when its end occupies the current tip's place. A 4 by 6 rectangle whose bottom ends at point id 2 at `(4, 0)`, while the right side starts at point id 6 at `(4, 0)`, reports area 24.
 
