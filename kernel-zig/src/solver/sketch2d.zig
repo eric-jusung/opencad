@@ -681,7 +681,33 @@ fn sortAroundCentroid(pts: [][2]f64) void {
     }
 }
 
+fn cutterInside(a: []const [2]f64, b: []const [2]f64) bool {
+    if (b.len < 3) return false;
+    for (b) |p| {
+        if (!pointInsideConvex(a, p, false)) return false;
+    }
+    for (a, 0..) |a0, i| {
+        const a1 = a[(i + 1) % a.len];
+        for (b, 0..) |b0, j| {
+            const b1 = b[(j + 1) % b.len];
+            if (edgeCross(a0, a1, b0, b1) != null) return false;
+        }
+    }
+    return true;
+}
+
 fn collectOutline(allocator: std.mem.Allocator, a: []const [2]f64, b: []const [2]f64, subtract: bool) ![][2]f64 {
+    if (subtract and cutterInside(a, b)) {
+        var hole: std.ArrayList([2]f64) = .empty;
+        errdefer hole.deinit(allocator);
+        for (a) |p| try hole.append(allocator, p);
+        var i: usize = b.len;
+        while (i > 0) {
+            i -= 1;
+            try hole.append(allocator, b[i]);
+        }
+        return hole.toOwnedSlice(allocator);
+    }
     var list: std.ArrayList([2]f64) = .empty;
     errdefer list.deinit(allocator);
     for (a) |p| {
