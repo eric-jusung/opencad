@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-five-arcs`, stacked on `kernel/sketch-region-four-arcs`.
+Branch `kernel/sketch-region-five-arcs`. PR: https://github.com/eric-jusung/opencad/pull/111 (base `kernel/sketch-region-four-arcs`).
 
 `cad_sketch_extract_regions` keeps five arcs on one line chain. A 4 by 4 square with quarter arcs of radius 1 at all four corners, plus a semicircle of radius 0.5 from `(1.5, 0)` to `(2.5, 0)` centered at `(2, 0)`, reports one face of area 12 + pi + pi/8. The half-turn passes through `(2, -0.5)`.
 
