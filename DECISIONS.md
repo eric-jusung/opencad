@@ -211,3 +211,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — DAG chamfer edge id
 
 `cad_dag_evaluate` chamfers the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm chamfer leaves `(0, -2, 0)` and puts a vertex on `(1.8, -0.2, 5)`. A zero id still chamfers the minimum corner, whose bevel midpoint is `(0.2, -1.8, 5)`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG fillet edge id
+
+`cad_dag_evaluate` fillets the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm fillet leaves `(0, -2, 0)` and moves `(2, 0, 0)`. A zero id still fillets the minimum corner, which moves `(0, -2, 0)` and leaves `(2, 0, 0)`. The C ABI header is unchanged.
