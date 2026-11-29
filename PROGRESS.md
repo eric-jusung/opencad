@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/op-hole`. PR: https://github.com/eric-jusung/opencad/pull/12 (base `kernel/hlr-detail`).
+Branch `kernel/op-split`. PR: https://github.com/eric-jusung/opencad/pull/13 (base `kernel/op-hole`).
 
-`cad_op_hole_wizard` subtracts a cylinder of the given diameter and depth. A 10 mm box is 1000 mm³. A diameter-4, depth-5 hole drops that volume, and the pass-through stub left it at 1000. A counterbore and a 90° countersink each remove more than the plain hole.
+`cad_op_split_body` clips the mesh on the plane and caps the cut. The normal points into the positive half. A 10 mm box cut at z = 5 becomes two solids of 500 mm³, and their volumes add back to 1000. A plane at z = 100 leaves the positive side empty and the negative side at 1000 mm³. The old function wrote the same handle to both outputs.
 
-Test: `kernel-zig/tests/test_op_hole.zig` (2 passed).
+Test: `kernel-zig/tests/test_op_split.zig` (2 passed).
 
 ## Next action
 
-`cad_op_split_body` still writes the same handle to both outputs and ignores the plane. Split the solid into the two half-spaces, with a test that the two results are not the same solid. Keep it on its own branch stacked on `kernel/op-hole`. Do not merge `main`.
+`cad_sketch_pattern_2d` still returns zero wires. Repeat the base wire by the given rectangular or circular pattern, with a test that the stub's empty result fails. Keep it on its own branch stacked on `kernel/op-split`. Do not merge `main`.

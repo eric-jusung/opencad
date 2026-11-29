@@ -15,9 +15,10 @@
 - [x] `cad_hlr_auxiliary_view` projects along the supplied direction. Along +X the x = 40 offset disappears; along +Z it stays.
 - [x] `cad_hlr_detail_view` keeps curves that meet the circle and scales them about its center.
 - [x] `cad_op_hole_wizard` cuts a cylinder. A counterbore and a countersink remove more than the plain hole.
+- [x] `cad_op_split_body` cuts a solid on a plane. A midplane split of the 1000 mm³ box yields two 500 mm³ halves.
 
 ## Next
-- [ ] `cad_op_split_body` splits the solid with the supplied plane. Both outputs are the same handle today.
+- [ ] `cad_sketch_pattern_2d` repeats a 2D wire. It currently returns zero wires.
 
 ## Not in scope
 

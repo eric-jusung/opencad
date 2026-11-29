@@ -1943,10 +1943,19 @@ pub export fn cad_op_split_body(
     out_solid_positive: ?*c_abi.CadSolidHandle,
     out_solid_negative: ?*c_abi.CadSolidHandle,
 ) CadStatus {
-    _ = plane_point;
-    _ = plane_normal;
-    if (out_solid_positive) |pos| pos.* = solid;
-    if (out_solid_negative) |neg| neg.* = solid;
+    const ppt = plane_point orelse return .InvalidArguments;
+    const pn = plane_normal orelse return .InvalidArguments;
+    const pos = out_solid_positive orelse return .InvalidArguments;
+    const neg = out_solid_negative orelse return .InvalidArguments;
+    const axis = surface_brep.Vec3d.init(pn[0], pn[1], pn[2]);
+    if (axis.length() < 1e-12) return .InvalidArguments;
+    if (tess_export.getSolidMesh(solid) == null) return .InvalidArguments;
+    const origin = surface_brep.Vec3d.init(ppt[0], ppt[1], ppt[2]);
+    const hpos = surface_brep.solid_split(solid, origin, axis, true);
+    const hneg = surface_brep.solid_split(solid, origin, axis, false);
+    if (hpos == 0 or hneg == 0) return .OutOfMemory;
+    pos.* = hpos;
+    neg.* = hneg;
     return .Ok;
 }
 

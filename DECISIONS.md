@@ -40,6 +40,10 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 
 `cad_op_hole_wizard` subtracts a closed cylinder of `diameter` and `depth` starting at `position` along `normal`. Counterbore subtracts a second, wider cylinder. Countersink subtracts a frustum whose angle is `csink_angle_deg`. A tapped hole cuts the plain cylinder. A non-positive diameter or depth, or a zero normal, returns `InvalidArguments`. The C ABI header is unchanged.
 
+## 2026-11-30 — split plane
+
+`cad_op_split_body` clips each triangle to one half-space and caps the cut with the section loop. The normal points into the positive piece. A solid entirely on one side yields that solid on that side and an empty solid on the other. A zero normal or a missing plane returns `InvalidArguments`. The C ABI header is unchanged.
+
 ## 2026-11-30 — CDML SVG section
 
 `<svg>` and `<dxf>` in `<exports>` share one section of the named solid. `plane-point` and `plane-normal` are three numbers. The text is stored on the document as `last_svg` or `last_dxf`. A missing target or plane returns `ERR_UNDEFINED_REF`. A zero normal returns `ERR_EXPR_NAN_INF`. A plane that misses the solid still writes the file, with no visible curves and no DXF LINE entities. The C ABI header is unchanged.
