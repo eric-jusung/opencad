@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/hlr-section`, stacked on `kernel/cdml-for`.
+Branch `kernel/hlr-section`. PR: https://github.com/eric-jusung/opencad/pull/4 (base `kernel/cdml-for`).
 
 `cad_hlr_section_view` intersects the solid mesh with the supplied plane. A 10 mm cube cut on z = 5 has section area 100. The same cube missed by z = 100 has area 0 and no curves. The plane x + y = 10 has area 100√2. The old stub returned the same projection for every plane, so those three results cannot pass together.
 
