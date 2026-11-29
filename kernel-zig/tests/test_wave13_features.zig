@@ -957,6 +957,48 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectApproxEqAbs(std.math.pi * 0.5, r[1].area, 1e-9);
         cad.cad_sketch_regions_free(secant_regions);
     }
+
+    var offset_pts = [_]cad.c_abi.CadSketchPoint2D{
+        .{ .id = 1, .x = 0, .y = 0, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 2, .x = -2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+        .{ .id = 3, .x = 2, .y = 0.5, .is_fixed = 0, .is_construction = 0 },
+    };
+    cad.sketch2d.bindRegionPoints(&offset_pts);
+    var offset_lines = [_]cad.c_abi.CadSketchLine2D{
+        .{ .id = 1, .start_point_id = 2, .end_point_id = 3, .is_construction = 0 },
+    };
+    var offset_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var offset_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var offset_count: u32 = 0;
+    const offset_st = cad.cad_sketch_extract_regions(
+        &offset_lines,
+        1,
+        &offset_arcs,
+        1,
+        &offset_regions,
+        &offset_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, offset_st);
+    try testing.expectEqual(@as(u32, 2), offset_count);
+    try testing.expect(offset_regions != null);
+    if (offset_regions) |r| {
+        const minor = std.math.pi / 3.0 - @sqrt(3.0) / 4.0;
+        const major = 2.0 * std.math.pi / 3.0 + @sqrt(3.0) / 4.0;
+        const lo = @min(r[0].area, r[1].area);
+        const hi = @max(r[0].area, r[1].area);
+        try testing.expectApproxEqAbs(minor, lo, 1e-9);
+        try testing.expectApproxEqAbs(major, hi, 1e-9);
+        cad.cad_sketch_regions_free(offset_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
