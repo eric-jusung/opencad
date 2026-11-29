@@ -388,6 +388,45 @@ test "Wave 13: 2D Sketch Modifiers & Region Extraction" {
         try testing.expectEqual(@as(u8, 1), r[0].is_outer);
         cad.cad_sketch_regions_free(circle_regions);
     }
+
+    var nested_arcs = [_]cad.c_abi.CadSketchArc2D{
+        .{
+            .id = 1,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 2,
+            .is_construction = 0,
+        },
+        .{
+            .id = 2,
+            .center_point_id = 1,
+            .start_point_id = 1,
+            .end_point_id = 1,
+            .radius = 1,
+            .is_construction = 0,
+        },
+    };
+    var nested_regions: ?[*]cad.c_abi.CadSketchRegion = null;
+    var nested_count: u32 = 0;
+    const nested_st = cad.cad_sketch_extract_regions(
+        null,
+        0,
+        &nested_arcs,
+        2,
+        &nested_regions,
+        &nested_count,
+    );
+    try testing.expectEqual(cad.CadStatus.Ok, nested_st);
+    try testing.expectEqual(@as(u32, 2), nested_count);
+    try testing.expect(nested_regions != null);
+    if (nested_regions) |r| {
+        try testing.expectApproxEqAbs(4.0 * std.math.pi, r[0].area, 1e-9);
+        try testing.expectEqual(@as(u8, 1), r[0].is_outer);
+        try testing.expectApproxEqAbs(std.math.pi, r[1].area, 1e-9);
+        try testing.expectEqual(@as(u8, 0), r[1].is_outer);
+        cad.cad_sketch_regions_free(nested_regions);
+    }
 }
 
 test "Wave 13: 3D Sketch Solver" {
