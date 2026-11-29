@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-sixty-two-chain`, stacked on `kernel/sketch-region-sixty-one-chain`.
+Branch `kernel/sketch-region-sixty-two-chain`. PR: https://github.com/eric-jusung/opencad/pull/189 (base `kernel/sketch-region-sixty-one-chain`).
 
 `cad_sketch_extract_regions` keeps a chain of sixty-two lenses. The chain of sixty-one, plus the arcs centered at `(0, 61*sqrt(3))` and `(1, 61*sqrt(3))`, from `(0.5, 121*sqrt(3)/2)` to `(0.5, 123*sqrt(3)/2)`, reports sixty-two faces of area 2*pi/3 - sqrt(3)/2.
 
