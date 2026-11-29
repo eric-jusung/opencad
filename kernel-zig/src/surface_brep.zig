@@ -5160,6 +5160,7 @@ pub fn solid_draft_convex(
     pull: Vec3d,
     neutral: Vec3d,
     neutral_normal: Vec3d,
+    select_positive_y: bool,
 ) FilletSolidError!u64 {
     if (angle == 0 or !std.math.isFinite(angle) or @abs(angle) > 1.2) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
@@ -5184,6 +5185,8 @@ pub fn solid_draft_convex(
     const slope = @tan(angle);
 
     const nverts = src.vertices.items.len;
+    var chosen_n = Vec3d.zero();
+    var chosen_y: f64 = -2;
     const max_normals: usize = 6;
     var seen = alloc.alloc([max_normals]Vec3d, nverts) catch return error.OutOfMemory;
     defer alloc.free(seen);
@@ -5200,6 +5203,10 @@ pub fn solid_draft_convex(
         const raw = src.vertices.items[ib].sub(src.vertices.items[ia]).cross(src.vertices.items[ic].sub(src.vertices.items[ia]));
         if (raw.length() < 1e-12) continue;
         const n = raw.normalize().scale(flip);
+        if (select_positive_y and n.y > chosen_y) {
+            chosen_y = n.y;
+            chosen_n = n;
+        }
         const ids = [_]usize{ ia, ib, ic };
         for (ids) |vid| {
             var known = false;
@@ -5221,6 +5228,7 @@ pub fn solid_draft_convex(
         const height = p.sub(neutral).dot(plane_n);
         var offset = Vec3d.zero();
         for (seen[vid][0..nseen[vid]]) |n| {
+            if (select_positive_y and n.dot(chosen_n) < 1.0 - 1e-6) continue;
             const horiz = n.sub(pull_n.scale(n.dot(pull_n)));
             if (horiz.length() < 1e-6) continue;
             offset = offset.add(horiz.normalize().scale(height * slope));

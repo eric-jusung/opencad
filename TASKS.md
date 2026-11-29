@@ -50,9 +50,10 @@
 - [x] A datum plane of type Tangent sits on the parent's far face along the normal. The bar's +Z tangent is z = 10, so a 0.1 rad draft leaves the top near x = 2 and pulls the bottom to about x = 1.
 - [x] `cad_dag_evaluate` opens the shell face closest to +Z when `open_face_count` is greater than zero. The top cap at z = 10 is gone. The side walls still meet at `(0, -2, 10)`.
 - [x] An open shell joins the outer loop to the inner loop. An inward 0.3 mm opening has a triangle from z = 10 to z = 9.7.
+- [x] `cad_dag_evaluate` drafts only the face closest to +Y when `draft_face_count` is greater than zero. The top of that face passes y = 0.5 and the top's x stays at 2.
 
 ## Next
-- [ ] `cad_dag_evaluate` still drafts every side face and ignores `draft_face_count`. When the count is greater than zero, tilt only the face whose outward normal is closest to +Y. A 0.1 rad draft, neutral at z = 0 and pull +Z, then moves the top of that face past y = 0.5 and leaves the top's x at 2. Drafting every face pushes the top to about x = 3.
+- [ ] `cad_dag_evaluate` still fillets every convex edge and ignores `target_topo_count`. When the count is greater than zero, fillet only the vertical edge at `(0, -2)`. A 0.4 mm fillet then leaves the opposite corner `(2, 0, 0)` in place and moves `(0, -2, 0)`. Filleting every edge moves `(2, 0, 0)` as well.
 
 ## Not in scope
 
