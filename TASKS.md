@@ -36,9 +36,10 @@
 - [x] `cad_dag_evaluate` hollows the parent by the shell thickness. An inward wall keeps the outer corner and adds an inner one.
 - [x] `cad_dag_evaluate` drafts side faces about the neutral plane. A 0.1 rad draft leaves the bottom and moves the top out.
 - [x] `cad_dag_evaluate` records a datum plane. A draft with no neutral normal uses that plane.
+- [x] `cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis.
 
 ## Next
-- [ ] `cad_dag_evaluate` datum axes do nothing. A datum axis should be available to a later revolve.
+- [ ] `cad_dag_evaluate` builds a 2×2×2 box when no feature produces a solid. A datum-only graph should not invent that box.
 
 ## Not in scope
 

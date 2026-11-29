@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-datum`. PR: https://github.com/eric-jusung/opencad/pull/33 (base `kernel/dag-draft`).
+Branch `kernel/dag-datum-axis`. PR: https://github.com/eric-jusung/opencad/pull/34 (base `kernel/dag-datum`).
 
-`cad_dag_evaluate` records a datum plane, shifted by `offset_distance` along its normal. A draft with no neutral normal uses that plane as the second parent. A datum at z = 5 makes a 0.1 rad draft pull the bottom of the 40 mm³ bar in to about x = 1.5 and the top out to about x = 2.5. The old path ignored the datum. A missing datum returns invalid arguments.
+`cad_dag_evaluate` records a datum axis. A revolve with a zero axis uses that axis. An axis through z = 10 revolves the default profile from z = 8 to z = 12. An axis along +X makes the solid 4 mm along x and 16 mm across. The old path rejected the zero axis and ignored the datum. A missing axis returns invalid arguments.
 
-Test: `kernel-zig/tests/test_dag_datum.zig` (2 passed).
+Test: `kernel-zig/tests/test_dag_datum_axis.zig` (2 passed).
 
 ## Next action
 
-`cad_dag_evaluate` still ignores datum axes, so a later revolve cannot use a datum axis. Record that axis, with a test that a missing axis fails. Keep it on its own branch stacked on `kernel/dag-datum`. Do not merge `main`.
+`cad_dag_evaluate` still builds a 2×2×2 box when no feature produces a solid. A datum-only graph should not invent that box. Return invalid arguments instead, with a test that the box fails. Keep it on its own branch stacked on `kernel/dag-datum-axis`. Do not merge `main`.
