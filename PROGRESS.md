@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-circle`, stacked on `kernel/sketch-region-island`.
+Branch `kernel/sketch-region-circle`. PR: https://github.com/eric-jusung/opencad/pull/72 (base `kernel/sketch-region-island`).
 
 `cad_sketch_extract_regions` turns a full-circle arc into a region. An arc of radius 1 whose start and end are the same point, with no lines, is one outer region of area pi.
 
