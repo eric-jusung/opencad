@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/dag-split`, stacked on `kernel/dag-boolean`.
+Branch `kernel/dag-split`. PR: https://github.com/eric-jusung/opencad/pull/26 (base `kernel/dag-boolean`).
 
 `cad_dag_evaluate` cuts the parent solid with the feature plane and keeps the half-space the normal points into. A bar from z = 0 to 10 cut at z = 5 along +Z keeps z = 5 to 10, about 20 mm³. A plane at z = 100 keeps an empty solid. The old path left the whole bar in place.
 
