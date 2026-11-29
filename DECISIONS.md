@@ -295,3 +295,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region circle
 
 `cad_sketch_extract_regions` turns a full-circle arc into a region. An arc of radius 1 whose start and end are the same point, with no lines, is one outer region of area pi. The center is the bound point named by `center_point_id`. Arcs were discarded, so the call reported no region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region circle hole
+
+`cad_sketch_extract_regions` treats a smaller circle as a hole of a larger one. A radius-1 arc and a radius-2 arc with the same center report areas pi and `4 * pi`. The inner circle has `is_outer` 0 and the outer circle has `is_outer` 1. Comparing centers alone left both outer. The C ABI header is unchanged.

@@ -899,6 +899,7 @@ pub fn extractRegions(
         coords: [][2]f64,
         area: f64,
         perimeter: f64,
+        radius: f64,
     };
     var loops: std.ArrayList(Loop) = .empty;
     defer {
@@ -950,6 +951,7 @@ pub fn extractRegions(
             .coords = owned,
             .area = @abs(computePolygonArea(owned)),
             .perimeter = computePolygonPerimeter(owned),
+            .radius = 0,
         }) catch |err| {
             allocator.free(owned);
             return err;
@@ -966,6 +968,7 @@ pub fn extractRegions(
             .coords = owned,
             .area = std.math.pi * radius * radius,
             .perimeter = 2.0 * std.math.pi * radius,
+            .radius = radius,
         }) catch |err| {
             allocator.free(owned);
             return err;
@@ -975,7 +978,7 @@ pub fn extractRegions(
         var depth: u32 = 0;
         for (loops.items, 0..) |other, j| {
             if (j == idx) continue;
-            if (loopInside(lp.coords, other.coords)) depth += 1;
+            if (loopContains(other.coords, other.radius, lp.coords, lp.radius)) depth += 1;
         }
         try regions.append(allocator, .{
             .region_id = @intCast(idx + 1),
@@ -1001,6 +1004,29 @@ fn pointStrictlyInPoly(pt: [2]f64, poly: []const [2]f64) bool {
         }
     }
     return inside;
+}
+
+fn pointDist(a: [2]f64, b: [2]f64) f64 {
+    const dx = a[0] - b[0];
+    const dy = a[1] - b[1];
+    return @sqrt(dx * dx + dy * dy);
+}
+
+fn loopContains(outer_coords: []const [2]f64, outer_radius: f64, inner_coords: []const [2]f64, inner_radius: f64) bool {
+    if (outer_radius > 0) {
+        if (outer_coords.len == 0) return false;
+        const center = outer_coords[0];
+        if (inner_radius > 0) {
+            if (inner_coords.len == 0) return false;
+            return pointDist(center, inner_coords[0]) + inner_radius < outer_radius;
+        }
+        if (inner_coords.len == 0) return false;
+        for (inner_coords) |p| {
+            if (!(pointDist(center, p) < outer_radius)) return false;
+        }
+        return true;
+    }
+    return loopInside(inner_coords, outer_coords);
 }
 
 fn loopInside(inner: []const [2]f64, outer: []const [2]f64) bool {
