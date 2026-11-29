@@ -235,3 +235,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Loft continuity
 
 `cad_op_loft_wires` inserts a ring at z = 0.5 when `continuity` is greater than zero. The ring is the section average, scaled by 1.5 about its centroid. Two identical 2 mm squares then have a vertex at z = 0.5 whose x exceeds 2.2. Continuity 0 stays ruled, so no vertex has z between 0.2 and 0.8. The C ABI header is unchanged.
+
+## 2026-11-30 — Loft continuity 2
+
+`cad_op_loft_wires` scales the mid ring by 2 when `continuity` is 2 or more. Two identical 2 mm squares then have a mid-ring x greater than 2.8. Continuity 1 still scales by 1.5, so that x stays under 2.6. The C ABI header is unchanged.

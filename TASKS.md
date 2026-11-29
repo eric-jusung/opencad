@@ -60,9 +60,10 @@
 - [x] `cad_sketch_boolean_2d` subtract of a cutter inside the subject keeps the cutter edge. A 10 mm square minus a 2 mm square keeps `(0, 0)`–`(10, 0)` and `(4, 4)`–`(6, 4)`.
 - [x] `cad_sketch_boolean_2d` union of two disjoint squares keeps each loop. A 10 mm square union a 2 mm square at `(20, 20)` keeps `(0, 0)`–`(10, 0)` and `(20, 20)`–`(22, 20)`.
 - [x] `cad_op_loft_wires` inserts a ring at z = 0.5 when continuity is greater than zero. Two identical 2 mm squares then have a vertex there whose x exceeds 2.2.
+- [x] `cad_op_loft_wires` scales the mid ring by 2 when continuity is 2. The mid-ring x of two identical 2 mm squares exceeds 2.8, and continuity 1 stays under 2.6.
 
 ## Next
-- [ ] `cad_op_loft_wires` uses the same 1.5 scale for every continuity above zero. Continuity 2 of two identical 2 mm squares should scale the mid ring by 2, so its x exceeds 2.8. Continuity 1 stays under 2.6.
+- [ ] `solid_revolve_profile` leaves a partial turn open. A half turn about +Z of the profile `(5, -2), (8, -2), (8, 2), (5, 2)` has no triangle whose three vertices all sit at x = 0. Capping both ends adds that triangle. A full turn stays a closed tube and does not add those caps.
 
 ## Not in scope
 

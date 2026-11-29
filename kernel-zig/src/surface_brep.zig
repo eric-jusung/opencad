@@ -5751,7 +5751,8 @@ fn loftPoint(loop: []const [2]f64, i: usize, n: usize) [2]f64 {
 }
 
 /// Ruled loft. Section i lies in the plane z = i. Continuity above zero inserts a
-/// wider ring halfway between each pair of sections.
+/// wider ring halfway between each pair of sections. Continuity 1 scales it by 1.5
+/// and continuity 2 scales it by 2.
 pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64, continuity: u32) u64 {
     if (sections.len < 2) return 0;
     const n = sections[0].len;
@@ -5764,6 +5765,7 @@ pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64, cont
     const stations = sections.len;
     const bulge = continuity >= 1;
     const rings: usize = if (bulge) stations * 2 - 1 else stations;
+    const scale: f64 = if (continuity >= 2) 2.0 else 1.5;
 
     var r: usize = 0;
     while (r < rings) : (r += 1) {
@@ -5792,7 +5794,7 @@ pub fn solid_loft_sections(solid_id: u32, sections: []const []const [2]f64, cont
                 const b = loftPoint(sections[k + 1], i, n);
                 const mx = (a[0] + b[0]) * 0.5;
                 const my = (a[1] + b[1]) * 0.5;
-                break :blk [2]f64{ cx + 1.5 * (mx - cx), cy + 1.5 * (my - cy) };
+                break :blk [2]f64{ cx + scale * (mx - cx), cy + scale * (my - cy) };
             } else loftPoint(sections[if (bulge) r / 2 else r], i, n);
             mesh.vertices.append(alloc, Vec3d.init(p[0], p[1], z)) catch {
                 mesh.deinit();
