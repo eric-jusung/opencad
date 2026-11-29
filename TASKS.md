@@ -98,9 +98,10 @@
 - [x] `cad_sketch_extract_regions` cuts both sides of a diameter. Chords on `y = 0.5` and `y = -0.5` report two caps of area pi/3 - sqrt(3)/4 and two bands of area pi/6 + sqrt(3)/4.
 - [x] `cad_sketch_extract_regions` cuts a semicircle that holds two chords. Chords on `y = 0.5` and `y = sqrt(3)/2` beside a diameter report areas pi/2, pi/6 + sqrt(3)/4, pi/6, and pi/6 - sqrt(3)/4.
 - [x] `cad_sketch_extract_regions` keeps a chord that crosses a diameter. A diameter on `y = 0` and a chord on `x = 0.5` report two faces of area pi/6 - sqrt(3)/8 and two of area pi/3 + sqrt(3)/8.
+- [x] `cad_sketch_extract_regions` keeps every chord that crosses one diameter. Chords on `x = 0.5` and `x = -0.5` report four faces of area pi/6 - sqrt(3)/8 and two of area pi/6 + sqrt(3)/4.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` keeps only one chord that crosses a diameter. A diameter on `y = 0` plus chords on `x = 0.5` and `x = -0.5` reports two faces of area pi/2. The three lines should report four faces of area pi/6 - sqrt(3)/8 and two faces of area pi/6 + sqrt(3)/4. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` keeps the first chord when two chords cross each other. Chords on `x = 0.5` and `y = 0.5` report two faces. They should report four: area pi/12 + 1/4 - sqrt(3)/4, two of area pi/4 - 1/4, and area 5*pi/12 + 1/4 + sqrt(3)/4. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 

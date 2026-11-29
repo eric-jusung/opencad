@@ -387,3 +387,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region crossing chord
 
 `cad_sketch_extract_regions` keeps a chord that crosses a diameter. A diameter on `y = 0` and a chord on `x = 0.5` report two faces of area pi/6 - sqrt(3)/8 and two faces of area pi/3 + sqrt(3)/8. The crossing was dropped, so the halves stayed area pi/2. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region two crossings
+
+`cad_sketch_extract_regions` keeps every chord that crosses one diameter. A diameter on `y = 0` plus chords on `x = 0.5` and `x = -0.5` reports four faces of area pi/6 - sqrt(3)/8 and two faces of area pi/6 + sqrt(3)/4. One crossing was kept, so the other chord disappeared and the halves stayed area pi/2. The C ABI header is unchanged.
