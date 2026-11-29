@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/dag-sketch-origin`. PR: https://github.com/eric-jusung/opencad/pull/42 (base `kernel/dag-extrude-sketch-add`).
+Branch `kernel/dag-datum-angle`, stacked on `kernel/dag-sketch-origin`.
 
-`cad_dag_evaluate` starts a sketch square at the direction field. Direction `(0, 4, 0)` and side 2, extruded along +Z, start at x = 4 and stay 2 mm wide. The old path started at x = 0. A revolve uses the same shifted square.
+`cad_dag_evaluate` rotates an Angle datum's normal by `angle_rad` toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft with pull +X moves the y = -2 face out by about 0.2 mm at both ends. The old path kept +Z, so only the top moved, by about 1 mm.
 
-Test: `kernel-zig/tests/test_dag_sketch.zig` (4 passed).
+Test: `kernel-zig/tests/test_dag_datum_angle.zig` (2 passed).
 
 ## Next action
 
-A datum plane of type Angle ignores `angle_rad`. Rotate the normal by that angle toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft that uses it, with pull +X, moves the x = 2 side of the bar past x = 2.05 at both the bottom and the top, and the top stays under x = 2.5. The old +Z datum leaves the bottom at x = 2 and pushes the top to about x = 3. Keep it on its own branch stacked on `kernel/dag-sketch-origin`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
+A datum plane of type Midplane ignores the parent solid and stays on the given origin. Put the plane through the parent's bbox center along the normal. The 40 mm³ bar runs z = 0..10, so a +Z midplane sits at z = 5. A 0.1 rad draft with pull +Z then pulls the bottom in to about x = 1.5 and the top out to about x = 2.5. An origin at z = 0 leaves the bottom at x = 2 and pushes the top to about x = 3. Keep it on its own branch stacked on `kernel/dag-datum-angle`. Do not merge `main`. Do not change `abi/cad_kernel.h`.
