@@ -2801,7 +2801,11 @@ fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
         const arc = arcs[found[k]];
         const start = sketchPointXY(points, arc.start_point_id) orelse continue;
         const end = sketchPointXY(points, arc.end_point_id) orelse continue;
-        if (locate(verts[0..nv], start) == null or locate(verts[0..nv], end) == null) continue;
+        const svi = locate(verts[0..nv], start) orelse continue;
+        const evi = locate(verts[0..nv], end) orelse continue;
+        const ra = rootOf(&parent, svi);
+        const rb = rootOf(&parent, evi);
+        if (ra != rb) parent[rb] = ra;
         attached[na] = k;
         na += 1;
     }
@@ -2827,7 +2831,7 @@ fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
         groups[g][gcount[g]] = found[slot];
         gcount[g] += 1;
     }
-    if (ng < 2) return null;
+    if (ng < 2 and nopen == na) return null;
     var out: ArcLoopSplit = .{ .faces = undefined, .n = 0 };
     var g: usize = 0;
     while (g < ng) : (g += 1) {
@@ -2848,7 +2852,7 @@ fn arcLoopSplit(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, po
         out.faces[out.n] = closed;
         out.n += 1;
     }
-    if (out.n < 2) return null;
+    if (out.n == 0) return null;
     return out;
 }
 

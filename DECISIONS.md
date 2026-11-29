@@ -495,3 +495,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — Sketch region three Reuleaux triangles
 
 `cad_sketch_extract_regions` keeps three Reuleaux triangles that share no point. The arcs on `(0, 0)`, `(1, 0)`, and `(0.5, sqrt(3)/2)`, plus the same arcs shifted by 10 in x and by 20 in x, report three faces of area 0.5 * (pi - sqrt(3)). Two triangles were kept, so the third triangle reported no region. The C ABI header is unchanged.
+
+## 2026-11-30 — Sketch region chain beside a lens
+
+`cad_sketch_extract_regions` keeps a five-arc line chain and a lens that share no point. The 4 by 4 outline with four quarter arcs and a semicircle through `(2, -0.5)` reports area 12 + pi + pi/8, and the lens centered at `(20, 0)` and `(21, 0)` reports area 2*pi/3 - sqrt(3)/2. The lens was counted with the chain, so the chain was dropped. The C ABI header is unchanged.
