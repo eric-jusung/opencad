@@ -66,6 +66,7 @@ pub fn build(b: *std.Build) void {
         "tests/test_dag_draft.zig",
         "tests/test_dag_datum.zig",
         "tests/test_dag_datum_axis.zig",
+        "tests/test_dag_empty.zig",
     };
 
     inline for (test_files) |test_path| {
