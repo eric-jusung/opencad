@@ -1040,6 +1040,43 @@ pub fn extractRegions(
             }
             continue;
         }
+        if (chordEnds(lines, points, center, radius)) |ends| {
+            const a0 = std.math.atan2(ends[0][1] - center[1], ends[0][0] - center[0]);
+            const a1 = std.math.atan2(ends[1][1] - center[1], ends[1][0] - center[0]);
+            var sweep = a1 - a0;
+            if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
+            if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
+            const minor_sweep = @abs(sweep);
+            if (minor_sweep > 1e-8) {
+                const minor = 0.5 * radius * radius * (minor_sweep - @sin(minor_sweep));
+                const major = std.math.pi * radius * radius - minor;
+                const chord_len = pointDist(ends[0], ends[1]);
+                const mids = [2]f64{ a0 + sweep * 0.5, a0 + sweep * 0.5 + std.math.pi };
+                const areas = [2]f64{ minor, major };
+                const perims = [2]f64{
+                    radius * minor_sweep + chord_len,
+                    radius * (2.0 * std.math.pi - minor_sweep) + chord_len,
+                };
+                for (mids, 0..) |ang, i| {
+                    const tri = [_][2]f64{
+                        ends[0],
+                        ends[1],
+                        .{ center[0] + radius * @cos(ang), center[1] + radius * @sin(ang) },
+                    };
+                    const owned = try allocator.dupe([2]f64, &tri);
+                    loops.append(allocator, .{
+                        .coords = owned,
+                        .area = areas[i],
+                        .perimeter = perims[i],
+                        .radius = 0,
+                    }) catch |err| {
+                        allocator.free(owned);
+                        return err;
+                    };
+                }
+                continue;
+            }
+        }
         const ring = [_][2]f64{center};
         const owned = try allocator.dupe([2]f64, &ring);
         loops.append(allocator, .{
@@ -1178,6 +1215,24 @@ fn diameterAngles(
     }
     std.mem.sort(f64, angles.items, {}, lessF64);
     return angles.toOwnedSlice(allocator);
+}
+
+fn chordEnds(
+    lines: []const CadSketchLine2D,
+    points: []const CadSketchPoint2D,
+    center: [2]f64,
+    radius: f64,
+) ?[2][2]f64 {
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const a = sketchPointXY(points, line.start_point_id) orelse continue;
+        const b = sketchPointXY(points, line.end_point_id) orelse continue;
+        if (@abs(pointDist(a, center) - radius) > 1e-8) continue;
+        if (@abs(pointDist(b, center) - radius) > 1e-8) continue;
+        if (distPointSeg(center, a, b) <= 1e-8) continue;
+        return .{ a, b };
+    }
+    return null;
 }
 
 fn lessF64(_: void, a: f64, b: f64) bool {

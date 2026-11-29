@@ -90,9 +90,10 @@
 - [x] `cad_sketch_extract_regions` splits crossing lines. Two diagonals of a 4 by 6 rectangle meet at `(2, 3)` and report four faces of area 6.
 - [x] `cad_sketch_extract_regions` splits a circle along a diameter. A radius-1 circle at the origin plus a line from `(0, -1)` to `(0, 1)` reports two faces of area pi/2.
 - [x] `cad_sketch_extract_regions` splits a circle along every diameter. A second diameter from `(-1, 0)` to `(1, 0)` reports four faces of area pi/4.
+- [x] `cad_sketch_extract_regions` splits a circle along a chord that misses the center. A line from `(1, 0)` to `(0, 1)` reports areas pi/4 - 1/2 and 3*pi/4 + 1/2.
 
 ## Next
-- [ ] `cad_sketch_extract_regions` ignores a chord that misses the center. A line from `(1, 0)` to `(0, 1)` on a radius-1 circle leaves one region of area pi. The chord should split it into a face of area pi/4 - 1/2 and a face of area 3*pi/4 + 1/2. Do not change `abi/cad_kernel.h`.
+- [ ] `cad_sketch_extract_regions` ignores a line that crosses a circle when the endpoints are outside it. A line from `(-2, 0)` to `(2, 0)` across a radius-1 circle leaves one region of area pi. The crossings are a diameter, so the two faces should each report area pi/2. Do not change `abi/cad_kernel.h`.
 
 ## Not in scope
 
