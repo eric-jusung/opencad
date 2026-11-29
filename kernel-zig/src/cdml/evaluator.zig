@@ -583,6 +583,91 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
 
     if (root.findChild("body")) |body_node| {
         for (body_node.children.items) |child| {
+            const status = evaluateBodyElement(ev, child);
+            if (status != types.CDML_OK) return status;
+        }
+    }
+
+    // Process <exports>: tessellate to 0x0F0000, step, stl (§14.1)
+    if (root.findChild("exports")) |exp_node| {
+        for (exp_node.children.items) |exp| {
+            if (std.mem.eql(u8, exp.tag, "tessellate")) {
+                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
+                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
+                if (solid_h != 0) {
+                    const chord_tol = if (exp.getAttr("chord-tol") orelse exp.getAttr("linear_deflection")) |c| std.fmt.parseFloat(f32, c) catch 0.05 else 0.05;
+                    const angle_tol = if (exp.getAttr("angle-tol") orelse exp.getAttr("angular_deflection")) |a| std.fmt.parseFloat(f32, a) catch 0.1 else 0.1;
+                    tess_export.solid_tessellate(solid_h, chord_tol, angle_tol);
+                    active_mesh_valid = true;
+                    ev.last_tess_solid_h = solid_h;
+                }
+            } else if (std.mem.eql(u8, exp.tag, "step")) {
+                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
+                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
+                if (solid_h != 0) {
+                    var out_buf: std.ArrayList(u8) = .empty;
+                    defer out_buf.deinit(alloc);
+                    const step_len = tess_export.solid_export_step(solid_h, &out_buf);
+                    if (step_len == 0) {
+                        setDiagnostic(types.ERR_XML_SYNTAX, target_id, "STEP export produced zero bytes", exp.line);
+                    }
+                }
+            } else if (std.mem.eql(u8, exp.tag, "stl")) {
+                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
+                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
+                const binary = if (exp.getAttr("format")) |fmt| std.mem.eql(u8, fmt, "binary") else (if (exp.getAttr("binary")) |b| std.mem.eql(u8, b, "true") else true);
+                if (solid_h != 0) {
+                    var out_buf: std.ArrayList(u8) = .empty;
+                    defer out_buf.deinit(alloc);
+                    const stl_len = tess_export.solid_export_stl(solid_h, binary, &out_buf);
+                    if (stl_len == 0) {
+                        setDiagnostic(types.ERR_XML_SYNTAX, target_id, "STL export produced zero bytes", exp.line);
+                    }
+                }
+            }
+        }
+    }
+
+    return types.CDML_OK;
+}
+
+fn evaluateIfNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
+    const id = node.getAttr("id") orelse "if";
+    const expr_str = node.getAttr("expr") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "if is missing expr", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const val = ev.evaluateExpression(expr_str, .residual) catch {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "if expression is undefined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    if (!std.math.isFinite(val)) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, id, "if expression is not finite", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+
+    if (val >= 0.0) {
+        for (node.children.items) |sub| {
+            if (std.mem.eql(u8, sub.tag, "else")) continue;
+            const status = evaluateBodyElement(ev, sub);
+            if (status != types.CDML_OK) return status;
+        }
+    } else if (node.findChild("else")) |else_node| {
+        for (else_node.children.items) |sub| {
+            const status = evaluateBodyElement(ev, sub);
+            if (status != types.CDML_OK) return status;
+        }
+    }
+    return types.CDML_OK;
+}
+
+fn evaluateBodyElement(ev: *DocumentEvaluator, child: *const XmlNode) u32 {
+    if (std.mem.eql(u8, child.tag, "if")) {
+        return evaluateIfNode(ev, child);
+    }
+    if (std.mem.eql(u8, child.tag, "else")) {
+        return types.CDML_OK;
+    }
             if (std.mem.eql(u8, child.tag, "chart")) {
                 const status = evaluateChartNode(ev, child);
                 if (status != types.CDML_OK) return status;
@@ -590,7 +675,7 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                 const status = evaluateSketchNode(ev, child);
                 if (status != types.CDML_OK) return status;
             } else if (std.mem.eql(u8, child.tag, "curve")) {
-                const c_id = child.getAttr("id") orelse continue;
+                const c_id = child.getAttr("id") orelse return types.CDML_OK;
                 const param_name = child.getAttr("param") orelse "t";
                 const dom_str = child.getAttr("domain-expr") orelse (child.getAttr("domain") orelse "0 1");
                 var x_e = child.getAttr("x-expr") orelse (child.getAttr("x") orelse "0.0");
@@ -609,14 +694,14 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                     .line = child.line,
                 }) catch {};
             } else if (std.mem.eql(u8, child.tag, "surface")) {
-                const s_id = child.getAttr("id") orelse continue;
+                const s_id = child.getAttr("id") orelse return types.CDML_OK;
                 var eq_str = child.getAttr("eq") orelse "";
                 if (child.findChild("eq")) |eq_node| {
                     eq_str = std.mem.trim(u8, eq_node.text, " \t\r\n");
                 }
                 ev.surfaces.put(s_id, eq_str) catch {};
             } else if (std.mem.eql(u8, child.tag, "region")) {
-                const r_id = child.getAttr("id") orelse continue;
+                const r_id = child.getAttr("id") orelse return types.CDML_OK;
                 ev.regions.put(r_id, child) catch {};
             } else if (std.mem.eql(u8, child.tag, "brep")) {
                 const solid_id = child.getAttr("id") orelse "brep";
@@ -680,7 +765,7 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                 if (status != types.CDML_OK) return status;
             } else if (std.mem.eql(u8, child.tag, "assert")) {
                 const id = child.getAttr("id") orelse "assert";
-                const expr_str = child.getAttr("expr") orelse continue;
+                const expr_str = child.getAttr("expr") orelse return types.CDML_OK;
                 const err_msg = child.getAttr("error") orelse "Assertion violated";
                 const val = ev.evaluateExpression(expr_str, .residual) catch {
                     setDiagnostic(types.ERR_UNDEFINED_REF, id, "Body assertion references undefined variable", child.line);
@@ -691,49 +776,6 @@ pub fn executeBodyAndExports(ev: *DocumentEvaluator) u32 {
                     return types.ERR_ASSERT_VIOLATED;
                 }
             }
-        }
-    }
-
-    // Process <exports>: tessellate to 0x0F0000, step, stl (§14.1)
-    if (root.findChild("exports")) |exp_node| {
-        for (exp_node.children.items) |exp| {
-            if (std.mem.eql(u8, exp.tag, "tessellate")) {
-                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
-                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
-                if (solid_h != 0) {
-                    const chord_tol = if (exp.getAttr("chord-tol") orelse exp.getAttr("linear_deflection")) |c| std.fmt.parseFloat(f32, c) catch 0.05 else 0.05;
-                    const angle_tol = if (exp.getAttr("angle-tol") orelse exp.getAttr("angular_deflection")) |a| std.fmt.parseFloat(f32, a) catch 0.1 else 0.1;
-                    tess_export.solid_tessellate(solid_h, chord_tol, angle_tol);
-                    active_mesh_valid = true;
-                    ev.last_tess_solid_h = solid_h;
-                }
-            } else if (std.mem.eql(u8, exp.tag, "step")) {
-                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
-                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
-                if (solid_h != 0) {
-                    var out_buf: std.ArrayList(u8) = .empty;
-                    defer out_buf.deinit(alloc);
-                    const step_len = tess_export.solid_export_step(solid_h, &out_buf);
-                    if (step_len == 0) {
-                        setDiagnostic(types.ERR_XML_SYNTAX, target_id, "STEP export produced zero bytes", exp.line);
-                    }
-                }
-            } else if (std.mem.eql(u8, exp.tag, "stl")) {
-                const target_id = exp.getAttr("target") orelse (exp.getAttr("source") orelse "");
-                const solid_h = ev.solids.get(target_id) orelse ev.active_solid_h;
-                const binary = if (exp.getAttr("format")) |fmt| std.mem.eql(u8, fmt, "binary") else (if (exp.getAttr("binary")) |b| std.mem.eql(u8, b, "true") else true);
-                if (solid_h != 0) {
-                    var out_buf: std.ArrayList(u8) = .empty;
-                    defer out_buf.deinit(alloc);
-                    const stl_len = tess_export.solid_export_stl(solid_h, binary, &out_buf);
-                    if (stl_len == 0) {
-                        setDiagnostic(types.ERR_XML_SYNTAX, target_id, "STL export produced zero bytes", exp.line);
-                    }
-                }
-            }
-        }
-    }
-
     return types.CDML_OK;
 }
 

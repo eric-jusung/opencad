@@ -2,16 +2,16 @@
 
 ## Last change
 
-Branch `kernel/cdml-repeat`. PR: https://github.com/eric-jusung/opencad/pull/1
+Branch `kernel/cdml-if`. PR: https://github.com/eric-jusung/opencad/pull/2 (base `kernel/cdml-repeat`).
 
-`<repeat count ref>` used to store the source handle under the repeat id. It now builds one rigid copy per index (`p' = R p + t`), unions those copies, and leaves the source solid in place. Loop index `i` is visible only while transform expressions run.
+`<if expr="...">` evaluates its children when the expression is finite and `>= 0`. A negative value skips those children and evaluates the `<else>` child instead. A false branch is not evaluated, so a broken solid inside it does not fail the document.
 
-Test: `kernel-zig/tests/test_cdml_repeat.zig` (2 passed).
+Tests: `kernel-zig/tests/test_cdml_if.zig` (2 passed) and `kernel-zig/tests/test_cdml_repeat.zig` (2 passed).
 
-- 10×10×10 box volume stays 1000.
-- Two copies translated by `i * 40` have volume 2000, span x from below 1 to above 40, and stay 2-manifold.
-- A missing `ref` returns `0x0104`.
+- True branch builds the 10×10×10 box. Its `<else>` assert does not run.
+- False branch contains a failing assert and a `ghost` solid. Neither is applied. The `<else>` probe reads the box volume as 1000.
+- `<if>` without `expr` returns `0x0104`.
 
 ## Next action
 
-Implement CDML `<if expr="...">` as the next task in `TASKS.md`. Do not start from `main` until this branch is merged, or branch again from `main` and leave this PR independent.
+Implement CDML `<for var="i" from="0" to="n">` from `TASKS.md`. Keep that work on its own branch stacked on `kernel/cdml-if`.
