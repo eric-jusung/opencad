@@ -1010,7 +1010,40 @@ pub fn extractRegions(
     }
     for (arcs) |arc| {
         if (arc.is_construction != 0) continue;
-        if (!samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
+        if (!samePlace(points, arc.start_point_id, arc.end_point_id)) {
+            if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
+            const center = sketchPointXY(points, arc.center_point_id) orelse continue;
+            const start = sketchPointXY(points, arc.start_point_id) orelse continue;
+            const end = sketchPointXY(points, arc.end_point_id) orelse continue;
+            if (!chordJoins(lines, points, arc.start_point_id, arc.end_point_id)) continue;
+            if (@abs(pointDist(center, start) - arc.radius) > 1e-6) continue;
+            if (@abs(pointDist(center, end) - arc.radius) > 1e-6) continue;
+            const a0 = std.math.atan2(start[1] - center[1], start[0] - center[0]);
+            var sweep = std.math.atan2(end[1] - center[1], end[0] - center[0]) - a0;
+            if (sweep > std.math.pi) sweep -= 2.0 * std.math.pi;
+            if (sweep < -std.math.pi) sweep += 2.0 * std.math.pi;
+            const minor = @abs(sweep);
+            if (!(minor > 1e-8)) continue;
+            const area = 0.5 * arc.radius * arc.radius * (minor - @sin(minor));
+            if (!(area > 1e-8)) continue;
+            const mid = a0 + sweep * 0.5;
+            const tri = [_][2]f64{
+                start,
+                end,
+                .{ center[0] + arc.radius * @cos(mid), center[1] + arc.radius * @sin(mid) },
+            };
+            const owned = try allocator.dupe([2]f64, &tri);
+            loops.append(allocator, .{
+                .coords = owned,
+                .area = area,
+                .perimeter = arc.radius * minor + pointDist(start, end),
+                .radius = 0,
+            }) catch |err| {
+                allocator.free(owned);
+                return err;
+            };
+            continue;
+        }
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         const center = sketchPointXY(points, arc.center_point_id) orelse continue;
         const radius = arc.radius;
@@ -1966,6 +1999,16 @@ fn nextFaceHalf(outs: []const FaceOut, twin: usize) usize {
     }
     if (outs.len == 0) return twin;
     return outs[if (at == 0) outs.len - 1 else at - 1].half;
+}
+
+fn chordJoins(lines: []const CadSketchLine2D, points: []const CadSketchPoint2D, start_id: u32, end_id: u32) bool {
+    for (lines) |line| {
+        if (line.is_construction != 0) continue;
+        const forward = samePlace(points, line.start_point_id, start_id) and samePlace(points, line.end_point_id, end_id);
+        const back = samePlace(points, line.start_point_id, end_id) and samePlace(points, line.end_point_id, start_id);
+        if (forward or back) return true;
+    }
+    return false;
 }
 
 fn samePlace(points: []const CadSketchPoint2D, a: u32, b: u32) bool {
