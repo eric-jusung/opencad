@@ -44,9 +44,10 @@
 - [x] `cad_dag_evaluate` revolves a parent sketch when the revolve names an axis. A 6 mm square is 6 mm tall and stays inside radius 6.
 - [x] A revolve whose axis is a datum uses a sketch on a later parent. A datum through z = 10 and a 6 mm sketch stand from z = 10 to 16.
 - [x] An extrude reads a sketch from any parent. `Add` with a solid first and a 6 mm sketch second encloses more than 300 mm³.
+- [x] A sketch square starts at the direction field. Direction `(0, 4, 0)` extruded along +Z starts at x = 4.
 
 ## Next
-- [ ] A sketch square still starts at the origin. The unused direction field on a sketch is the profile origin. A side-2 sketch with direction `(0, 4, 0)`, extruded along +Z, starts at x = 4. The old path starts at x = 0.
+- [ ] A datum plane of type Angle ignores `angle_rad`. Rotate the normal by that angle toward world +X. A +Z normal and angle π/2 becomes +X. A 0.1 rad draft that uses it, with pull +X, moves the x = 2 side of the bar past x = 2.05 at both the bottom and the top, and the top stays under x = 2.5. The old +Z datum leaves the bottom at x = 2 and pushes the top to about x = 3.
 
 ## Not in scope
 

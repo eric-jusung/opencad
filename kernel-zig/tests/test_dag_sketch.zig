@@ -24,6 +24,20 @@ fn extrudeOf(id: u32, parent: u32, depth: f64) cad.c_abi.CadFeatureNode {
     return node;
 }
 
+fn axisMin(handle: u64, axis: u8) f64 {
+    const mesh = cad.tess_export.getSolidMesh(handle).?;
+    var lo: f64 = 1e300;
+    for (mesh.vertices.items) |p| {
+        const v = switch (axis) {
+            0 => p.x,
+            1 => p.y,
+            else => p.z,
+        };
+        lo = @min(lo, v);
+    }
+    return lo;
+}
+
 fn span(handle: u64, axis: u8) f64 {
     const mesh = cad.tess_export.getSolidMesh(handle).?;
     var lo: f64 = 1e300;
@@ -100,6 +114,25 @@ test "dag extrude add uses a sketch on a later parent" {
     const vol = cad.tess_export.getSolidMesh(handle).?.computeEnclosedVolume();
     try testing.expect(vol > 300);
     try testing.expect(span(handle, 0) > 5);
+}
+
+test "dag extrude places a sketch at its direction origin" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // Direction (0, 4) is the profile origin. Along +Z, profile y becomes world x,
+    // so the square starts at x = 4. A sketch that ignores the direction starts at x = 0.
+    var sketch = sketchNode(1, 2);
+    sketch.params.extrude.direction = .{ .x = 0, .y = 4, .z = 0 };
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        sketch,
+        extrudeOf(2, 1, 10),
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expectApproxEqAbs(@as(f64, 4), axisMin(handle, 0), 1e-6);
+    try testing.expectApproxEqAbs(@as(f64, 2), span(handle, 0), 1e-6);
 }
 
 test "dag sketch rejects a non-positive side" {

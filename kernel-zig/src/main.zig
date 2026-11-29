@@ -251,6 +251,15 @@ pub export fn cad_solid_release(solid_handle: CadSolidHandle) CadStatus {
 // Wave 3 Feature DAG Evaluation & Slice Tessellation Exports
 // ---------------------------------------------------------------------------
 
+fn sketchSquare(side: f64, origin_x: f64, origin_y: f64) [4][2]f64 {
+    return .{
+        .{ origin_x, origin_y },
+        .{ origin_x + side, origin_y },
+        .{ origin_x + side, origin_y + side },
+        .{ origin_x, origin_y + side },
+    };
+}
+
 fn combineWithParent(
     node: c_abi.CadFeatureNode,
     tool: c_abi.CadSolidHandle,
@@ -301,8 +310,13 @@ pub export fn cad_dag_evaluate(
     defer datum_planes.deinit();
     var datum_axes = std.AutoHashMap(u32, DatumRecord).init(alloc);
     defer datum_axes.deinit();
-    var sketch_sides = std.AutoHashMap(u32, f64).init(alloc);
-    defer sketch_sides.deinit();
+    const SketchProfile = struct {
+        side: f64,
+        origin_x: f64,
+        origin_y: f64,
+    };
+    var sketch_profiles = std.AutoHashMap(u32, SketchProfile).init(alloc);
+    defer sketch_profiles.deinit();
 
     for (node_slice[0..active_count]) |node| {
         if (node.is_suppressed != 0) continue;
@@ -313,6 +327,7 @@ pub export fn cad_dag_evaluate(
         switch (node.type) {
             .Sketch => {
                 hasher.update(std.mem.asBytes(&node.params.extrude.distance));
+                hasher.update(std.mem.asBytes(&node.params.extrude.direction));
             },
             .Revolve => {
                 hasher.update(std.mem.asBytes(&node.params.revolve.angle_rad));
@@ -404,8 +419,14 @@ pub export fn cad_dag_evaluate(
         switch (node.type) {
             .Sketch => {
                 const side = node.params.extrude.distance;
-                if (!(side > 0) or !std.math.isFinite(side)) return .InvalidArguments;
-                sketch_sides.put(node.feature_id, side) catch return .OutOfMemory;
+                const origin_x: f64 = node.params.extrude.direction.x;
+                const origin_y: f64 = node.params.extrude.direction.y;
+                if (!(side > 0) or !std.math.isFinite(side) or !std.math.isFinite(origin_x) or !std.math.isFinite(origin_y)) return .InvalidArguments;
+                sketch_profiles.put(node.feature_id, .{
+                    .side = side,
+                    .origin_x = origin_x,
+                    .origin_y = origin_y,
+                }) catch return .OutOfMemory;
             },
             .Extrude => {
                 const dist: f64 = node.params.extrude.distance;
@@ -417,20 +438,19 @@ pub export fn cad_dag_evaluate(
                 );
                 if (axis.length() < 1e-8) axis = surface_brep.Vec3d.init(0, 0, 1);
                 var side: f64 = 2;
+                var origin_x: f64 = 0;
+                var origin_y: f64 = 0;
                 var parent_index: u32 = 0;
                 while (parent_index < node.parent_count) : (parent_index += 1) {
-                    if (sketch_sides.get(node.parent_ids[parent_index])) |sk| {
-                        side = sk;
+                    if (sketch_profiles.get(node.parent_ids[parent_index])) |sk| {
+                        side = sk.side;
+                        origin_x = sk.origin_x;
+                        origin_y = sk.origin_y;
                         break;
                     }
                 }
                 const handle = surface_brep.allocBrepId();
-                const profile = [_][2]f64{
-                    .{ 0, 0 },
-                    .{ side, 0 },
-                    .{ side, side },
-                    .{ 0, side },
-                };
+                const profile = sketchSquare(side, origin_x, origin_y);
                 const extruded = surface_brep.solid_extrude_profile(handle, &profile, axis, depth);
                 if (extruded == 0) return .OutOfMemory;
                 if (node.params.extrude.symmetric != 0) {
@@ -467,21 +487,18 @@ pub export fn cad_dag_evaluate(
                     origin = datum.origin;
                     axis = datum.normal;
                 }
-                var sketch_side: ?f64 = null;
+                var sketch_profile: ?SketchProfile = null;
                 var parent_index: u32 = 0;
                 while (parent_index < node.parent_count) : (parent_index += 1) {
-                    if (sketch_sides.get(node.parent_ids[parent_index])) |side| {
-                        sketch_side = side;
+                    if (sketch_profiles.get(node.parent_ids[parent_index])) |sk| {
+                        sketch_profile = sk;
                         break;
                     }
                 }
                 const handle = surface_brep.allocBrepId();
-                const profile = if (sketch_side) |side| [_][2]f64{
-                    .{ 0, 0 },
-                    .{ side, 0 },
-                    .{ side, side },
-                    .{ 0, side },
-                } else [_][2]f64{
+                const profile = if (sketch_profile) |sk|
+                    sketchSquare(sk.side, sk.origin_x, sk.origin_y)
+                else [_][2]f64{
                     .{ 5, -2 },
                     .{ 8, -2 },
                     .{ 8, 2 },
