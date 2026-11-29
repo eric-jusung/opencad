@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-reverse`, stacked on `kernel/sketch-region-chain`.
+Branch `kernel/sketch-region-reverse`. PR: https://github.com/eric-jusung/opencad/pull/68 (base `kernel/sketch-region-chain`).
 
 `cad_sketch_extract_regions` follows an edge stored backward. A 4 by 6 rectangle whose left edge runs from `(0, 0)` to `(0, 6)` reports area 24.
 
