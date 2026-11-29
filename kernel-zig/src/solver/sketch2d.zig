@@ -2173,7 +2173,7 @@ fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
         partial[n] = i;
         n += 1;
     }
-    if (n != 3 and n != 6) return null;
+    if (n == 0) return null;
     var parent: [6]usize = undefined;
     var i: usize = 0;
     while (i < n) : (i += 1) parent[i] = i;
@@ -2225,14 +2225,13 @@ fn reuleauxParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, p
         groups[g][gcount[g]] = partial[i];
         gcount[g] += 1;
     }
-    if ((n == 3 and ng != 1) or (n == 6 and ng != 2)) return null;
     const orders = [6][3]usize{
         .{ 0, 1, 2 }, .{ 0, 2, 1 }, .{ 1, 0, 2 }, .{ 1, 2, 0 }, .{ 2, 0, 1 }, .{ 2, 1, 0 },
     };
     var out: ReuleauxParts = .{ .faces = undefined, .n = 0 };
     var g: usize = 0;
     while (g < ng) : (g += 1) {
-        if (gcount[g] != 3) return null;
+        if (gcount[g] != 3) continue;
         var matched: ?ReuleauxFace = null;
         for (orders) |ord| {
             const idx = [3]usize{ groups[g][ord[0]], groups[g][ord[1]], groups[g][ord[2]] };
@@ -2321,19 +2320,19 @@ fn lensOrder(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
 }
 
 fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, points: []const CadSketchPoint2D) ?LensParts {
-    var partial: [4]usize = undefined;
+    var partial: [8]usize = undefined;
     var n: usize = 0;
     for (arcs, 0..) |arc, i| {
         if (arc.is_construction != 0) continue;
         if (samePlace(points, arc.start_point_id, arc.end_point_id)) continue;
         if (!(arc.radius > 0) or !std.math.isFinite(arc.radius)) continue;
         if (arcTiedToLines(arc, lines, points)) continue;
-        if (n == 4) return null;
+        if (n == 8) return null;
         partial[n] = i;
         n += 1;
     }
-    if (n != 2 and n != 4) return null;
-    var parent: [4]usize = undefined;
+    if (n == 0) return null;
+    var parent: [8]usize = undefined;
     var i: usize = 0;
     while (i < n) : (i += 1) parent[i] = i;
     var a: usize = 0;
@@ -2349,21 +2348,21 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
             while (parent[ra] != ra) {
                 ra = parent[ra];
                 guard += 1;
-                if (guard > 4) return null;
+                if (guard > 8) return null;
             }
             var rb = b;
             guard = 0;
             while (parent[rb] != rb) {
                 rb = parent[rb];
                 guard += 1;
-                if (guard > 4) return null;
+                if (guard > 8) return null;
             }
             if (ra != rb) parent[rb] = ra;
         }
     }
-    var root_id: [4]i32 = @splat(-1);
-    var groups: [2][2]usize = undefined;
-    var gcount: [2]usize = @splat(0);
+    var root_id: [8]i32 = @splat(-1);
+    var groups: [4][4]usize = undefined;
+    var gcount: [4]usize = @splat(0);
     var ng: usize = 0;
     i = 0;
     while (i < n) : (i += 1) {
@@ -2372,23 +2371,23 @@ fn lensParts(arcs: []const CadSketchArc2D, lines: []const CadSketchLine2D, point
         while (parent[r] != r) {
             r = parent[r];
             guard += 1;
-            if (guard > 4) return null;
+            if (guard > 8) return null;
         }
         const g: usize = if (root_id[r] < 0) blk: {
-            if (ng == 2) return null;
+            if (ng == 4) return null;
             root_id[r] = @intCast(ng);
             ng += 1;
             break :blk ng - 1;
         } else @intCast(root_id[r]);
-        if (gcount[g] == 2) return null;
+        if (gcount[g] == 4) return null;
         groups[g][gcount[g]] = partial[i];
         gcount[g] += 1;
     }
-    if ((n == 2 and ng != 1) or (n == 4 and ng != 2)) return null;
     var out: LensParts = .{ .faces = undefined, .n = 0 };
     var g: usize = 0;
     while (g < ng) : (g += 1) {
-        if (gcount[g] != 2) return null;
+        if (gcount[g] != 2) continue;
+        if (out.n == 2) return null;
         const face = lensOrder(arcs, lines, points, .{ groups[g][0], groups[g][1] }) orelse return null;
         out.faces[out.n] = face;
         out.n += 1;
