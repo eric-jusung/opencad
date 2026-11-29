@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-joined-lenses`, stacked on `kernel/sketch-region-four-lenses`.
+Branch `kernel/sketch-region-joined-lenses`. PR: https://github.com/eric-jusung/opencad/pull/129 (base `kernel/sketch-region-four-lenses`).
 
 `cad_sketch_extract_regions` keeps two lenses that share one endpoint. The arcs centered at `(0, 0)` and `(1, 0)`, from `(0.5, sqrt(3)/2)` to `(0.5, -sqrt(3)/2)`, plus the arcs centered at `(0, sqrt(3))` and `(1, sqrt(3))`, from `(0.5, sqrt(3)/2)` to `(0.5, 3*sqrt(3)/2)`, report two faces of area 2*pi/3 - sqrt(3)/2.
 
