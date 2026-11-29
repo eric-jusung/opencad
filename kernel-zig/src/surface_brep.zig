@@ -4210,6 +4210,85 @@ pub fn solid_transform_rigid(src_h: u64, axis: Vec3d, angle_rad: f64, translatio
     return handle;
 }
 
+/// Closed helical prism. The centerline has the given radius, pitch, and length about `axis`.
+pub fn solid_helical_groove(origin: Vec3d, axis: Vec3d, radius: f64, pitch: f64, length: f64) u64 {
+    if (!(radius > 1e-9 and pitch > 1e-9 and length > 1e-9)) return 0;
+    const axis_n = axis.normalize();
+    if (axis_n.length() < 0.5) return 0;
+    const helper = if (@abs(axis_n.z) < 0.9) Vec3d.init(0, 0, 1) else Vec3d.init(1, 0, 0);
+    const u = axis_n.cross(helper).normalize();
+    const v = axis_n.cross(u).normalize();
+    if (u.length() < 0.5 or v.length() < 0.5) return 0;
+
+    const turns = length / pitch;
+    var n_seg: usize = @intFromFloat(@ceil(turns * 24.0));
+    if (n_seg < 8) n_seg = 8;
+    if (n_seg > 192) n_seg = 192;
+
+    const half_axial = @min(pitch * 0.2, length * 0.25);
+    const half_radial = @min(radius * 0.35, pitch * 0.35);
+    if (half_axial < 1e-6 or half_radial < 1e-6) return 0;
+
+    const solid_id = next_solid_id;
+    next_solid_id += 1;
+    const alloc = memory.persistent_allocator;
+    var mesh = BRepSolid.init(alloc, solid_id);
+
+    const rings = n_seg + 1;
+    var i: usize = 0;
+    while (i < rings) : (i += 1) {
+        const s = @as(f64, @floatFromInt(i)) / @as(f64, @floatFromInt(n_seg));
+        const theta = s * turns * std.math.tau;
+        const radial = u.scale(@cos(theta)).add(v.scale(@sin(theta)));
+        const center = origin.add(axis_n.scale(s * length)).add(radial.scale(radius));
+        const corners = [_]Vec3d{
+            center.add(radial.scale(half_radial)).add(axis_n.scale(half_axial)),
+            center.add(radial.scale(-half_radial)).add(axis_n.scale(half_axial)),
+            center.add(radial.scale(-half_radial)).add(axis_n.scale(-half_axial)),
+            center.add(radial.scale(half_radial)).add(axis_n.scale(-half_axial)),
+        };
+        for (corners) |p| {
+            mesh.vertices.append(alloc, p) catch {
+                mesh.deinit();
+                return 0;
+            };
+            mesh.normals.append(alloc, p.sub(center).normalize()) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+
+    i = 0;
+    while (i < n_seg) : (i += 1) {
+        const a: u32 = @intCast(i * 4);
+        const b: u32 = @intCast((i + 1) * 4);
+        var k: u32 = 0;
+        while (k < 4) : (k += 1) {
+            const n = (k + 1) % 4;
+            mesh.indices.appendSlice(alloc, &[_]u32{ a + k, b + n, a + n, a + k, b + k, b + n }) catch {
+                mesh.deinit();
+                return 0;
+            };
+        }
+    }
+    const last: u32 = @intCast(n_seg * 4);
+    mesh.indices.appendSlice(alloc, &[_]u32{
+        0, 1, 2, 0, 2, 3,
+        last + 0, last + 2, last + 1, last + 0, last + 3, last + 2,
+    }) catch {
+        mesh.deinit();
+        return 0;
+    };
+
+    const handle: u64 = solid_id;
+    solid_brep_store.put(handle, mesh) catch {
+        mesh.deinit();
+        return 0;
+    };
+    return handle;
+}
+
 pub fn solid_boolean(
     bool_op: u32,
     solid_a: u64,

@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/hlr-section`. PR: https://github.com/eric-jusung/opencad/pull/4 (base `kernel/cdml-for`).
+Branch `kernel/op-thread`. PR: https://github.com/eric-jusung/opencad/pull/5 (base `kernel/hlr-section`).
 
-`cad_hlr_section_view` intersects the solid mesh with the supplied plane. A 10 mm cube cut on z = 5 has section area 100. The same cube missed by z = 100 has area 0 and no curves. The plane x + y = 10 has area 100√2. The old stub returned the same projection for every plane, so those three results cannot pass together.
+`cad_op_thread` subtracts a helical prism from the solid when `is_modeled` is set. A 10 mm box is 1000 mm³. After a diameter-4, pitch-2 groove the volume is about 944 mm³. The previous function returned the same solid, and that volume check failed before this cut existed.
 
-Test: `kernel-zig/tests/test_hlr_section.zig` (2 passed) and the slicer test in `kernel-zig/src/cam_hlr/section.zig`.
+Test: `kernel-zig/tests/test_op_thread.zig` (1 passed).
 
 ## Next action
 
-`cad_op_thread` still returns the input solid. A volume test has to fail on that stub and pass only after a helical cut removes material. Keep it on its own branch stacked on `kernel/hlr-section`. Do not merge `main`.
+Wire one CDML document through the SVG or DXF exporter under `kernel-zig/src/cam_hlr` and check the file. Keep that on its own branch stacked on `kernel/op-thread`. Do not merge `main`.
