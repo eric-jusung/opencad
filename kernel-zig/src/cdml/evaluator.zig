@@ -661,9 +661,85 @@ fn evaluateIfNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
     return types.CDML_OK;
 }
 
+fn bindLoopVar(ev: *DocumentEvaluator, name: []const u8, value: f64) !void {
+    const slot: u32 = if (ev.vars.get(name)) |existing|
+        existing.slot
+    else
+        @intCast(ev.vars.count() + ev.exprs.count());
+    try ev.vars.put(name, .{
+        .id = name,
+        .value = value,
+        .slot = slot,
+    });
+    try ev.syncVarValues();
+}
+
+fn evaluateForNode(ev: *DocumentEvaluator, node: *const XmlNode) u32 {
+    const id = node.getAttr("id") orelse "for";
+    const var_name = node.getAttr("var") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "for is missing var", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const from_str = node.getAttr("from") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "for is missing from", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const to_str = node.getAttr("to") orelse {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "for is missing to", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const from_val = ev.evaluateExpression(from_str, .residual) catch {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "for from expression is undefined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    const to_val = ev.evaluateExpression(to_str, .residual) catch {
+        setDiagnostic(types.ERR_UNDEFINED_REF, id, "for to expression is undefined", node.line);
+        return types.ERR_UNDEFINED_REF;
+    };
+    if (!std.math.isFinite(from_val) or !std.math.isFinite(to_val)) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, id, "for bounds must be finite", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+
+    const from_i: i64 = @intFromFloat(@round(from_val));
+    const to_i: i64 = @intFromFloat(@round(to_val));
+    if (to_i < from_i) return types.CDML_OK;
+    const span = to_i - from_i + 1;
+    if (span > 64) {
+        setDiagnostic(types.ERR_EXPR_NAN_INF, id, "for range is larger than 64 steps", node.line);
+        return types.ERR_EXPR_NAN_INF;
+    }
+
+    const saved = ev.vars.get(var_name);
+    defer {
+        if (saved) |old| {
+            ev.vars.put(var_name, old) catch {};
+        } else {
+            _ = ev.vars.remove(var_name);
+        }
+        ev.syncVarValues() catch {};
+    }
+
+    var index = from_i;
+    while (index <= to_i) : (index += 1) {
+        bindLoopVar(ev, var_name, @floatFromInt(index)) catch {
+            setDiagnostic(types.ERR_XML_SYNTAX, id, "failed to bind for index", node.line);
+            return types.ERR_XML_SYNTAX;
+        };
+        for (node.children.items) |sub| {
+            const status = evaluateBodyElement(ev, sub);
+            if (status != types.CDML_OK) return status;
+        }
+    }
+    return types.CDML_OK;
+}
+
 fn evaluateBodyElement(ev: *DocumentEvaluator, child: *const XmlNode) u32 {
     if (std.mem.eql(u8, child.tag, "if")) {
         return evaluateIfNode(ev, child);
+    }
+    if (std.mem.eql(u8, child.tag, "for")) {
+        return evaluateForNode(ev, child);
     }
     if (std.mem.eql(u8, child.tag, "else")) {
         return types.CDML_OK;

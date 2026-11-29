@@ -5,7 +5,7 @@ Source of truth for product direction is the upstream README plus `docs/referenc
 ## Now
 
 1. Make documented CDML behavior real where the evaluator still stubs it.
-2. Procedural CDML: `<repeat>` (done), `<if>` / `<else>` (done), then `<for>` that binds an index and repeats child elements.
+2. Procedural CDML: `<repeat>`, `<if>` / `<else>`, and `<for>` are done. Next control form is `<while>` only if a bound on iterations stays explicit.
 3. Keep the C ABI in `abi/cad_kernel.h` stable. New behavior goes through CDML first.
 
 ## Next

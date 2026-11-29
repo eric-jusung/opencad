@@ -15,3 +15,9 @@ CDML §11.3 says `<repeat>` expands to a union of transformed copies. The evalua
 `<if expr="...">` uses the same sign rule as `<assert>`: a finite value `>= 0` is true, a negative value is false. Zero keeps the branch. Non-finite values return `ERR_EXPR_NAN_INF`. An undefined expression returns `ERR_UNDEFINED_REF` and is not treated as false.
 
 `<else>` is a child of `<if>`, not a sibling. The false branch is not evaluated at all. Nested `<if>` elements are evaluated by the same body walker.
+
+## 2026-11-30 — `<for>` range
+
+`<for var="..." from="..." to="...">` walks an inclusive integer range. `from="0" to="1"` runs the body twice, with the index at 0 and then 1. The bounds are rounded and evaluated once, before the loop. A descending range runs zero times. More than 64 steps returns `ERR_EXPR_NAN_INF`.
+
+The named variable is restored to its previous value after the loop, including the case where the document did not declare it. The same body walker used by `<if>` evaluates each child, so `<for>` can contain `<if>`, `<repeat>`, and solids.
