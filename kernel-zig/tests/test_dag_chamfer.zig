@@ -89,3 +89,22 @@ test "dag chamfer rejects a distance that consumes the solid" {
     nodes[1].params.chamfer.distance = 2;
     try testing.expectEqual(cad.CadStatus.InvalidArguments, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
 }
+
+test "dag chamfer bevels only the vertical edge at the min corner" {
+    _ = cad.cad_kernel_init();
+    defer _ = cad.cad_kernel_deinit();
+    defer releaseBrepSolids();
+
+    // The bevel midpoint is a vertex. The opposite corner (2, 0, 0) stays.
+    // Chamfering every edge moves that opposite corner too.
+    var edge = chamferNode(2, 1, 0.4);
+    edge.target_topo_count = 1;
+    var nodes = [_]cad.c_abi.CadFeatureNode{
+        extrudeNode(1),
+        edge,
+    };
+    var handle: u64 = 0;
+    try testing.expectEqual(cad.CadStatus.Ok, cad.cad_dag_evaluate(&nodes, 2, 1, &handle));
+    try testing.expect(nearest(handle, 2, 0, 0) < 0.02);
+    try testing.expect(nearest(handle, 0.2, -1.8, 5) < 0.02);
+}

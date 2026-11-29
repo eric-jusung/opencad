@@ -203,3 +203,7 @@ An open shell joins the outer loop of the omitted face to the offset loop. For a
 ## 2026-11-30 — DAG fillet edge
 
 `cad_dag_evaluate` fillets only the vertical edge at the minimum x and y corner when `target_topo_count` is greater than zero. A 0.4 mm fillet replaces that edge with a cylinder, so `(0, -2, 0)` moves and `(2, 0, 0)` stays. Filleting every edge moves `(2, 0, 0)` as well. A count of zero still rounds every convex edge. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG chamfer edge
+
+`cad_dag_evaluate` chamfers only the vertical edge at the minimum x and y corner when `target_topo_count` is greater than zero. A 0.4 mm chamfer replaces that edge with a flat bevel whose midpoint is `(0.2, -1.8, 5)`, and `(2, 0, 0)` stays. Chamfering every edge moves `(2, 0, 0)` as well. A count of zero still bevels every convex edge. The C ABI header is unchanged.
