@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-points`, stacked on `kernel/sketch-chamfer-line`.
+Branch `kernel/sketch-region-points`. PR: https://github.com/eric-jusung/opencad/pull/66 (base `kernel/sketch-chamfer-line`).
 
 `cad_sketch_extract_regions` measures the bound point table. A 4 by 6 rectangle reports area 24. With no table bound, a four-line loop still reports area 100.
 
