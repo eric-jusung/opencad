@@ -1040,39 +1040,72 @@ pub fn extractRegions(
                             var sweep = a1 - a0;
                             if (sweep <= 1e-8) sweep += 2.0 * std.math.pi;
                             const sector = 0.5 * radius * radius * sweep;
-                            const picked = chordInSector(alone, center, dia0, dia1, a0, sweep);
-                            if (picked) |k| {
-                                const cap = segmentOpposite(center, radius, alone[k].a, alone[k].b, center);
-                                if (cap.area > 1e-8 and sector - cap.area > 1e-8) {
-                                    const tri = [_][2]f64{
-                                        alone[k].a,
-                                        alone[k].b,
-                                        .{ center[0] + radius * @cos(cap.mid), center[1] + radius * @sin(cap.mid) },
+                            const picks = try chordsInSector(allocator, alone, center, dia0, dia1, a0, sweep);
+                            defer allocator.free(picks);
+                            var stacked = false;
+                            if (picks.len > 0) {
+                                const order = try allocator.dupe(usize, picks);
+                                defer allocator.free(order);
+                                std.mem.sort(usize, order, ChordOrder{ .chords = alone, .center = center }, fartherChord);
+                                const cuts = try allocator.alloc(ChordCut, order.len);
+                                defer allocator.free(cuts);
+                                var layers = true;
+                                for (order, 0..) |k, n| {
+                                    cuts[n] = segmentOpposite(center, radius, alone[k].a, alone[k].b, center);
+                                    if (n == 0) {
+                                        if (!(cuts[n].area > 1e-8)) layers = false;
+                                    } else if (!(cuts[n].area - cuts[n - 1].area > 1e-8)) layers = false;
+                                }
+                                if (layers and sector - cuts[order.len - 1].area > 1e-8) {
+                                    const outer = order[0];
+                                    const outer_tri = [_][2]f64{
+                                        alone[outer].a,
+                                        alone[outer].b,
+                                        .{ center[0] + radius * @cos(cuts[0].mid), center[1] + radius * @sin(cuts[0].mid) },
                                     };
-                                    const cap_owned = try allocator.dupe([2]f64, &tri);
+                                    const outer_owned = try allocator.dupe([2]f64, &outer_tri);
                                     loops.append(allocator, .{
-                                        .coords = cap_owned,
-                                        .area = cap.area,
-                                        .perimeter = radius * cap.sweep + pointDist(alone[k].a, alone[k].b),
+                                        .coords = outer_owned,
+                                        .area = cuts[0].area,
+                                        .perimeter = radius * cuts[0].sweep + pointDist(alone[outer].a, alone[outer].b),
                                         .radius = 0,
                                     }) catch |err| {
-                                        allocator.free(cap_owned);
+                                        allocator.free(outer_owned);
                                         return err;
                                     };
-                                    const quad = [_][2]f64{ dia0, dia1, alone[k].b, alone[k].a };
-                                    const band_owned = try allocator.dupe([2]f64, &quad);
+                                    var layer: usize = 1;
+                                    while (layer < order.len) : (layer += 1) {
+                                        const gap = cuts[layer].area - cuts[layer - 1].area;
+                                        const here = alone[order[layer]];
+                                        const prev = alone[order[layer - 1]];
+                                        const band_pts = [_][2]f64{ here.a, here.b, prev.b, prev.a };
+                                        const band_owned = try allocator.dupe([2]f64, &band_pts);
+                                        loops.append(allocator, .{
+                                            .coords = band_owned,
+                                            .area = gap,
+                                            .perimeter = pointDist(here.a, here.b) + pointDist(prev.a, prev.b),
+                                            .radius = 0,
+                                        }) catch |err| {
+                                            allocator.free(band_owned);
+                                            return err;
+                                        };
+                                    }
+                                    const inner = alone[order[order.len - 1]];
+                                    const rest = [_][2]f64{ dia0, dia1, inner.b, inner.a };
+                                    const rest_owned = try allocator.dupe([2]f64, &rest);
                                     loops.append(allocator, .{
-                                        .coords = band_owned,
-                                        .area = sector - cap.area,
-                                        .perimeter = 2.0 * radius + pointDist(alone[k].a, alone[k].b),
+                                        .coords = rest_owned,
+                                        .area = sector - cuts[order.len - 1].area,
+                                        .perimeter = 2.0 * radius + pointDist(inner.a, inner.b),
                                         .radius = 0,
                                     }) catch |err| {
-                                        allocator.free(band_owned);
+                                        allocator.free(rest_owned);
                                         return err;
                                     };
-                                    continue;
+                                    stacked = true;
                                 }
                             }
+                            if (stacked) continue;
                             const mid = a0 + sweep * 0.5;
                             const tri = [_][2]f64{
                                 .{ center[0] + radius * @cos(a0), center[1] + radius * @sin(a0) },
@@ -1429,24 +1462,48 @@ fn circleChords(
     return chords.toOwnedSlice(allocator);
 }
 
-fn chordInSector(
+const ChordOrder = struct {
+    chords: []const CircleChord,
+    center: [2]f64,
+};
+
+fn fartherChord(ctx: ChordOrder, a: usize, b: usize) bool {
+    const da = pointDist(chordMid(ctx.chords[a]), ctx.center);
+    const db = pointDist(chordMid(ctx.chords[b]), ctx.center);
+    return da > db;
+}
+
+fn chordsInSector(
+    allocator: std.mem.Allocator,
     chords: []const CircleChord,
     center: [2]f64,
     dia0: [2]f64,
     dia1: [2]f64,
     start: f64,
     sweep: f64,
-) ?usize {
-    var found: ?usize = null;
+) ![]usize {
+    var found: std.ArrayList(usize) = .empty;
+    errdefer found.deinit(allocator);
     for (chords, 0..) |chord, k| {
         if (segmentCross(dia0, dia1, chord.a, chord.b) != null) continue;
         const at = chordMid(chord);
         const at_ang = std.math.atan2(at[1] - center[1], at[0] - center[0]);
         if (!angleInSweep(start, sweep, at_ang)) continue;
-        if (found != null) return null;
-        found = k;
+        try found.append(allocator, k);
     }
-    return found;
+    var p: usize = 0;
+    while (p < found.items.len) : (p += 1) {
+        var q: usize = p + 1;
+        while (q < found.items.len) : (q += 1) {
+            const left = chords[found.items[p]];
+            const right = chords[found.items[q]];
+            if (segmentCross(left.a, left.b, right.a, right.b) != null) {
+                found.deinit(allocator);
+                return allocator.alloc(usize, 0);
+            }
+        }
+    }
+    return found.toOwnedSlice(allocator);
 }
 
 fn angleInSweep(start: f64, sweep: f64, angle: f64) bool {
