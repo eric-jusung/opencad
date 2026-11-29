@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/op-revolve-caps`, stacked on `kernel/op-loft-g2`.
+Branch `kernel/op-revolve-caps`. PR: https://github.com/eric-jusung/opencad/pull/59 (base `kernel/op-loft-g2`).
 
 `solid_revolve_profile` caps both ends of a partial turn. A half turn about +Z of the annulus profile has a triangle whose three vertices sit at x = 0. A full turn has no such triangle.
 
