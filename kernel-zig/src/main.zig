@@ -376,6 +376,7 @@ pub export fn cad_dag_evaluate(
             .Fillet => {
                 hasher.update(std.mem.asBytes(&node.params.fillet.radius));
                 hasher.update(std.mem.asBytes(&node.target_topo_count));
+                hasher.update(std.mem.asBytes(&node.target_topo_ids));
                 hasher.update(std.mem.asBytes(&node.parent_count));
                 hasher.update(std.mem.asBytes(&node.parent_ids));
             },
@@ -556,7 +557,9 @@ pub export fn cad_dag_evaluate(
                 const radius = node.params.fillet.radius;
                 if (!(radius > 0) or !std.math.isFinite(radius)) return .InvalidArguments;
                 if (tess_export.getSolidMesh(parent_h) == null) return .InvalidArguments;
-                const rounded = surface_brep.solid_fillet_convex(parent_h, radius, node.target_topo_count > 0) catch |err| switch (err) {
+                const one_edge = node.target_topo_count > 0;
+                const max_corner = one_edge and node.target_topo_ids[0].raw != 0;
+                const rounded = surface_brep.solid_fillet_convex(parent_h, radius, one_edge, max_corner) catch |err| switch (err) {
                     error.RadiusTooLarge => return .InvalidArguments,
                     error.OutOfMemory => return .OutOfMemory,
                 };

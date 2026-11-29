@@ -4499,7 +4499,7 @@ fn pushOutwardTri(
     }
 }
 
-fn solid_fillet_min_edge(src_h: u64, radius: f64) FilletSolidError!u64 {
+fn solid_fillet_min_edge(src_h: u64, radius: f64, max_corner: bool) FilletSolidError!u64 {
     if (!(radius > 0) or !std.math.isFinite(radius)) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
     if (src.vertices.items.len < 4) return error.RadiusTooLarge;
@@ -4524,18 +4524,17 @@ fn solid_fillet_min_edge(src_h: u64, radius: f64) FilletSolidError!u64 {
     var mesh = BRepSolid.init(alloc, solid_id);
     errdefer mesh.deinit();
 
-    const tx = x0 + radius;
-    const ty = y0 + radius;
+    const cx = if (max_corner) x1 - radius else x0 + radius;
+    const cy = if (max_corner) y1 - radius else y0 + radius;
+    const ang0: f64 = if (max_corner) 0 else std.math.pi;
     const n_ang: usize = 4;
     var arc0: [5]Vec3d = undefined;
     var arc1: [5]Vec3d = undefined;
     var s: usize = 0;
     while (s <= n_ang) : (s += 1) {
-        const ang = std.math.pi + std.math.pi / 2.0 * @as(f64, @floatFromInt(s)) / @as(f64, @floatFromInt(n_ang));
-        const dx = radius * @cos(ang);
-        const dy = radius * @sin(ang);
-        arc0[s] = Vec3d.init(tx + dx, ty + dy, z0);
-        arc1[s] = Vec3d.init(tx + dx, ty + dy, z1);
+        const ang = ang0 + std.math.pi / 2.0 * @as(f64, @floatFromInt(s)) / @as(f64, @floatFromInt(n_ang));
+        arc0[s] = Vec3d.init(cx + radius * @cos(ang), cy + radius * @sin(ang), z0);
+        arc1[s] = Vec3d.init(cx + radius * @cos(ang), cy + radius * @sin(ang), z1);
     }
 
     const neg_x = Vec3d.init(-1, 0, 0);
@@ -4545,18 +4544,29 @@ fn solid_fillet_min_edge(src_h: u64, radius: f64) FilletSolidError!u64 {
     const neg_z = Vec3d.init(0, 0, -1);
     const pos_z = Vec3d.init(0, 0, 1);
 
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x0, ty, z0), Vec3d.init(x0, ty, z1), neg_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x0, ty, z1), Vec3d.init(x0, y1, z1), neg_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(tx, y0, z0), Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(tx, y0, z0), Vec3d.init(x1, y0, z1), Vec3d.init(tx, y0, z1), neg_y);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x1, y0, z1), pos_x);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_y);
-    try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x0, y1, z1), pos_y);
+    if (max_corner) {
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x0, y1, z0), Vec3d.init(x0, y1, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x0, y1, z1), Vec3d.init(x0, y0, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y0, z0), Vec3d.init(x1, y0, z1), Vec3d.init(x0, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), arc0[0], arc1[0], pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), arc1[0], Vec3d.init(x1, y0, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), arc0[n_ang], arc1[n_ang], pos_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), arc1[n_ang], Vec3d.init(x0, y1, z1), pos_y);
+    } else {
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), arc0[0], arc1[0], neg_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), arc1[0], Vec3d.init(x0, y1, z1), neg_x);
+        try pushOutwardTri(&mesh, alloc, arc0[n_ang], Vec3d.init(x1, y0, z0), Vec3d.init(x1, y0, z1), neg_y);
+        try pushOutwardTri(&mesh, alloc, arc0[n_ang], Vec3d.init(x1, y0, z1), arc1[n_ang], neg_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x1, y0, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x1, y0, z1), pos_x);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z0), Vec3d.init(x1, y1, z1), pos_y);
+        try pushOutwardTri(&mesh, alloc, Vec3d.init(x0, y1, z0), Vec3d.init(x1, y1, z1), Vec3d.init(x0, y1, z1), pos_y);
+    }
 
     s = 0;
     while (s < n_ang) : (s += 1) {
-        const radial = arc0[s].sub(Vec3d.init(tx, ty, z0)).add(arc0[s + 1].sub(Vec3d.init(tx, ty, z0)));
+        const radial = arc0[s].sub(Vec3d.init(cx, cy, z0)).add(arc0[s + 1].sub(Vec3d.init(cx, cy, z0)));
         const outward = if (radial.length() > 1e-8) radial.normalize() else neg_x;
         try pushOutwardTri(&mesh, alloc, arc0[s], arc0[s + 1], arc1[s + 1], outward);
         try pushOutwardTri(&mesh, alloc, arc0[s], arc1[s + 1], arc1[s], outward);
@@ -4565,20 +4575,34 @@ fn solid_fillet_min_edge(src_h: u64, radius: f64) FilletSolidError!u64 {
     var cap0: [9]Vec3d = undefined;
     var cap1: [9]Vec3d = undefined;
     var ncap: usize = 0;
-    cap0[ncap] = Vec3d.init(x0, y1, z0);
-    cap1[ncap] = Vec3d.init(x0, y1, z1);
-    ncap += 1;
+    if (max_corner) {
+        cap0[ncap] = Vec3d.init(x0, y0, z0);
+        cap1[ncap] = Vec3d.init(x0, y0, z1);
+        ncap += 1;
+        cap0[ncap] = Vec3d.init(x1, y0, z0);
+        cap1[ncap] = Vec3d.init(x1, y0, z1);
+        ncap += 1;
+    } else {
+        cap0[ncap] = Vec3d.init(x0, y1, z0);
+        cap1[ncap] = Vec3d.init(x0, y1, z1);
+        ncap += 1;
+    }
     s = 0;
     while (s <= n_ang) : (s += 1) {
         cap0[ncap] = arc0[s];
         cap1[ncap] = arc1[s];
         ncap += 1;
     }
-    cap0[ncap] = Vec3d.init(x1, y0, z0);
-    cap1[ncap] = Vec3d.init(x1, y0, z1);
-    ncap += 1;
-    cap0[ncap] = Vec3d.init(x1, y1, z0);
-    cap1[ncap] = Vec3d.init(x1, y1, z1);
+    if (max_corner) {
+        cap0[ncap] = Vec3d.init(x0, y1, z0);
+        cap1[ncap] = Vec3d.init(x0, y1, z1);
+    } else {
+        cap0[ncap] = Vec3d.init(x1, y0, z0);
+        cap1[ncap] = Vec3d.init(x1, y0, z1);
+        ncap += 1;
+        cap0[ncap] = Vec3d.init(x1, y1, z0);
+        cap1[ncap] = Vec3d.init(x1, y1, z1);
+    }
     ncap += 1;
     var c: usize = 1;
     while (c + 1 < ncap) : (c += 1) {
@@ -4591,8 +4615,8 @@ fn solid_fillet_min_edge(src_h: u64, radius: f64) FilletSolidError!u64 {
     return handle;
 }
 
-pub fn solid_fillet_convex(src_h: u64, radius: f64, one_edge: bool) FilletSolidError!u64 {
-    if (one_edge) return solid_fillet_min_edge(src_h, radius);
+pub fn solid_fillet_convex(src_h: u64, radius: f64, one_edge: bool, max_corner: bool) FilletSolidError!u64 {
+    if (one_edge) return solid_fillet_min_edge(src_h, radius, max_corner);
     if (!(radius > 0) or !std.math.isFinite(radius)) return error.RadiusTooLarge;
     const src = solid_brep_store.getPtr(src_h) orelse return error.RadiusTooLarge;
     if (src.indices.items.len < 12 or src.vertices.items.len < 4) return error.RadiusTooLarge;

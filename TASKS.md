@@ -54,9 +54,10 @@
 - [x] `cad_dag_evaluate` fillets only the vertical edge at `(0, -2)` when `target_topo_count` is greater than zero. A 0.4 mm fillet moves that corner and leaves `(2, 0, 0)`.
 - [x] `cad_dag_evaluate` chamfers only the vertical edge at `(0, -2)` when `target_topo_count` is greater than zero. A 0.4 mm chamfer leaves `(2, 0, 0)` and puts a vertex on `(0.2, -1.8, 5)`.
 - [x] `cad_dag_evaluate` chamfers the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm chamfer leaves `(0, -2, 0)` and puts a vertex on `(1.8, -0.2, 5)`.
+- [x] `cad_dag_evaluate` fillets the vertical edge at `(2, 0)` when the first `target_topo_ids` entry is non-zero. A 0.4 mm fillet leaves `(0, -2, 0)` and moves `(2, 0, 0)`.
 
 ## Next
-- [ ] `cad_dag_evaluate` still fillets the minimum corner and ignores `target_topo_ids`. When the first id is non-zero, fillet the vertical edge at `(2, 0)` instead. A 0.4 mm fillet then leaves `(0, -2, 0)` and moves `(2, 0, 0)`. Always filleting the minimum corner moves `(0, -2, 0)` and leaves `(2, 0, 0)`.
+- [ ] `cad_dag_evaluate` still drafts the face closest to +Y and ignores `draft_face_ids`. When the first id is non-zero, tilt the face closest to -Y instead. A 0.1 rad draft, neutral at z = 0 and pull +Z, then moves the top of that face past y = -2.5 and leaves the top's x at 2 and its max y at 0. Selecting +Y moves the top past y = 0.5 and leaves y = -2.
 
 ## Not in scope
 
