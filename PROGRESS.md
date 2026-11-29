@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-region-cross-chords`, stacked on `kernel/sketch-region-two-crossings`.
+Branch `kernel/sketch-region-cross-chords`. PR: https://github.com/eric-jusung/opencad/pull/97 (base `kernel/sketch-region-two-crossings`).
 
 `cad_sketch_extract_regions` keeps both chords when they cross each other. Chords on `x = 0.5` and `y = 0.5` report four faces: area pi/12 + 1/4 - sqrt(3)/4, two of area pi/4 - 1/4, and area 5*pi/12 + 1/4 + sqrt(3)/4.
 
