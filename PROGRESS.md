@@ -2,12 +2,12 @@
 
 ## Last change
 
-Branch `kernel/hlr-detail`. PR: https://github.com/eric-jusung/opencad/pull/11 (base `kernel/hlr-auxiliary`).
+Branch `kernel/op-hole`, stacked on `kernel/hlr-detail`.
 
-`cad_hlr_detail_view` keeps projected curves that meet the circle and scales them about its center. The front outline of a 10 mm square at x = 40 is 5 mm from (45, 5). Radius 6 and scale 2 stretch that square to about 20 mm and move the left edge to x = 35. Radius 3 misses the outline, so the detail is empty. Ignoring the circle cannot match both.
+`cad_op_hole_wizard` subtracts a cylinder of the given diameter and depth. A 10 mm box is 1000 mm³. A diameter-4, depth-5 hole drops that volume, and the pass-through stub left it at 1000. A counterbore and a 90° countersink each remove more than the plain hole.
 
-Test: `kernel-zig/tests/test_hlr_detail.zig` (2 passed).
+Test: `kernel-zig/tests/test_op_hole.zig` (2 passed).
 
 ## Next action
 
-`cad_op_hole_wizard` still returns the input solid. A volume test has to fail on that stub and pass only after a hole removes material. Keep it on its own branch stacked on `kernel/hlr-detail`. Do not merge `main`.
+`cad_op_split_body` still writes the same handle to both outputs and ignores the plane. Split the solid into the two half-spaces, with a test that the two results are not the same solid. Keep it on its own branch stacked on `kernel/op-hole`. Do not merge `main`.

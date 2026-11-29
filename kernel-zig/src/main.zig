@@ -1869,14 +1869,45 @@ pub export fn cad_hlr_detail_view(
     return .Ok;
 }
 
+fn subtractFrustum(solid: c_abi.CadSolidHandle, origin: surface_brep.Vec3d, axis: surface_brep.Vec3d, radius0: f64, radius1: f64, length: f64) u64 {
+    const tool = surface_brep.solid_frustum(origin, axis, radius0, radius1, length);
+    if (tool == 0) return 0;
+    return surface_brep.solid_boolean(1, solid, tool);
+}
+
 pub export fn cad_op_hole_wizard(
     solid: c_abi.CadSolidHandle,
     op: ?*const c_abi.CadHoleWizardOp,
     out_solid: ?*c_abi.CadSolidHandle,
 ) CadStatus {
-    _ = op;
     const o_s = out_solid orelse return .InvalidArguments;
-    o_s.* = solid;
+    const hole = op orelse return .InvalidArguments;
+    if (!(hole.diameter > 0 and hole.depth > 0)) return .InvalidArguments;
+    const axis = surface_brep.Vec3d.init(hole.normal.x, hole.normal.y, hole.normal.z);
+    if (axis.length() < 1e-12) return .InvalidArguments;
+    if (tess_export.getSolidMesh(solid) == null) return .InvalidArguments;
+
+    const origin = surface_brep.Vec3d.init(hole.position.x, hole.position.y, hole.position.z);
+    var current = subtractFrustum(solid, origin, axis, hole.diameter * 0.5, hole.diameter * 0.5, hole.depth);
+    if (current == 0) return .OutOfMemory;
+
+    if (hole.hole_type == .Counterbore and hole.cbore_diameter > hole.diameter and hole.cbore_depth > 0) {
+        const bored = subtractFrustum(current, origin, axis, hole.cbore_diameter * 0.5, hole.cbore_diameter * 0.5, hole.cbore_depth);
+        if (bored == 0) return .OutOfMemory;
+        current = bored;
+    } else if (hole.hole_type == .Countersink and hole.csink_diameter > hole.diameter and hole.csink_angle_deg > 0 and hole.csink_angle_deg < 180) {
+        const half = hole.csink_angle_deg * std.math.pi / 360.0;
+        const r0 = hole.csink_diameter * 0.5;
+        const r1 = hole.diameter * 0.5;
+        const height = (r0 - r1) / @tan(half);
+        if (height > 1e-9) {
+            const sunk = subtractFrustum(current, origin, axis, r0, r1, height);
+            if (sunk == 0) return .OutOfMemory;
+            current = sunk;
+        }
+    }
+
+    o_s.* = current;
     return .Ok;
 }
 
