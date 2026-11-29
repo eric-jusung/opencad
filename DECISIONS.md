@@ -115,3 +115,7 @@ The prism is the cutter. Subtracting it from a box that contains the helix reduc
 ## 2026-11-30 — DAG split
 
 `cad_dag_evaluate` cuts the parent solid with the feature plane and keeps the half-space the normal points into. A bar from z = 0 to 10 cut at z = 5 along +Z keeps z = 5 to 10, about 20 mm³. A plane at z = 100 keeps an empty solid. A zero normal or a missing parent returns `InvalidArguments`. The C ABI header is unchanged.
+
+## 2026-11-30 — DAG hole
+
+`cad_dag_evaluate` cuts the parent with the hole wizard at the feature position. A 1 mm hole through the center of the 40 mm³ bar leaves between 28 mm³ and 36 mm³. A hole outside the bar leaves the bar. A zero diameter, a zero direction, or a missing parent returns `InvalidArguments`. DAG extrude and revolve meshes take their ids from the same counter as hole tools, so the tool does not overwrite the parent. The C ABI header is unchanged.

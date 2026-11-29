@@ -29,9 +29,10 @@
 - [x] `cad_dag_evaluate` revolves the default profile around the feature axis. A full turn reaches radius 8, not the fixed radius-1 cylinder.
 - [x] `cad_dag_evaluate` unions and cuts the parent feature with the tool feature. A missing tool returns invalid arguments.
 - [x] `cad_dag_evaluate` splits the parent on the feature plane and keeps the positive half. A plane at z = 100 keeps an empty solid.
+- [x] `cad_dag_evaluate` cuts a hole at the feature position. A hole outside the parent leaves the solid unchanged.
 
 ## Next
-- [ ] `cad_dag_evaluate` hole nodes do nothing. A hole should cut the parent at the feature position.
+- [ ] `cad_dag_evaluate` thread nodes do nothing. A modeled thread should cut the parent.
 
 ## Not in scope
 

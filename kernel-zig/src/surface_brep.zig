@@ -3187,6 +3187,12 @@ pub const RegionAnalyticalSolid = struct {
 };
 
 var next_solid_id: u32 = 1;
+
+pub fn allocBrepId() u32 {
+    const id = next_solid_id;
+    next_solid_id += 1;
+    return id;
+}
 pub var solid_brep_store: std.AutoHashMap(u64, BRepSolid) = std.AutoHashMap(u64, BRepSolid).init(memory.persistent_allocator);
 pub var csg_store: std.AutoHashMap(u64, CsgNode) = std.AutoHashMap(u64, CsgNode).init(memory.persistent_allocator);
 pub var region_solid_store: std.AutoHashMap(u64, RegionAnalyticalSolid) = std.AutoHashMap(u64, RegionAnalyticalSolid).init(memory.persistent_allocator);
