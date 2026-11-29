@@ -2,7 +2,7 @@
 
 ## Last change
 
-Branch `kernel/sketch-chamfer-line`, stacked on `kernel/sketch-chamfer-tangents`.
+Branch `kernel/sketch-chamfer-line`. PR: https://github.com/eric-jusung/opencad/pull/65 (base `kernel/sketch-chamfer-tangents`).
 
 `cad_sketch_chamfer_2d` adds the segment that joins the two setbacks. A distance-3 chamfer of `(0, 10)-(0, 0)` and `(0, 0)-(10, 0)` grows the line count from 2 to 3 and includes a line from `(0, 3)` to `(3, 0)`.
 
